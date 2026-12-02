@@ -5,7 +5,6 @@ import com.willfp.ecoitems.huds.Hud
 import com.willfp.ecoitems.huds.HudType
 import com.willfp.ecoitems.huds.Huds
 import com.willfp.ecoitems.util.PlayerTickers
-import com.willfp.ecoitems.util.runFor
 import net.kyori.adventure.bossbar.BossBar
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
@@ -15,6 +14,7 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerQuitEvent
 import wiki.ecohub.game.entity.player.asAudience
+import wiki.ecohub.game.entity.runOwned
 import wiki.ecohub.game.entity.toDispatcher
 import wiki.ecohub.math.NumberUtils
 import wiki.ecohub.rules.holder.EmptyProvidedHolder
@@ -53,7 +53,7 @@ object HudTicker {
         // Tasks are cancelled by eco on reload, so this never stacks. Clear
         // anything shown for HUDs that may have changed or been removed.
         for (player in Bukkit.getOnlinePlayers()) {
-            plugin.runFor(player) { hideAll(player) }
+            player.runOwned(plugin) { hideAll(player) }
         }
         counters.clear()
 
@@ -65,7 +65,7 @@ object HudTicker {
         unregisterActionBars()
 
         for (player in Bukkit.getOnlinePlayers()) {
-            if (shuttingDown) hideAll(player) else plugin.runFor(player) { hideAll(player) }
+            if (shuttingDown) hideAll(player) else player.runOwned(plugin) { hideAll(player) }
         }
     }
 

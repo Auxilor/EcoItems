@@ -6,6 +6,7 @@ import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerJoinEvent
+import wiki.ecohub.core.platform.Platform
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -32,7 +33,7 @@ object PlayerTickers : Listener {
         val ticker = Ticker(period, action)
         tickers += ticker
 
-        if (!isFolia) {
+        if (!Platform.current.isFolia) {
             plugin.scheduler.global().runTimer(period, period) {
                 for (player in Bukkit.getOnlinePlayers()) {
                     action(player)
@@ -54,7 +55,7 @@ object PlayerTickers : Listener {
 
     @EventHandler
     fun onJoin(event: PlayerJoinEvent) {
-        if (!isFolia) {
+        if (!Platform.current.isFolia) {
             return
         }
 

@@ -1,11 +1,11 @@
 package com.willfp.ecoitems.commands
 
 import com.willfp.ecoitems.dialogs.Dialogs
-import com.willfp.ecoitems.util.runFor
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import wiki.ecohub.core.command.CommandBuilder
+import wiki.ecohub.game.entity.runOwned
 
 internal fun CommandBuilder<CommandSender>.dialogCommand() = subcommand(
     name = "dialog",
@@ -20,7 +20,7 @@ internal fun CommandBuilder<CommandSender>.dialogCommand() = subcommand(
             sender as? Player ?: fail("invalid-player")
         }
 
-        plugin.runFor(player) {
+        player.runOwned(plugin) {
             if (!dialog.open(player)) {
                 reply("dialogs-unsupported")
             }

@@ -5,14 +5,15 @@ import com.willfp.ecoitems.items.EcoItems
 import com.willfp.ecoitems.plugin
 import com.willfp.ecoitems.util.PlayerTickers
 import com.willfp.ecoitems.util.WorldGuardFlags
-import com.willfp.ecoitems.util.ownsRegion
 import com.willfp.ecoitems.util.teleportWithPassengers
 import org.bukkit.Location
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.ItemDisplay
 import org.bukkit.entity.Player
 import wiki.ecohub.core.plugin.startup.Prerequisite
+import wiki.ecohub.game.entity.isReachable
 import wiki.ecohub.game.entity.player.asAudience
+import wiki.ecohub.game.world.isReachable
 import wiki.ecohub.ui.text.formatEco
 import wiki.ecohub.ui.text.toComponent
 import java.util.UUID
@@ -31,7 +32,7 @@ object VehicleTicker {
     private const val BACKWARD_FACTOR = 0.4
 
     private val supported: Boolean
-        get() = Prerequisite.hasVersion(1, 21, 3).isMet
+        get() = Prerequisite.hasVersion(major = 1, minor = 21, patch = 3).isMet
 
     private val fuelClock = ConcurrentHashMap<UUID, Long>()
     private val lastFuelWarning = ConcurrentHashMap<UUID, Long>()
@@ -85,7 +86,7 @@ object VehicleTicker {
         // The whole stack moves together or not at all; on Folia a piece
         // straddling a region border can't be moved from this thread.
         val parts = listOf(base) + placed.seatEntities() + placed.interactionEntities()
-        if (!parts.all { ownsRegion(it) }) {
+        if (!parts.all { it.isReachable() }) {
             return
         }
 
@@ -153,7 +154,7 @@ object VehicleTicker {
 
     // Blocks this thread can't read (a region border, on Folia) count as solid.
     private fun passable(location: Location): Boolean =
-        ownsRegion(location) && location.block.isPassable
+        location.isReachable() && location.block.isPassable
 
     /** True while there's fuel to burn (or none is needed). */
     private fun consumeFuel(player: Player, vehicle: FurnitureVehicle): Boolean {

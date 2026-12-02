@@ -3,11 +3,11 @@ package com.willfp.ecoitems.commands
 import com.willfp.ecoitems.items.EcoItem
 import com.willfp.ecoitems.items.EcoItems
 import com.willfp.ecoitems.items.ecoItem
-import com.willfp.ecoitems.util.runFor
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import wiki.ecohub.core.command.CommandBuilder
+import wiki.ecohub.game.entity.runOwned
 
 /**
  * Takes an item from a player. The inventory belongs to the player's thread, which on Folia need
@@ -23,7 +23,7 @@ internal fun CommandBuilder<CommandSender>.takeCommand() = subcommand(
 
         val limit = args.getOrNull(2)?.toIntOrNull() ?: Int.MAX_VALUE
 
-        plugin.runFor(player) {
+        player.runOwned(plugin) {
             val taken = take(player, ecoItem, limit)
 
             sender.sendMessage(

@@ -2,13 +2,13 @@ package com.willfp.ecoitems.commands
 
 import com.willfp.ecoitems.items.EcoItem
 import com.willfp.ecoitems.items.EcoItems
-import com.willfp.ecoitems.util.runAt
-import com.willfp.ecoitems.util.runFor
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.command.CommandSender
 import org.bukkit.inventory.ItemStack
 import wiki.ecohub.core.command.CommandBuilder
+import wiki.ecohub.game.entity.runOwned
+import wiki.ecohub.game.world.runOwned
 
 private const val PLAYER_AMOUNT_INDEX = 2
 private const val COORDINATE_COUNT = 3
@@ -29,11 +29,11 @@ internal fun CommandBuilder<CommandSender>.dropCommand() = subcommand(
         val player = args.getOrNull(1)?.let { Bukkit.getPlayer(it) }
         if (player != null) {
             val stack = ecoItem.dropStack(args.getOrNull(PLAYER_AMOUNT_INDEX))
-            plugin.runFor(player) { player.world.dropItemNaturally(player.location, stack) }
+            player.runOwned(plugin) { player.world.dropItemNaturally(player.location, stack) }
         } else {
             val target = locationOf(args) ?: fail("invalid-location")
             val stack = ecoItem.dropStack(args.getOrNull(LOCATION_AMOUNT_INDEX))
-            plugin.runAt(target) { target.world.dropItemNaturally(target, stack) }
+            target.runOwned(plugin) { target.world.dropItemNaturally(target, stack) }
         }
 
         sender.sendMessage(

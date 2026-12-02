@@ -3,9 +3,9 @@ package com.willfp.ecoitems.pack.delivery
 import com.willfp.ecoitems.pack.PackSettings
 import com.willfp.ecoitems.pack.publisher.PublishedPack
 import com.willfp.ecoitems.plugin
-import com.willfp.ecoitems.util.runFor
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
+import wiki.ecohub.game.entity.runOwned
 import wiki.ecohub.ui.text.formatEco
 import java.util.UUID
 
@@ -50,7 +50,7 @@ object PackDelivery {
 
     fun sendAll() {
         for (player in Bukkit.getOnlinePlayers()) {
-            plugin.runFor(player) { send(player) }
+            player.runOwned(plugin) { send(player) }
         }
     }
 }

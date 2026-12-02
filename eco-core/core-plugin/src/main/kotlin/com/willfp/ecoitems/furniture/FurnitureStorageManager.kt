@@ -1,7 +1,6 @@
 package com.willfp.ecoitems.furniture
 
 import com.willfp.ecoitems.plugin
-import com.willfp.ecoitems.util.runFor
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import org.bukkit.SoundCategory
@@ -16,6 +15,7 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.util.io.BukkitObjectInputStream
 import org.bukkit.util.io.BukkitObjectOutputStream
+import wiki.ecohub.game.entity.runOwned
 import wiki.ecohub.ui.text.formatEco
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -101,11 +101,11 @@ object FurnitureStorageManager : Listener {
             val base = holder?.let { Bukkit.getEntity(it.baseId) }
 
             if (holder != null && base != null) {
-                if (shuttingDown) persist(holder, base) else plugin.runFor(base) { persist(holder, base) }
+                if (shuttingDown) persist(holder, base) else base.runOwned(plugin) { persist(holder, base) }
             }
 
             for (viewer in inventory.viewers.toList()) {
-                if (shuttingDown) viewer.closeInventory() else plugin.runFor(viewer) { viewer.closeInventory() }
+                if (shuttingDown) viewer.closeInventory() else viewer.runOwned(plugin) { viewer.closeInventory() }
             }
         }
         open.clear()
@@ -122,7 +122,7 @@ object FurnitureStorageManager : Listener {
         val sessions = open.filterKeys { it.startsWith("$baseId") }
         for ((key, inventory) in sessions) {
             (inventory.holder as? StorageHolder)?.let { persist(it, placed.base) }
-            inventory.viewers.toList().forEach { viewer -> plugin.runFor(viewer) { viewer.closeInventory() } }
+            inventory.viewers.toList().forEach { viewer -> viewer.runOwned(plugin) { viewer.closeInventory() } }
             open.remove(key)
         }
 

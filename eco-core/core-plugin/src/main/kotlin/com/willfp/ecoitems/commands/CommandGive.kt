@@ -2,11 +2,11 @@ package com.willfp.ecoitems.commands
 
 import com.willfp.ecoitems.ext.withMaterialArgs
 import com.willfp.ecoitems.items.EcoItems
-import com.willfp.ecoitems.util.runFor
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import wiki.ecohub.core.command.CommandBuilder
 import wiki.ecohub.game.drop.DropQueue
+import wiki.ecohub.game.entity.runOwned
 
 private const val AMOUNT_ARGUMENT_COUNT = 3
 
@@ -43,7 +43,7 @@ internal fun CommandBuilder<CommandSender>.giveCommand() = subcommand(
 
         item.amount = amount
 
-        plugin.runFor(player) {
+        player.runOwned(plugin) {
             DropQueue(player)
                 .addItem(item)
                 .giveDirectly()

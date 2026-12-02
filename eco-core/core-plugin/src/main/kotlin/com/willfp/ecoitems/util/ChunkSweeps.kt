@@ -8,6 +8,7 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.world.ChunkLoadEvent
 import org.bukkit.event.world.ChunkUnloadEvent
+import wiki.ecohub.core.platform.Platform
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -29,7 +30,7 @@ object ChunkSweeps : Listener {
      * cancels plugin tasks on reload, so this never stacks.
      */
     fun start(key: NamespacedKey, interval: Long, tick: (Chunk) -> Unit) {
-        if (!isFolia) {
+        if (!Platform.current.isFolia) {
             plugin.scheduler.global().runTimer(interval, interval) {
                 for (world in Bukkit.getWorlds()) {
                     for (chunk in world.loadedChunks) {
@@ -64,7 +65,7 @@ object ChunkSweeps : Listener {
 
     /** Marks a chunk as carrying [key], so Folia sweeps it. */
     fun track(key: NamespacedKey, chunk: Chunk) {
-        if (isFolia) {
+        if (Platform.current.isFolia) {
             setFor(key) += chunk.ref()
         }
     }
@@ -94,7 +95,7 @@ object ChunkSweeps : Listener {
 
     @EventHandler
     fun onLoad(event: ChunkLoadEvent) {
-        if (!isFolia) {
+        if (!Platform.current.isFolia) {
             return
         }
 
@@ -108,7 +109,7 @@ object ChunkSweeps : Listener {
 
     @EventHandler
     fun onUnload(event: ChunkUnloadEvent) {
-        if (!isFolia) {
+        if (!Platform.current.isFolia) {
             return
         }
 

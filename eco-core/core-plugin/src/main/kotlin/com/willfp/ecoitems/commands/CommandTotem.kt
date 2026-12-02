@@ -3,12 +3,12 @@ package com.willfp.ecoitems.commands
 import com.willfp.ecoitems.items.EcoItem
 import com.willfp.ecoitems.items.EcoItems
 import com.willfp.ecoitems.plugin
-import com.willfp.ecoitems.util.runFor
 import org.bukkit.Bukkit
 import org.bukkit.EntityEffect
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import wiki.ecohub.core.command.CommandBuilder
+import wiki.ecohub.game.entity.runOwned
 
 internal fun CommandBuilder<CommandSender>.totemCommand() = subcommand(
     name = "totem",
@@ -23,7 +23,7 @@ internal fun CommandBuilder<CommandSender>.totemCommand() = subcommand(
             sender as? Player ?: fail("invalid-player")
         }
 
-        plugin.runFor(player) { playTotemAnimation(player, ecoItem) }
+        player.runOwned(plugin) { playTotemAnimation(player, ecoItem) }
 
         sender.sendMessage(
             plugin.langYml.getMessage("totem-played")

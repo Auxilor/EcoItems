@@ -15,6 +15,8 @@ import com.willfp.ecoitems.plugin
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Tag
+import wiki.ecohub.core.platform.Platform
+import wiki.ecohub.game.world.isReachable
 import java.io.File
 import java.util.stream.Stream
 
@@ -110,7 +112,7 @@ object WorldEditIntegration {
 
         /** Whether this thread owns every chunk the paste would write. */
         private fun ownsFootprint(clipboard: Clipboard, location: Location): Boolean {
-            if (!isFolia) {
+            if (!Platform.current.isFolia) {
                 return true
             }
 
@@ -126,7 +128,7 @@ object WorldEditIntegration {
 
             for (chunkX in minX..maxX) {
                 for (chunkZ in minZ..maxZ) {
-                    if (!ownsRegion(Location(world, (chunkX shl 4).toDouble(), 0.0, (chunkZ shl 4).toDouble()))) {
+                    if (!Location(world, (chunkX shl 4).toDouble(), 0.0, (chunkZ shl 4).toDouble()).isReachable()) {
                         return false
                     }
                 }
