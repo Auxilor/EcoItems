@@ -46,7 +46,6 @@ import com.willfp.ecoitems.rarity.ArgParserRarity
 import com.willfp.ecoitems.rarity.Rarities
 import com.willfp.ecoitems.sounds.Sounds
 import com.willfp.ecoitems.util.ChunkSweeps
-import com.willfp.ecoitems.util.DiscoverRecipeListener
 import com.willfp.ecoitems.util.PickBlockListener
 import com.willfp.ecoitems.util.PlayerTickers
 import com.willfp.ecoitems.util.WorldEditIntegration
@@ -143,7 +142,6 @@ class EcoItemsPlugin : EcoPlugin() {
 
     override fun loadListeners(): List<Listener> {
         return listOf(
-            DiscoverRecipeListener,
             ItemListener,
             ItemUpdater,
             MaterialsListener,
