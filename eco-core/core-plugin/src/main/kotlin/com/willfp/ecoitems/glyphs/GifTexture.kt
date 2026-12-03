@@ -1,9 +1,12 @@
 package com.willfp.ecoitems.glyphs
 
 import com.willfp.ecoitems.plugin
+import java.awt.AlphaComposite
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
+import javax.imageio.ImageReader
+import javax.imageio.metadata.IIOMetadata
 import javax.imageio.metadata.IIOMetadataNode
 import kotlin.math.roundToInt
 
@@ -81,7 +84,7 @@ object GifTexture {
                     ?.getAttribute("disposalMethod")
                 if (disposal == "restoreToBackgroundColor") {
                     val clear = canvas.createGraphics()
-                    clear.composite = java.awt.AlphaComposite.Clear
+                    clear.composite = AlphaComposite.Clear
                     clear.fillRect(x, y, frame.width, frame.height)
                     clear.dispose()
                 }
@@ -92,7 +95,7 @@ object GifTexture {
         }
     }.getOrNull()
 
-    private fun <T> openReader(file: File, block: (javax.imageio.ImageReader) -> T?): T? {
+    private fun <T> openReader(file: File, block: (ImageReader) -> T?): T? {
         val reader = ImageIO.getImageReadersByFormatName("gif").next()
         return ImageIO.createImageInputStream(file).use { stream ->
             reader.input = stream
@@ -104,13 +107,13 @@ object GifTexture {
         }
     }
 
-    private fun graphicControl(metadata: javax.imageio.metadata.IIOMetadata): IIOMetadataNode? =
+    private fun graphicControl(metadata: IIOMetadata): IIOMetadataNode? =
         node(metadata, "GraphicControlExtension")
 
-    private fun descriptor(metadata: javax.imageio.metadata.IIOMetadata): IIOMetadataNode? =
+    private fun descriptor(metadata: IIOMetadata): IIOMetadataNode? =
         node(metadata, "ImageDescriptor")
 
-    private fun node(metadata: javax.imageio.metadata.IIOMetadata, name: String): IIOMetadataNode? {
+    private fun node(metadata: IIOMetadata, name: String): IIOMetadataNode? {
         val root = metadata.getAsTree("javax_imageio_gif_image_1.0") as IIOMetadataNode
         var child = root.firstChild
         while (child != null) {

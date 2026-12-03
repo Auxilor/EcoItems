@@ -3,6 +3,7 @@ package com.willfp.ecoitems.pack.glyphs
 import com.willfp.ecoitems.EcoItemsPlugin
 import com.willfp.ecoitems.glyphs.Glyph
 import wiki.ecohub.config.readConfig
+import java.io.File
 
 /**
  * A glyph with its assigned codepoints: one frame for static glyphs, several
@@ -183,7 +184,7 @@ object GlyphCodepoints {
     }
 
     private fun save(
-        file: java.io.File,
+        file: File,
         static: Map<String, Int>,
         animated: Map<String, IntRange>
     ) {

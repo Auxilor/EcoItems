@@ -8,6 +8,7 @@ import com.willfp.ecoitems.EcoItemsPlugin
 import com.willfp.ecoitems.glyphs.GifTexture
 import com.willfp.ecoitems.pack.PackLocation
 import java.io.File
+import javax.imageio.ImageIO
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -140,7 +141,7 @@ object GlyphAssetGenerator {
             }
 
             png.parentFile.mkdirs()
-            javax.imageio.ImageIO.write(sheet, "png", png)
+            ImageIO.write(sheet, "png", png)
             plugin.logger.info("Glyph ${glyph.id}: converted ${gif.name} to a ${animation.frames}-frame sprite sheet")
         }
     }
