@@ -5,7 +5,7 @@ import com.willfp.ecoitems.items.EcoItems
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import wiki.ecohub.core.command.CommandBuilder
-import wiki.ecohub.game.drop.DropQueue
+import wiki.ecohub.game.entity.player.giveOrDrop
 import wiki.ecohub.game.entity.runOwned
 
 private const val AMOUNT_ARGUMENT_COUNT = 3
@@ -44,10 +44,7 @@ internal fun CommandBuilder<CommandSender>.giveCommand() = subcommand(
         item.amount = amount
 
         player.runOwned(plugin) {
-            DropQueue(player)
-                .addItem(item)
-                .giveDirectly()
-                .push()
+            player.giveOrDrop(item)
         }
     }
 

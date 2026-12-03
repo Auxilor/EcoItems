@@ -3,7 +3,7 @@ package com.willfp.ecoitems.items
 import com.willfp.ecoitems.pack.PackFeatures
 import com.willfp.ecoitems.plugin
 import org.bukkit.entity.Player
-import wiki.ecohub.game.drop.DropQueue
+import wiki.ecohub.game.entity.player.giveOrDrop
 import wiki.ecohub.game.item.Items
 import wiki.ecohub.game.item.builder.ItemStackBuilder
 import wiki.ecohub.game.sound.PlayableSound
@@ -226,10 +226,7 @@ private class ItemScrollPane(private val items: List<EcoItem>) :
                 val itemStack = entry.itemStack
                 itemStack.amount = 1
 
-                DropQueue(event.whoClicked as Player)
-                    .addItem(itemStack)
-                    .giveDirectly()
-                    .push()
+                (event.whoClicked as Player).giveOrDrop(itemStack)
             }
         }
 }
