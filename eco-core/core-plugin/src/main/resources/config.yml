@@ -47,7 +47,6 @@ blocks:
 
 # Options for the /ecoitems gui item browser.
 items-gui:
-  rows: 6
   title: "&7EcoItems (%page%/%max_page%)"
 
   # Items in folders under items/ group into categories: the GUI opens with
