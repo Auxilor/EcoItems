@@ -67,8 +67,8 @@ configs:
         name: "&f返回"
       page-change:
         backwards:
-          item: arrow name:"&f上一页"
+          name: "&f上一页"
         forwards:
-          item: arrow name:"&f下一页"
+          name: "&f下一页"
       close-button:
         name: "&c关闭"

@@ -67,8 +67,8 @@ configs:
         name: "&fVoltar"
       page-change:
         backwards:
-          item: arrow name:"&fPágina anterior"
+          name: "&fPágina anterior"
         forwards:
-          item: arrow name:"&fPróxima página"
+          name: "&fPróxima página"
       close-button:
         name: "&cFechar"

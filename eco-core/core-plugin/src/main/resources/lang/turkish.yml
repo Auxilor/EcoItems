@@ -67,8 +67,8 @@ configs:
         name: "&fGeri"
       page-change:
         backwards:
-          item: arrow name:"&fÖnceki Sayfa"
+          name: "&fÖnceki Sayfa"
         forwards:
-          item: arrow name:"&fSonraki Sayfa"
+          name: "&fSonraki Sayfa"
       close-button:
         name: "&cKapat"

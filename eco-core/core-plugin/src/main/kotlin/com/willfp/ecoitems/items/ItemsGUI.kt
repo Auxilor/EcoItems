@@ -14,6 +14,7 @@ import wiki.ecohub.modules.menus.component.PagedAreaComponent
 import wiki.ecohub.modules.menus.component.addComponent
 import wiki.ecohub.modules.menus.component.addPagedArea
 import wiki.ecohub.modules.menus.component.closeButton
+import wiki.ecohub.modules.menus.getConfigItem
 import wiki.ecohub.modules.menus.getSlotLocations
 import wiki.ecohub.modules.menus.menu
 import wiki.ecohub.modules.menus.menu.Menu
@@ -141,7 +142,7 @@ object ItemsGUI {
         for (direction in PageChanger.Direction.entries) {
             val name = direction.name.lowercase()
             val path = "items-gui.page-change.$name"
-            val fallback = Items.lookup(plugin.configYml.getString("$path.item")).getItem()
+            val fallback = plugin.configYml.getSubsection(path).getConfigItem()
             val active = PackFeatures.instance?.decorateGuiItem(
                 plugin,
                 fallback,
