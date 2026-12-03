@@ -55,6 +55,7 @@ import wiki.ecohub.config.category.NativeConfigCategory
 import wiki.ecohub.core.command.EcoCommand
 import wiki.ecohub.core.plugin.EcoPlugin
 import wiki.ecohub.game.block.Blocks
+import wiki.ecohub.game.block.guard.guardBlocks
 import wiki.ecohub.game.drop.LibreforgeDrops
 import wiki.ecohub.game.item.Items
 import wiki.ecohub.provider.metrics.EcoMetricsChart
@@ -82,6 +83,8 @@ class EcoItemsPlugin : EcoPlugin() {
     }
 
     override fun handleEnable() {
+        guardBlocks(stopsPistons = true, onExplosion = BlockPhysicsListener::explode) { EcoBlocks.at(it) != null }
+
         Items.registerArgParser(ArgParserRarity)
         Items.registerArgParser(MaterialArgParser)
         Items.registerTag(EcoItemTag)

@@ -13,16 +13,12 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.BlockBreakEvent
-import org.bukkit.event.block.BlockExplodeEvent
 import org.bukkit.event.block.BlockFromToEvent
 import org.bukkit.event.block.BlockPhysicsEvent
-import org.bukkit.event.block.BlockPistonExtendEvent
-import org.bukkit.event.block.BlockPistonRetractEvent
 import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.block.NotePlayEvent
 import org.bukkit.event.entity.EntityChangeBlockEvent
 import org.bukkit.event.entity.EntityDropItemEvent
-import org.bukkit.event.entity.EntityExplodeEvent
 import org.bukkit.event.world.GenericGameEvent
 import org.bukkit.event.world.StructureGrowEvent
 
@@ -116,21 +112,6 @@ object BlockPhysicsListener : Listener {
         }
     }
 
-    /** Moving custom states would let vanilla normalize them on re-place. */
-    @EventHandler(ignoreCancelled = true)
-    fun onPistonExtend(event: BlockPistonExtendEvent) {
-        if (event.blocks.any { EcoBlocks.at(it) != null }) {
-            event.isCancelled = true
-        }
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    fun onPistonRetract(event: BlockPistonRetractEvent) {
-        if (event.blocks.any { EcoBlocks.at(it) != null }) {
-            event.isCancelled = true
-        }
-    }
-
     /** String/chorus blocks break with drops instead of washing away. */
     @EventHandler(ignoreCancelled = true)
     fun onWaterFlow(event: BlockFromToEvent) {
@@ -164,29 +145,25 @@ object BlockPhysicsListener : Listener {
         }
     }
 
-    @EventHandler(ignoreCancelled = true)
-    fun onEntityExplode(event: EntityExplodeEvent) {
-        handleExplosion(event.blockList())
-    }
+    /**
+     * Break a custom block an explosion reaches and drop its items, unless it is blast resistant.
+     * Vanilla would drop nothing useful either way, so the explosion never breaks it itself.
+     *
+     * Custom blocks are also kept from pistons: moving custom states would let vanilla normalize
+     * them on re-place.
+     *
+     * @param block The block.
+     * @return Always true, which takes the block out of the explosion.
+     */
+    fun explode(block: Block): Boolean {
+        val placed = EcoBlocks.at(block) ?: return true
 
-    @EventHandler(ignoreCancelled = true)
-    fun onBlockExplode(event: BlockExplodeEvent) {
-        handleExplosion(event.blockList())
-    }
-
-    private fun handleExplosion(blocks: MutableList<Block>) {
-        val iterator = blocks.iterator()
-        while (iterator.hasNext()) {
-            val block = iterator.next()
-            val placed = EcoBlocks.at(block) ?: continue
-
-            // Vanilla would drop nothing useful either way; handle ourselves.
-            iterator.remove()
-            if (!placed.block.blastResistant) {
-                block.type = Material.AIR
-                BlockListener.dropItems(placed, block, null)
-            }
+        if (!placed.block.blastResistant) {
+            block.type = Material.AIR
+            BlockListener.dropItems(placed, block, null)
         }
+
+        return true
     }
 
     /**
