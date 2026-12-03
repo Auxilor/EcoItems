@@ -7,6 +7,9 @@ import wiki.ecohub.config.ViolationContext
 import wiki.ecohub.core.registry.KRegistrable
 import wiki.ecohub.rules.condition.Conditions
 import java.util.Objects
+import wiki.ecohub.ui.display.bossbar.PlayerBossBars
+import wiki.ecohub.ui.display.bossbar.bossBarColorOf
+import wiki.ecohub.ui.display.bossbar.bossBarOverlayOf
 
 enum class HudType {
     ACTION_BAR,
@@ -48,6 +51,9 @@ class Hud(
 
     val bossBar = BossBarOptions(id, config.getSubsection("boss-bar"))
 
+    /** The ID this HUD's boss bar is shown to players under. */
+    val bossBarId = "ecoitems:hud_$id"
+
     /** Value-driven frame bars (mana/thirst-style); null for plain text HUDs. */
     val frames = if (config.has("frames")) {
         HudFrames(id, this, config.getSubsection("frames"))
@@ -69,6 +75,10 @@ class Hud(
 
     override fun toString(): String {
         return "Hud{$id}"
+    }
+
+    override fun onRemove() {
+        PlayerBossBars.remove(bossBarId)
     }
 }
 
@@ -103,14 +113,14 @@ class HudFrames(hudId: String, hud: Hud, config: Config) {
 
 class BossBarOptions(id: String, config: Config) {
     val color: BossBar.Color = config.getStringOrNull("color")?.let { configured ->
-        BossBar.Color.entries.firstOrNull { it.name.equals(configured, ignoreCase = true) }
+        bossBarColorOf(configured)
             ?: BossBar.Color.WHITE.also {
                 plugin.logger.warning("HUD $id has unknown boss-bar color '$configured', using white")
             }
     } ?: BossBar.Color.WHITE
 
     val overlay: BossBar.Overlay = config.getStringOrNull("style")?.let { configured ->
-        BossBar.Overlay.entries.firstOrNull { it.name.equals(configured, ignoreCase = true) }
+        bossBarOverlayOf(configured)
             ?: BossBar.Overlay.PROGRESS.also {
                 plugin.logger.warning("HUD $id has unknown boss-bar style '$configured', using progress")
             }

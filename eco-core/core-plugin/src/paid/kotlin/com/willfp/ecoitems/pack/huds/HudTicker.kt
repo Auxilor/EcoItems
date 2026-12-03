@@ -13,13 +13,14 @@ import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerQuitEvent
-import wiki.ecohub.game.entity.player.asAudience
 import wiki.ecohub.game.entity.runOwned
 import wiki.ecohub.game.entity.toDispatcher
 import wiki.ecohub.math.NumberUtils
 import wiki.ecohub.rules.holder.EmptyProvidedHolder
 import wiki.ecohub.ui.display.actionbar.PersistentActionBar
 import wiki.ecohub.ui.display.actionbar.PersistentActionBars
+import wiki.ecohub.ui.display.bossbar.PlayerBossBars
+import wiki.ecohub.ui.display.bossbar.RegistrableBossBar
 import wiki.ecohub.ui.placeholder.placeholderContext
 import wiki.ecohub.ui.text.formatEco
 import wiki.ecohub.ui.text.toComponent
@@ -40,8 +41,6 @@ object HudTicker {
     private val actionBars = mutableListOf<PersistentActionBar>()
 
     private val renderedActionBars = ConcurrentHashMap<UUID, RenderedActionBar>()
-
-    private val shownBossBars = ConcurrentHashMap<UUID, MutableMap<String, BossBar>>()
 
     // Heartbeat ticks so far, per player: on Folia each player ticks on the
     // thread that owns them, so there is no single heartbeat to count.
@@ -115,44 +114,31 @@ object HudTicker {
     }
 
     private fun tickBossBars(player: Player, counter: Int) {
-        val bars = shownBossBars.getOrPut(player.uniqueId) { mutableMapOf() }
-
         for (hud in Huds.values()) {
             if (hud.type != HudType.BOSS_BAR) {
                 continue
             }
 
             val visible = HudState.isBossBarVisible(player, hud) && isVisible(player, hud)
-            val bar = bars[hud.id]
+            val bar = PlayerBossBars.get(hud.bossBarId, player.uniqueId)?.bossBar
 
             when {
-                visible && bar == null -> {
-                    val created = BossBar.bossBar(
-                        render(hud, player),
-                        hud.bossBar.progress,
-                        hud.bossBar.color,
-                        hud.bossBar.overlay
+                visible && bar == null -> PlayerBossBars.register(
+                    RegistrableBossBar(
+                        hud.bossBarId,
+                        BossBar.bossBar(
+                            render(hud, player),
+                            hud.bossBar.progress,
+                            hud.bossBar.color,
+                            hud.bossBar.overlay
+                        ),
+                        player.uniqueId
                     )
-                    player.asAudience().showBossBar(created)
-                    bars[hud.id] = created
-                }
+                )
 
                 visible && bar != null && isDue(hud, counter) -> bar.name(render(hud, player))
 
-                !visible && bar != null -> {
-                    player.asAudience().hideBossBar(bar)
-                    bars.remove(hud.id)
-                }
-            }
-        }
-
-        // Bars whose HUD no longer exists.
-        val iterator = bars.iterator()
-        while (iterator.hasNext()) {
-            val (id, bar) = iterator.next()
-            if (Huds.getByID(id) == null) {
-                player.asAudience().hideBossBar(bar)
-                iterator.remove()
+                !visible && bar != null -> PlayerBossBars.remove(hud.bossBarId, player.uniqueId)
             }
         }
     }
@@ -192,9 +178,6 @@ object HudTicker {
 
     private fun hideAll(player: Player) {
         renderedActionBars.remove(player.uniqueId)
-        shownBossBars.remove(player.uniqueId)?.values?.forEach {
-            player.asAudience().hideBossBar(it)
-        }
     }
 
     object QuitListener : Listener {
