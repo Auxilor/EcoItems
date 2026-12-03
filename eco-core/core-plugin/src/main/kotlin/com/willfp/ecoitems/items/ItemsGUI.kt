@@ -15,6 +15,7 @@ import wiki.ecohub.modules.menus.component.addComponent
 import wiki.ecohub.modules.menus.component.addPagedArea
 import wiki.ecohub.modules.menus.component.closeButton
 import wiki.ecohub.modules.menus.getConfigItem
+import wiki.ecohub.modules.menus.getGUIRows
 import wiki.ecohub.modules.menus.getSlotLocations
 import wiki.ecohub.modules.menus.menu
 import wiki.ecohub.modules.menus.menu.Menu
@@ -70,7 +71,7 @@ object ItemsGUI {
             )
         }
 
-        mainMenu = menu(plugin.configYml.getInt("items-gui.rows")) {
+        mainMenu = menu(plugin.configYml.getGUIRows("items-gui")) {
             frame(plugin.configYml.getFormattedString("items-gui.title"))
 
             addPagedArea(CategoryPane(categories))
@@ -108,7 +109,7 @@ object ItemsGUI {
     }
 
     private fun itemsMenu(items: List<EcoItem>, plainTitle: String, showBack: Boolean): Menu =
-        menu(plugin.configYml.getInt("items-gui.rows")) {
+        menu(plugin.configYml.getGUIRows("items-gui")) {
             frame(plainTitle)
 
             addPagedArea(ItemScrollPane(items))
