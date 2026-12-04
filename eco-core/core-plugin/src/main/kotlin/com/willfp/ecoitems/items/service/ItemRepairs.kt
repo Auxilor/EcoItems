@@ -31,7 +31,7 @@ class ItemRepairs(
 
     private fun EcoItem.repairsWith(item: ItemStack, addition: ItemStack): Boolean =
         repairItems.any { it.matches(addition) } ||
-            modular?.repairSlot?.let { materials.modularMaterials(item)[it] }?.matches(addition) == true
+            modular?.repairSlot?.let { materials.getModularMaterials(item)[it] }?.matches(addition) == true
 
     private fun repaired(item: ItemStack, meta: Damageable, available: Int): ItemRepair {
         val maxDamage = if (meta.hasMaxDamage()) meta.maxDamage else item.type.maxDurability.toInt()

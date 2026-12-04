@@ -1,5 +1,11 @@
 package com.willfp.ecoitems.materials.integration
 
+import com.willfp.ecoitems.core.persistence.ItemKeys
+import com.willfp.ecoitems.items.service.EcoItem
+import com.willfp.ecoitems.items.service.EcoItemService
+import com.willfp.ecoitems.materials.service.MaterialItems
+import com.willfp.ecoitems.materials.service.MaterialService
+import java.util.function.Predicate
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.Damageable
 import org.bukkit.inventory.meta.ItemMeta
@@ -9,11 +15,6 @@ import wiki.ecohub.game.item.copyModelDataFrom
 import wiki.ecohub.game.item.editItemMeta
 import wiki.ecohub.game.item.getPersistentData
 import wiki.ecohub.game.item.lookup.LookupArgParser
-import com.willfp.ecoitems.core.persistence.ItemKeys
-import com.willfp.ecoitems.items.service.EcoItem
-import com.willfp.ecoitems.items.service.EcoItemService
-import com.willfp.ecoitems.materials.service.MaterialService
-import java.util.function.Predicate
 
 /**
  * Lets item lookups name materials: `ecoitems:<part> material:<id>` and
@@ -22,7 +23,8 @@ import java.util.function.Predicate
  */
 class MaterialArgParser(
     private val items: EcoItemService,
-    private val materials: MaterialService
+    private val materials: MaterialService,
+    private val materialItems: MaterialItems
 ) : LookupArgParser {
     override fun parseArguments(args: Array<out String>, item: ItemStack): Predicate<ItemStack>? {
         val ecoItem = items.find(item.getPersistentData(ItemKeys.item, PersistentDataType.STRING))
@@ -33,17 +35,17 @@ class MaterialArgParser(
     }
 
     private fun EcoItem.requestsMaterials(args: Array<out String>): Boolean {
-        val requested = MaterialService.materialArgs(args.toList()).keys
+        val requested = MaterialItems.materialArgs(args.toList()).keys
         return part != null && "material" in requested || modular?.run { slots.keys }.orEmpty().any { it in requested }
     }
 
     private fun matching(built: ItemStack, item: ItemStack): Predicate<ItemStack> {
         built.itemMeta?.let { from -> item.editItemMeta<ItemMeta> { copyMaterialData(from = from, to = it) } }
 
-        val partMaterial = materials.partMaterial(built)
-        val modularMaterials = materials.modularMaterials(built)
+        val partMaterial = materials.getPartMaterial(built)
+        val modularMaterials = materials.getModularMaterials(built)
         return Predicate { test ->
-            materials.partMaterial(test) == partMaterial && materials.modularMaterials(test) == modularMaterials
+            materials.getPartMaterial(test) == partMaterial && materials.getModularMaterials(test) == modularMaterials
         }
     }
 
@@ -56,8 +58,8 @@ class MaterialArgParser(
     }
 
     private fun builtWithMaterials(item: EcoItem, args: Array<out String>): ItemStack? =
-        materials.withMaterialArgs(item.itemStack, args.toList())
-            .takeIf { materials.partMaterial(it) != null || materials.modularMaterials(it).isNotEmpty() }
+        materialItems.withMaterialArgs(item.itemStack, args.toList())
+            .takeIf { materials.getPartMaterial(it) != null || materials.getModularMaterials(it).isNotEmpty() }
 
     private fun copyMaterialData(from: ItemMeta, to: ItemMeta) {
         from.persistentDataContainer.copyTo(to.persistentDataContainer, true)

@@ -9,11 +9,13 @@ import com.willfp.ecoitems.items.service.EcoItemService
 import com.willfp.ecoitems.materials.integration.MaterialHolders
 import com.willfp.ecoitems.materials.integration.MaterialLoader
 import com.willfp.ecoitems.materials.service.Material
+import com.willfp.ecoitems.materials.service.MaterialItems
 import com.willfp.ecoitems.materials.service.MaterialService
 import com.willfp.ecoitems.materials.service.ModularItemService
 import com.willfp.ecoitems.paintings.service.PaintingService
 import com.willfp.ecoitems.rarity.service.RarityService
 import com.willfp.ecoitems.recipes.integration.StandaloneRecipeLoader
+import com.willfp.ecoitems.recipes.service.RecipeService
 import com.willfp.ecoitems.recipes.service.StandaloneRecipe
 import com.willfp.ecoitems.recipes.service.StandaloneRecipeRegistrar
 import com.willfp.ecoitems.sounds.service.SoundService
@@ -60,7 +62,8 @@ class ItemComponents(
         report = report,
         options = CategoryOptions(onBeforeReload = holders::clear)
     )
-    val materials = MaterialService(materialRegistry, items, plugin)
+    val materials = MaterialService(materialRegistry, ::materialItemsOf)
+    val materialItems = MaterialItems(materials, items, plugin)
     val modularItems = ModularItemService(items, materials)
 
     val permissions = WorkstationRecipePermissions(plugin)
@@ -80,6 +83,7 @@ class ItemComponents(
             onBeforeReload = standaloneRecipes::unregisterAll
         )
     )
+    val standaloneRecipeService = RecipeService(recipeRegistry, standaloneRecipes)
 
     private fun itemService(): EcoItemService = items
 
@@ -87,4 +91,6 @@ class ItemComponents(
         recipes.unregisterAll()
         loader.reset()
     }
+
+    private fun materialItemsOf(): MaterialItems = materialItems
 }

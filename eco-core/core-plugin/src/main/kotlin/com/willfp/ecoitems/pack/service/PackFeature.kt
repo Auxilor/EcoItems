@@ -1,6 +1,7 @@
 package com.willfp.ecoitems.pack.service
 
-import org.bukkit.entity.Player
+import com.willfp.ecoitems.glyphs.service.GlyphRenderer
+import com.willfp.ecoitems.huds.service.HudPlayerState
 import org.bukkit.event.Listener
 import org.bukkit.inventory.ItemStack
 
@@ -27,20 +28,9 @@ interface PackFeature {
 
     fun decorateGuiItem(item: ItemStack, model: String?): ItemStack = item
 
-    /**
-     * Toggles a HUD for a player; true/false = the HUD's new visibility,
-     * null = no such HUD.
-     */
-    fun toggleHud(player: Player, id: String): Boolean? = null
+    /** Per-player HUD choices. */
+    val hudState: HudPlayerState
 
-    /**
-     * The raw characters for a glyph, or null if no such glyph is loaded.
-     */
-    fun glyphChars(id: String): String? = null
-
-    /**
-     * Opens the glyph picker book for a player; false if they have no
-     * usable glyphs.
-     */
-    fun openGlyphPicker(player: Player): Boolean = false
+    /** Glyph characters, text replacement and the picker. */
+    val glyphRenderer: GlyphRenderer
 }

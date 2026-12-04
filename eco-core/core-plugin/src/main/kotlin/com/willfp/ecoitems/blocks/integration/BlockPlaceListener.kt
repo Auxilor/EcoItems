@@ -58,7 +58,7 @@ class BlockPlaceListener(
         val against = event.clickedBlock ?: return
         val player = event.player
 
-        if (!blocks.enabledIn(against.world)) {
+        if (!placements.enabledIn(against.world)) {
             return
         }
 
@@ -109,7 +109,8 @@ class BlockPlaceListener(
         target.setBlockData(data, false)
 
         if (!placements.callPlaceEvent(
-                BlockPlaceEvent(target, previousState, against, item, player, true, event.hand!!)
+                BlockPlaceEvent(target, previousState, against, item, player, true, event.hand!!),
+                block.id
             )
         ) {
             previousState.update(true, false)
@@ -159,7 +160,8 @@ class BlockPlaceListener(
         worldBlock.setBlockData(data, false)
 
         if (!placements.callPlaceEvent(
-                BlockPlaceEvent(worldBlock, previousState, worldBlock, item, player, true, hand)
+                BlockPlaceEvent(worldBlock, previousState, worldBlock, item, player, true, hand),
+                block.id
             )
         ) {
             previousState.update(true, false)

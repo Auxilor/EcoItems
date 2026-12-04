@@ -12,7 +12,7 @@ internal fun CommandBuilder<CommandSender>.glyphCommand(services: CommandService
 
         val id = args.firstOrNull()?.lowercase() ?: fail("invalid-glyph")
 
-        val chars = feature.glyphChars(id) ?: fail("invalid-glyph")
+        val chars = feature.glyphRenderer.chars(id) ?: fail("invalid-glyph")
 
         sender.sendMessage(
             plugin.langYml.getMessage("glyph-message")

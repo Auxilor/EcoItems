@@ -23,7 +23,7 @@ class MaterialCountPlaceholder(
         }
         val materialId = args.removePrefix("material_count_")
         val stack = context.itemStack ?: return "0"
-        return materials.modularMaterials(stack).values.count { it.getID() == materialId }.toString()
+        return materials.getModularMaterials(stack).values.count { it.getID() == materialId }.toString()
     }
 
     override fun getPattern(): Pattern = pattern

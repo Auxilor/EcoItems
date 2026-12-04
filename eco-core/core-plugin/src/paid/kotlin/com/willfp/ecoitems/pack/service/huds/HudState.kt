@@ -1,8 +1,9 @@
 package com.willfp.ecoitems.pack.service.huds
 
+import com.willfp.ecoitems.api.hud.HudType
 import com.willfp.ecoitems.huds.service.Hud
+import com.willfp.ecoitems.huds.service.HudPlayerState
 import com.willfp.ecoitems.huds.service.HudService
-import com.willfp.ecoitems.huds.service.HudType
 import org.bukkit.entity.Player
 import wiki.ecohub.core.platform.namespacedKeyOf
 import wiki.ecohub.data.PersistentDataKey
@@ -15,7 +16,7 @@ import wiki.ecohub.game.entity.player.profile
  * Action bar HUDs occupy a single slot per player; boss bar HUDs stack, each
  * independently toggleable against its enabled-by-default value.
  */
-class HudState(private val huds: HudService) {
+class HudState(private val huds: HudService) : HudPlayerState {
 
     private val actionBarKey = PersistentDataKey(
         namespacedKeyOf("ecoitems", "hud_actionbar"),
@@ -35,7 +36,7 @@ class HudState(private val huds: HudService) {
         emptyList()
     )
 
-    fun activeActionBarHud(player: Player): Hud? {
+    override fun activeActionBarHud(player: Player): Hud? {
         return when (val id = player.profile.read(actionBarKey)) {
             NONE -> null
             DEFAULT -> defaultActionBarHud()
@@ -54,8 +55,12 @@ class HudState(private val huds: HudService) {
         return hud.enabledByDefault
     }
 
-    /** Returns the HUD's new visibility, or null if the id isn't a HUD. */
-    fun toggle(player: Player, id: String): Boolean? {
+    override fun isVisible(player: Player, hud: Hud): Boolean = when (hud.type) {
+        HudType.ACTION_BAR -> activeActionBarHud(player)?.id == hud.id
+        HudType.BOSS_BAR -> isBossBarVisible(player, hud)
+    }
+
+    override fun toggle(player: Player, id: String): Boolean? {
         val hud = huds.find(id) ?: return null
 
         return when (hud.type) {

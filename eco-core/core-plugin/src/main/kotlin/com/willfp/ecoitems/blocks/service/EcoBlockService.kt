@@ -1,18 +1,13 @@
 package com.willfp.ecoitems.blocks.service
 
-import com.willfp.ecoitems.core.config.EcoItemsSettings
+import com.willfp.ecoitems.api.block.BlocksManager
+import com.willfp.ecoitems.api.block.EcoBlock as ApiEcoBlock
 import com.willfp.ecoitems.items.service.EcoItemService
 import java.util.EnumMap
-import java.util.concurrent.ConcurrentHashMap
 import org.bukkit.Location
-import org.bukkit.NamespacedKey
-import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.block.data.BlockData
-import org.bukkit.inventory.ItemStack
 import wiki.ecohub.core.plugin.EcoPlugin
-import wiki.ecohub.game.block.Blocks
-import wiki.ecohub.game.block.CustomBlock
 
 /** A custom block as found in the world. */
 data class PlacedBlock(val block: EcoBlock, val orientation: Int) {
@@ -28,11 +23,9 @@ data class PlacedBlock(val block: EcoBlock, val orientation: Int) {
  */
 class EcoBlockService(
     private val plugin: EcoPlugin,
-    private val settings: EcoItemsSettings,
     private val items: EcoItemService,
-    private val variations: BlockVariations,
-    private val dropsFor: (Block, ItemStack?) -> List<ItemStack>?
-) {
+    private val variations: BlockVariations
+) : BlocksManager {
     // Swapped whole on reload and read from every region thread on Folia.
     @Volatile
     private var byVariation = emptyMap<BlockBacking, Map<Int, PlacedBlock>>()
@@ -42,10 +35,6 @@ class EcoBlockService(
 
     @Volatile
     private var assignments = mapOf<String, List<Int>>()
-
-    private val registeredKeys: MutableSet<NamespacedKey> = ConcurrentHashMap.newKeySet()
-
-    private val globCache = ConcurrentHashMap<String, Regex>()
 
     /**
      * Custom blocks exist only when the resource pack does: their textures
@@ -84,26 +73,6 @@ class EcoBlockService(
             }
         }
         byVariation = variationMaps
-
-        registerCustomBlocks()
-    }
-
-    /**
-     * eco registration: ecoitems:<id> resolves in every plugin's block
-     * lookups (libreforge filters, EcoSkills xp, ...).
-     */
-    private fun registerCustomBlocks() {
-        val stale = registeredKeys.toMutableSet()
-        for (block in byId.values) {
-            val key = plugin.namespacedKeyFactory.create(block.id)
-            customBlock(block).register()
-            registeredKeys += key
-            stale -= key
-        }
-        for (key in stale) {
-            Blocks.removeCustom(key)
-            registeredKeys -= key
-        }
     }
 
     /** Drops the registry, so nothing in the world reads back as custom. */
@@ -111,41 +80,6 @@ class EcoBlockService(
         byId = emptyMap()
         byVariation = emptyMap()
         assignments = emptyMap()
-
-        for (key in registeredKeys) {
-            Blocks.removeCustom(key)
-        }
-        registeredKeys.clear()
-    }
-
-    fun all(): Collection<EcoBlock> = byId.values
-
-    fun find(id: String?): EcoBlock? = id?.let { byId[it] }
-
-    /** Whether custom blocks may be placed in a world (blocks.worlds globs, ! negates). */
-    fun enabledIn(world: World): Boolean {
-        if (!active) {
-            return false
-        }
-
-        val patterns = settings.blockWorlds
-        if (patterns.isEmpty()) {
-            return true
-        }
-
-        val name = world.name.lowercase()
-        fun matches(glob: String): Boolean = globCache
-            .getOrPut(glob) {
-                Regex(glob.lowercase().split("*").joinToString(".*") { Regex.escape(it) })
-            }
-            .matches(name)
-
-        if (patterns.filter { it.startsWith("!") }.any { matches(it.substring(1)) }) {
-            return false
-        }
-
-        val positive = patterns.filterNot { it.startsWith("!") }
-        return positive.isEmpty() || positive.any { matches(it) }
     }
 
     /** The custom block at a world block, or null for vanilla blocks. */
@@ -176,12 +110,12 @@ class EcoBlockService(
         return worldBlock
     }
 
-    /** The eco view of [block], so any plugin can test, place and roll drops for it. */
-    fun customBlock(block: EcoBlock): CustomBlock =
-        CustomBlock(
-            plugin.namespacedKeyFactory.create(block.id),
-            { test -> at(test)?.block?.id == block.id },
-            { location -> place(block, location) },
-            block.hardness.toFloat()
-        ) { worldBlock, tool -> dropsFor(worldBlock, tool) }
+    override fun getBlocks(): Collection<EcoBlock> = byId.values
+
+    override fun getBlock(id: String): EcoBlock? = byId[id]
+
+    override fun getBlockAt(block: Block): EcoBlock? = at(block)?.block
+
+    override fun placeBlock(block: ApiEcoBlock, location: Location): Block? =
+        getBlock(block.id)?.let { place(it, location) }
 }

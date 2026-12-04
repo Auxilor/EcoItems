@@ -13,7 +13,7 @@ internal fun CommandBuilder<CommandSender>.hudCommand(services: CommandServices)
 
             val id = args.firstOrNull()?.lowercase() ?: fail("invalid-hud")
 
-            val enabled = feature.toggleHud(sender, id) ?: fail("invalid-hud")
+            val enabled = feature.hudState.toggle(sender, id) ?: fail("invalid-hud")
 
             sender.sendMessage(
                 plugin.langYml.getMessage(if (enabled) "hud-toggled-on" else "hud-toggled-off")

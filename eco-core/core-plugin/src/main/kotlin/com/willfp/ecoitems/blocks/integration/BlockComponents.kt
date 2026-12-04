@@ -4,6 +4,7 @@ import com.willfp.ecoitems.blocks.service.BlockDropService
 import com.willfp.ecoitems.blocks.service.BlockPlacements
 import com.willfp.ecoitems.blocks.service.BlockSoundState
 import com.willfp.ecoitems.blocks.service.BlockVariations
+import com.willfp.ecoitems.blocks.service.EcoBlockRegistrations
 import com.willfp.ecoitems.blocks.service.EcoBlockService
 import com.willfp.ecoitems.blocks.service.SaplingGrowth
 import com.willfp.ecoitems.core.config.EcoItemsSettings
@@ -23,11 +24,12 @@ class BlockComponents(
     settings: EcoItemsSettings,
     private val items: EcoItemService,
     sweeps: ChunkSweeps,
-    events: EventDispatcher
+    val events: EventDispatcher
 ) {
     val drops: BlockDropService = BlockDropService(plugin, items, ::blockService, events)
-    val blocks: EcoBlockService = EcoBlockService(plugin, settings, items, BlockVariations(plugin), drops::dropsFor)
-    val placements = BlockPlacements(plugin, settings)
+    val blocks: EcoBlockService = EcoBlockService(plugin, items, BlockVariations(plugin))
+    val registrations = EcoBlockRegistrations(plugin, blocks, drops::dropsFor)
+    val placements = BlockPlacements(plugin, settings, events) { blocks.active }
     val sounds = BlockSoundState()
     val worldEdit = WorldEditIntegration(plugin, blocks)
     val saplings = SaplingGrowth(plugin, blocks, sweeps, worldEdit)
@@ -39,7 +41,7 @@ class BlockComponents(
     fun listeners(broken: BrokenItems, worldGuard: WorldGuardFlags): List<Listener> = listOf(
         BlockInteractListener(blocks, items, broken, worldGuard),
         BlockPlaceListener(blocks, items, placements, sounds, saplings),
-        BlockBreakListener(blocks, drops, sounds),
+        BlockBreakListener(blocks, drops, sounds, events),
         physics,
         breakSpeed,
         saplings,
@@ -47,4 +49,10 @@ class BlockComponents(
     ) + listOfNotNull(PaperBlockListener.createIfSupported(blocks))
 
     private fun blockService(): EcoBlockService = blocks
+
+    /** Rebuilds the block registry for the pack state, then syncs eco's custom blocks with it. */
+    fun reload(packEnabled: Boolean) {
+        blocks.reload(packEnabled)
+        registrations.sync()
+    }
 }

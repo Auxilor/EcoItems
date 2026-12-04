@@ -1,5 +1,6 @@
 package com.willfp.ecoitems.api.item
 
+import com.willfp.ecoitems.api.rarity.Rarity
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
 
@@ -9,4 +10,13 @@ interface EcoItem {
 
     /** A fresh copy of the item. */
     val itemStack: ItemStack
+
+    /** The configured display name, with colour codes; null to keep the base item's name. */
+    val displayName: String?
+
+    /** The configured lore lines, with colour codes. */
+    val lore: List<String>
+
+    /** The configured rarity; null when the rarity comes from matching or the default. */
+    val rarity: Rarity?
 }

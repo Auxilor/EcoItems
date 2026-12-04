@@ -1,9 +1,9 @@
 package com.willfp.ecoitems.pack.service.huds
 
+import com.willfp.ecoitems.api.hud.HudType
 import com.willfp.ecoitems.core.lifecycle.PlayerTickers
 import com.willfp.ecoitems.huds.service.Hud
 import com.willfp.ecoitems.huds.service.HudService
-import com.willfp.ecoitems.huds.service.HudType
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt

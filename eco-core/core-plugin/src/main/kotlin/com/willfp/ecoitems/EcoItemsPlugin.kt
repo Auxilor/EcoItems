@@ -1,14 +1,14 @@
 package com.willfp.ecoitems
 
 import com.willfp.ecoitems.api.EcoItemsApi
-import com.willfp.ecoitems.api.item.EcoItemsManager
-import com.willfp.ecoitems.api.loot.LootManager
 import com.willfp.ecoitems.blocks.integration.BlockComponents
 import com.willfp.ecoitems.blocks.integration.EcoBlockProvider
 import com.willfp.ecoitems.blocks.integration.PickBlockListener
 import com.willfp.ecoitems.commands.CommandServices
 import com.willfp.ecoitems.commands.ecoItemsCommand
+import com.willfp.ecoitems.core.api.EcoItemsServices
 import com.willfp.ecoitems.core.config.EcoItemsSettings
+import com.willfp.ecoitems.core.content.ContentComponents
 import com.willfp.ecoitems.core.error.LoadReport
 import com.willfp.ecoitems.core.event.BukkitEventDispatcher
 import com.willfp.ecoitems.core.lifecycle.PlayerTickers
@@ -20,13 +20,7 @@ import com.willfp.ecoitems.core.registry.ConfigDrivenRegistry
 import com.willfp.ecoitems.core.registry.ConfigLoader
 import com.willfp.ecoitems.core.world.ChunkSweeps
 import com.willfp.ecoitems.core.worldguard.WorldGuardFlags
-import com.willfp.ecoitems.dialogs.integration.EcoDialogLoader
-import com.willfp.ecoitems.dialogs.service.DialogService
 import com.willfp.ecoitems.furniture.integration.FurnitureComponents
-import com.willfp.ecoitems.glyphs.integration.GlyphLoader
-import com.willfp.ecoitems.glyphs.service.GlyphService
-import com.willfp.ecoitems.huds.integration.HudLoader
-import com.willfp.ecoitems.huds.service.HudService
 import com.willfp.ecoitems.items.integration.BrokenTridentListener
 import com.willfp.ecoitems.items.integration.EcoItemFinder
 import com.willfp.ecoitems.items.integration.EcoItemTag
@@ -41,8 +35,6 @@ import com.willfp.ecoitems.items.ui.ItemsMenu
 import com.willfp.ecoitems.libreforge.LibreforgeRegistrations
 import com.willfp.ecoitems.loots.integration.LootContributor
 import com.willfp.ecoitems.loots.integration.LootFishingListener
-import com.willfp.ecoitems.loots.integration.LootLoader
-import com.willfp.ecoitems.loots.service.LootService
 import com.willfp.ecoitems.materials.integration.MaterialArgParser
 import com.willfp.ecoitems.materials.integration.MaterialFinder
 import com.willfp.ecoitems.materials.integration.MaterialPlaceholders
@@ -52,19 +44,14 @@ import com.willfp.ecoitems.pack.service.PackFeature
 import com.willfp.ecoitems.pack.service.PackFeatureLoader
 import com.willfp.ecoitems.pack.service.PackServices
 import com.willfp.ecoitems.paintings.integration.PaintingListener
-import com.willfp.ecoitems.paintings.integration.PaintingLoader
-import com.willfp.ecoitems.paintings.service.PaintingService
 import com.willfp.ecoitems.rarity.integration.ArgParserRarity
 import com.willfp.ecoitems.rarity.integration.RarityLoader
 import com.willfp.ecoitems.rarity.service.Rarity
 import com.willfp.ecoitems.rarity.service.RarityService
 import com.willfp.ecoitems.rarity.ui.RarityDisplay
-import com.willfp.ecoitems.sounds.integration.SoundLoader
-import com.willfp.ecoitems.sounds.service.SoundService
 import org.bukkit.event.Listener
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.ServicePriority
-import wiki.ecohub.config.category.FoundConfig
 import wiki.ecohub.config.category.NativeConfigCategory
 import wiki.ecohub.core.command.EcoCommand
 import wiki.ecohub.core.plugin.EcoPlugin
@@ -93,41 +80,22 @@ class EcoItemsPlugin : EcoPlugin() {
         options = CategoryOptions(onBeforeReload = ::invalidateRarities)
     )
     private val rarities: RarityService = RarityService(this, settings, rarityRegistry, ::configuredRarity)
-    private val soundRegistry = registry(id = "sound", directory = "sounds", loader = SoundLoader(this, premium))
-    private val sounds = SoundService(soundRegistry)
-    private val paintingRegistry =
-        registry(id = "painting", directory = "paintings", loader = PaintingLoader(this, premium))
-    private val paintings = PaintingService(paintingRegistry)
+    private val content = ContentComponents(this, premium, report, ::packFeature)
 
-    private val catalog = ItemComponents(this, premium, report, rarities, paintings, sounds)
+    private val catalog = ItemComponents(this, premium, report, rarities, content.paintings, content.sounds)
     private val items = catalog.items
     private val materials = catalog.materials
-
-    private val glyphRegistry = registry(
-        id = "glyph",
-        directory = "glyphs",
-        loader = GlyphLoader(this, premium),
-        options = CategoryOptions(onBeforeReload = ::copyItemsGuiGlyph)
-    )
-    private val glyphs = GlyphService(glyphRegistry)
-    private val hudRegistry = registry(id = "hud", directory = "huds", loader = HudLoader(this, premium))
-    private val huds = HudService(hudRegistry)
-    private val lootRegistry = registry(id = "loot", directory = "loots", loader = LootLoader(this))
-    private val dialogRegistry = registry(id = "dialog", directory = "dialogs", loader = EcoDialogLoader(this))
 
     private val blocks = BlockComponents(this, settings, items, sweeps, BukkitEventDispatcher)
     private val broken = BrokenItems(this, items)
     private val furniture = FurnitureComponents(this, items, blocks, tickers, worldGuard)
 
-    private val updater = ItemUpdater(this, settings, items, materials)
-    private val loots = LootService(lootRegistry)
+    private val updater = ItemUpdater(this, settings, items, catalog.materialItems)
+    private val loots = content.loots
     private val migrations = Migrations(this)
     private val menu = ItemsMenu(this, items, ::packFeature)
 
-    private val api = object : EcoItemsApi {
-        override val items: EcoItemsManager = this@EcoItemsPlugin.items
-        override val loot: LootManager = loots
-    }
+    private val api = EcoItemsServices(rarities, catalog, blocks, furniture, content)
 
     private val pack: PackFeature? by lazy {
         PackFeatureLoader(
@@ -141,10 +109,10 @@ class EcoItemsPlugin : EcoPlugin() {
                 placements = blocks.placements,
                 blockSounds = blocks.sounds,
                 paperFlags = blocks.paperFlags,
-                glyphs = glyphs,
-                huds = huds,
-                sounds = sounds,
-                paintings = paintings,
+                glyphs = content.glyphs,
+                huds = content.huds,
+                sounds = content.sounds,
+                paintings = content.paintings,
                 tickers = tickers
             ),
             freeVersion
@@ -160,16 +128,16 @@ class EcoItemsPlugin : EcoPlugin() {
         guardBlocks(stopsPistons = true, onExplosion = blocks.physics::explode) { blocks.blocks.at(it) != null }
 
         Items.registerArgParser(ArgParserRarity(rarities))
-        Items.registerArgParser(MaterialArgParser(items, materials))
+        Items.registerArgParser(MaterialArgParser(items, materials, catalog.materialItems))
         Items.registerTag(EcoItemTag(this, items))
 
-        LibreforgeRegistrations(premium, items, materials).register()
+        LibreforgeRegistrations(premium, items, materials, catalog.materialItems).register()
         PlaceholderRegistrar(this).registerAll(listOf(MaterialPlaceholders(materials, freeVersion)))
 
         registerHolderProvider(EcoItemFinder(items).toHolderProvider())
         registerHolderProvider(MaterialFinder(items, materials, catalog.holders).toHolderProvider())
 
-        Blocks.registerProvider(EcoBlockProvider(blocks.blocks))
+        Blocks.registerProvider(EcoBlockProvider(blocks.blocks, blocks.registrations))
         LibreforgeDrops.registerContributor(LootContributor(loots))
 
         migrations.ensureFolders()
@@ -186,7 +154,7 @@ class EcoItemsPlugin : EcoPlugin() {
         furniture.storage.persistAll()
         rarities.validate()
         catalog.recipes.registerAll(items.all())
-        blocks.blocks.reload(pack?.isPackEnabled() == true)
+        blocks.reload(pack?.isPackEnabled() == true)
         pack?.handleReload()
         menu.reload()
         updater.updateOnlinePlayers()
@@ -214,15 +182,15 @@ class EcoItemsPlugin : EcoPlugin() {
     // recognise references to entries pending datapack registration.
     override fun loadConfigCategories(): List<NativeConfigCategory> = listOf(
         rarityRegistry,
-        soundRegistry,
-        paintingRegistry,
+        content.soundRegistry,
+        content.paintingRegistry,
         catalog.materialRegistry,
         catalog.registry,
         catalog.recipeRegistry,
-        glyphRegistry,
-        hudRegistry,
-        lootRegistry,
-        dialogRegistry
+        content.glyphRegistry,
+        content.hudRegistry,
+        content.lootRegistry,
+        content.dialogRegistry
     )
 
     override fun loadListeners(): List<Listener> = listOf(
@@ -230,7 +198,7 @@ class EcoItemsPlugin : EcoPlugin() {
         updater,
         MaterialsListener(this, items, materials, catalog.modularItems, ItemRepairs(items, materials)),
         KeepWhenBrokenListener(broken),
-        PaintingListener(paintings, items),
+        PaintingListener(content.paintings, items),
         LootFishingListener(loots),
         catalog.permissions,
         tickers,
@@ -246,10 +214,11 @@ class EcoItemsPlugin : EcoPlugin() {
             CommandServices(
                 items = items,
                 materials = materials,
-                dialogs = DialogService(dialogRegistry),
+                materialItems = catalog.materialItems,
+                dialogs = content.dialogs,
                 furniture = furniture.furniture,
-                glyphs = glyphs,
-                huds = huds,
+                glyphs = content.glyphs,
+                huds = content.huds,
                 itemsMenu = menu,
                 premium = premium,
                 migrations = migrations,
@@ -265,7 +234,7 @@ class EcoItemsPlugin : EcoPlugin() {
 
     override fun getCustomCharts() = listOf(
         EcoMetricsChart.SingleLine("total_items") { items.all().size },
-        EcoMetricsChart.SingleLine("total_rarities") { rarities.all().size },
+        EcoMetricsChart.SingleLine("total_rarities") { rarities.getRarities().size },
         EcoMetricsChart.SingleLine("total_recipes") { catalog.standaloneRecipes.size },
         EcoMetricsChart.SimplePie("rarity_enabled") { if (settings.rarityEnabled) "enabled" else "disabled" },
         EcoMetricsChart.SimplePie("discover_recipes") { if (settings.discoverRecipes) "enabled" else "disabled" },
@@ -288,8 +257,4 @@ class EcoItemsPlugin : EcoPlugin() {
     private fun configuredRarity(item: ItemStack): Rarity? = catalog.items.itemOf(item)?.rarity
 
     private fun packFeature(): PackFeature? = pack
-
-    private fun copyItemsGuiGlyph() {
-        FoundConfig(name = "items_gui", directory = "glyphs", plugin = this).copy()
-    }
 }

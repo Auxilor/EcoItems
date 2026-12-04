@@ -37,10 +37,10 @@ class EcoItem(
     val crop: EcoCrop?
         get() = properties.placement.crop
 
-    val lore: List<String>
+    override val lore: List<String>
         get() = properties.lore
 
-    val displayName: String?
+    override val displayName: String?
         get() = properties.displayName
 
     val slot: SlotType
@@ -64,7 +64,7 @@ class EcoItem(
     val excludeFromCommands: Boolean
         get() = properties.excludeFromCommands
 
-    val rarity: Rarity?
+    override val rarity: Rarity?
         get() = properties.rarity
 
     /** The items that repair this one at an anvil, resolved on first use so they can name other EcoItems. */

@@ -7,6 +7,7 @@ import com.willfp.ecoitems.glyphs.service.GlyphService
 import com.willfp.ecoitems.huds.service.HudService
 import com.willfp.ecoitems.items.service.EcoItemService
 import com.willfp.ecoitems.items.ui.ItemsMenu
+import com.willfp.ecoitems.materials.service.MaterialItems
 import com.willfp.ecoitems.materials.service.MaterialService
 import com.willfp.ecoitems.migration.service.Migrations
 import com.willfp.ecoitems.pack.service.PackFeature
@@ -15,6 +16,7 @@ import com.willfp.ecoitems.pack.service.PackFeature
 data class CommandServices(
     val items: EcoItemService,
     val materials: MaterialService,
+    val materialItems: MaterialItems,
     val dialogs: DialogService,
     val glyphs: GlyphService,
     val huds: HudService,

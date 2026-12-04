@@ -1,5 +1,6 @@
 package com.willfp.ecoitems.rarity.service
 
+import com.willfp.ecoitems.api.rarity.Rarity as ApiRarity
 import net.kyori.adventure.text.Component
 import org.bukkit.inventory.ItemStack
 import wiki.ecohub.core.registry.KRegistrable
@@ -9,10 +10,10 @@ import wiki.ecohub.game.item.lookup.TestableItem
 class Rarity(
     override val id: String,
     val items: List<TestableItem>,
-    val weight: Int,
-    val lore: List<String>,
+    override val weight: Int,
+    override val lore: List<String>,
     val loreComponents: List<Component>
-) : KRegistrable {
+) : KRegistrable, ApiRarity {
     fun matches(item: ItemStack): Boolean = items.any { it.matches(item) }
 
     override fun equals(other: Any?): Boolean = other is Rarity && other.id == this.id

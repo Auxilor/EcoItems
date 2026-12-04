@@ -2,7 +2,7 @@ package com.willfp.ecoitems.items.service
 
 import com.willfp.ecoitems.core.config.EcoItemsSettings
 import com.willfp.ecoitems.core.persistence.ItemKeys
-import com.willfp.ecoitems.materials.service.MaterialService
+import com.willfp.ecoitems.materials.service.MaterialItems
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -32,7 +32,7 @@ class ItemUpdater(
     private val plugin: EcoPlugin,
     private val settings: EcoItemsSettings,
     private val items: EcoItemService,
-    private val materials: MaterialService
+    private val materials: MaterialItems
 ) : Listener {
     private val enabled: Boolean
         get() = settings.autoUpdateItems

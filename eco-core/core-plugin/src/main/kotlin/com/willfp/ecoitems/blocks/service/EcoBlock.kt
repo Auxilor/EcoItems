@@ -1,5 +1,6 @@
 package com.willfp.ecoitems.blocks.service
 
+import com.willfp.ecoitems.api.block.EcoBlock as ApiEcoBlock
 import com.willfp.ecoitems.core.content.ContentEffects
 import com.willfp.ecoitems.crops.service.EcoCrop
 import org.bukkit.Material
@@ -17,10 +18,10 @@ import wiki.ecohub.game.item.lookup.TestableItem
  */
 class EcoBlock(
     plugin: EcoPlugin,
-    val id: String,
+    override val id: String,
     val config: Config,
     val crop: EcoCrop? = null
-) {
+) : ApiEcoBlock {
     val backing = BlockBacking.parse(config.getString("type")) ?: run {
         plugin.logger.warning("Block $id has unknown type '${config.getString("type")}', using noteblock")
         BlockBacking.NOTEBLOCK
@@ -79,9 +80,9 @@ class EcoBlock(
         }
     }
 
-    val hardness = config.getDoubleOrNull("hardness") ?: -1.0
+    override val hardness = config.getDoubleOrNull("hardness") ?: -1.0
 
-    val light = (config.getIntOrNull("light") ?: 0).coerceIn(0, 15)
+    override val light = (config.getIntOrNull("light") ?: 0).coerceIn(0, 15)
 
     val falling = config.getBool("falling")
 

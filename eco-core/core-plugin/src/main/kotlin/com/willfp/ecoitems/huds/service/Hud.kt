@@ -1,5 +1,7 @@
 package com.willfp.ecoitems.huds.service
 
+import com.willfp.ecoitems.api.hud.Hud as ApiHud
+import com.willfp.ecoitems.api.hud.HudType
 import java.util.Objects
 import net.kyori.adventure.bossbar.BossBar
 import wiki.ecohub.config.Config
@@ -11,24 +13,18 @@ import wiki.ecohub.ui.display.bossbar.PlayerBossBars
 import wiki.ecohub.ui.display.bossbar.bossBarColorOf
 import wiki.ecohub.ui.display.bossbar.bossBarOverlayOf
 
-enum class HudType {
-    ACTION_BAR,
-    BOSS_BAR;
-
-    companion object {
-        fun fromID(id: String): HudType? =
-            entries.firstOrNull { it.name.equals(id.replace('-', '_'), ignoreCase = true) }
-    }
-}
+/** The HUD type named [id], such as `action-bar`; null for an unknown name. */
+fun hudTypeOf(id: String): HudType? =
+    HudType.entries.firstOrNull { it.name.equals(id.replace(oldChar = '-', newChar = '_'), ignoreCase = true) }
 
 class Hud(
     plugin: EcoPlugin,
     override val id: String,
     val config: Config
-) : KRegistrable {
-    val text: String = config.getString("text")
+) : KRegistrable, ApiHud {
+    override val text: String = config.getString("text")
 
-    val type = HudType.fromID(config.getString("type").ifEmpty { "action-bar" })
+    override val type: HudType = hudTypeOf(config.getString("type").ifEmpty { "action-bar" })
         ?: HudType.ACTION_BAR.also {
             plugin.logger.warning("HUD $id has unknown type '${config.getString("type")}', using action-bar")
         }
@@ -36,14 +32,14 @@ class Hud(
     /** When set, dynamic text renders at this ascent via the ecoitems:hud/<id> font. */
     val textAscent: Int? = config.getIntOrNull("text-ascent")
 
-    val updateTicks = config.getIntOrNull("update-ticks") ?: 40
+    override val updateTicks: Int = config.getIntOrNull("update-ticks") ?: 40
 
-    val priority = config.getIntOrNull("priority") ?: 100
+    override val priority: Int = config.getIntOrNull("priority") ?: 100
 
-    val enabledByDefault = config.getBool("enabled-by-default")
+    override val enabledByDefault: Boolean = config.getBool("enabled-by-default")
 
     /** Empty = visible to everyone. */
-    val permission: String = config.getString("permission")
+    override val permission: String = config.getString("permission")
 
     val conditions = Conditions.compile(
         config.getSubsections("conditions"),

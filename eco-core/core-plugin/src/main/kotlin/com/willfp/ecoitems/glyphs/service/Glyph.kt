@@ -1,5 +1,6 @@
 package com.willfp.ecoitems.glyphs.service
 
+import com.willfp.ecoitems.api.glyph.Glyph as ApiGlyph
 import java.util.Objects
 import wiki.ecohub.config.Config
 import wiki.ecohub.core.plugin.EcoPlugin
@@ -9,21 +10,21 @@ class Glyph(
     private val plugin: EcoPlugin,
     override val id: String,
     val config: Config
-) : KRegistrable {
-    val texture: String = config.getString("texture")
+) : KRegistrable, ApiGlyph {
+    override val texture: String = config.getString("texture")
 
-    val ascent = config.getInt("ascent")
+    override val ascent: Int = config.getInt("ascent")
 
-    val height = config.getInt("height")
+    override val height: Int = config.getInt("height")
 
     /** The explicit character, or null to auto-assign a stable codepoint. */
     val configuredChar: String? = config.getStringOrNull("char")?.takeIf { it.isNotEmpty() }
 
     /** Chat placeholders that insert this glyph, e.g. ":heart:" or "<3". */
-    val placeholders: List<String> = config.getStrings("placeholders")
+    override val placeholders: List<String> = config.getStrings("placeholders")
 
     /** Empty = usable by everyone. Checked in chat/signs/tab-complete only. */
-    val permission: String = config.getString("permission")
+    override val permission: String = config.getString("permission")
 
     val tabComplete = config.getBool("tab-complete")
 
@@ -50,7 +51,7 @@ class Glyph(
         null
     }
 
-    val isAnimated: Boolean
+    override val isAnimated: Boolean
         get() = animation != null
 
     init {

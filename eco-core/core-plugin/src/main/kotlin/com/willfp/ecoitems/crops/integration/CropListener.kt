@@ -46,7 +46,7 @@ class CropListener(
         val against = event.clickedBlock ?: return
         val player = event.player
 
-        if (!blocks.enabledIn(against.world)) {
+        if (!placements.enabledIn(against.world)) {
             return
         }
 
@@ -83,10 +83,8 @@ class CropListener(
         val previousState = target.state
         target.setBlockData(data, false)
 
-        if (!placements.callPlaceEvent(
-                BlockPlaceEvent(target, previousState, against, item, player, true, event.hand!!)
-            )
-        ) {
+        val placeEvent = BlockPlaceEvent(target, previousState, against, item, player, true, event.hand!!)
+        if (!placements.callPlaceEvent(placeEvent, crop.block.id)) {
             previousState.update(true, false)
             return
         }

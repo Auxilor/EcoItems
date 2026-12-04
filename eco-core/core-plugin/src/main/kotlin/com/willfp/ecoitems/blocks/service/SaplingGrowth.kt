@@ -39,7 +39,7 @@ class SaplingGrowth(
         plugin.dataFolder.resolve("schematics").mkdirs()
 
         if (!worldEdit.present &&
-            blocks.all().any { it.sapling != null }
+            blocks.getBlocks().any { it.sapling != null }
         ) {
             plugin.logger.warning("Sapling blocks need WorldEdit (or FAWE) installed to grow")
         }

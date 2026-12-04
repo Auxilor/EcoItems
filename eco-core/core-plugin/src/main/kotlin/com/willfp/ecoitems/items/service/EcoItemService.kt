@@ -1,5 +1,6 @@
 package com.willfp.ecoitems.items.service
 
+import com.willfp.ecoitems.api.item.EcoItem as ApiEcoItem
 import com.willfp.ecoitems.api.item.EcoItemsManager
 import com.willfp.ecoitems.core.persistence.ItemKeys
 import com.willfp.ecoitems.core.registry.ConfigDrivenRegistry
@@ -19,6 +20,10 @@ class EcoItemService(
     override fun getItems(): Collection<EcoItem> = all()
 
     override fun getItem(id: String): EcoItem? = find(id)
+
+    override fun getItem(stack: ItemStack): EcoItem? = itemOf(stack)
+
+    override fun createItem(item: ApiEcoItem, amount: Int): ItemStack = item.itemStack.apply { this.amount = amount }
 
     /** The EcoItem [stack] is, or null for any other item. */
     fun itemOf(stack: ItemStack?): EcoItem? = stack?.let { itemOf(it.fast()) }

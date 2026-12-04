@@ -1,5 +1,6 @@
 package com.willfp.ecoitems.sounds.service
 
+import com.willfp.ecoitems.api.sound.CustomSound
 import java.util.Objects
 import wiki.ecohub.config.Config
 import wiki.ecohub.core.plugin.EcoPlugin
@@ -16,11 +17,11 @@ class Sound(
     private val plugin: EcoPlugin,
     override val id: String,
     val config: Config
-) : KRegistrable {
+) : KRegistrable, CustomSound {
     /** The sound event key, e.g. for /playsound or the play_sound effect. */
-    val key = "ecoitems:$id"
+    override val key: String = "ecoitems:$id"
 
-    val category: String? = config.getStringOrNull("category")
+    override val category: String? = config.getStringOrNull("category")
         ?.lowercase()
         // Bukkit calls it RECORDS; the client calls it record.
         ?.let { if (it == "records") "record" else it }
@@ -31,7 +32,7 @@ class Sound(
         }
         ?.takeIf { it in CATEGORIES }
 
-    val subtitle: String? = config.getStringOrNull("subtitle")
+    override val subtitle: String? = config.getStringOrNull("subtitle")
 
     /** When set, this sound is registered as a jukebox song (needs a restart). */
     val jukebox: JukeboxSong? = if (config.has("jukebox")) {

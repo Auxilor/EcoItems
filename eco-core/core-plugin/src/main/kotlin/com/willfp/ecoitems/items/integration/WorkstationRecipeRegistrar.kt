@@ -54,7 +54,7 @@ class WorkstationRecipeRegistrar(
      */
     fun register(item: EcoItem, workstation: String, recipeConfig: Config): Unit = with(item) {
         val usesMaterial = recipeConfig.getKeys(false).any { recipeConfig.getStringOrNull(it) == "material" }
-        val materialItems = materials.all().flatMap { it.items }
+        val materialItems = materials.getMaterials().flatMap { it.items }
 
         if (!usesMaterial) {
             registerWorkstationRecipe(workstation, recipeConfig, id, materialItem = null)

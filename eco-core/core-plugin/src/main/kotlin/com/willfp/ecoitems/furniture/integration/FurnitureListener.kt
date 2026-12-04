@@ -1,5 +1,7 @@
 package com.willfp.ecoitems.furniture.integration
 
+import com.willfp.ecoitems.api.event.FurnitureBreakEvent
+import com.willfp.ecoitems.api.event.FurniturePlaceEvent
 import com.willfp.ecoitems.core.content.ContentEvent
 import com.willfp.ecoitems.core.worldguard.WorldGuardFlags
 import com.willfp.ecoitems.furniture.model.FurnitureGeometry
@@ -114,7 +116,9 @@ class FurnitureListener(
         } finally {
             mutating.set(false)
         }
-        if (placeEvent.isCancelled || !placeEvent.canBuild()) {
+        val placeAllowed = !placeEvent.isCancelled && placeEvent.canBuild() &&
+            services.events.dispatch(FurniturePlaceEvent(origin, ecoItem.id.key, player))
+        if (!placeAllowed) {
             return
         }
 
@@ -186,7 +190,7 @@ class FurnitureListener(
         } finally {
             mutating.set(false)
         }
-        if (breakEvent.isCancelled) {
+        if (breakEvent.isCancelled || !services.events.dispatch(FurnitureBreakEvent(placed.base, placed.id, player))) {
             return
         }
 

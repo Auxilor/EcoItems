@@ -4,6 +4,7 @@ import com.willfp.ecoitems.core.premium.PremiumFeature
 import com.willfp.ecoitems.core.premium.PremiumFeatures
 import com.willfp.ecoitems.items.service.EcoItemService
 import com.willfp.ecoitems.materials.model.MiningTiers
+import com.willfp.ecoitems.materials.service.MaterialItems
 import com.willfp.ecoitems.materials.service.MaterialService
 import wiki.ecohub.config.ArgType
 import wiki.ecohub.config.Config
@@ -16,7 +17,8 @@ import wiki.ecohub.rules.trigger.TriggerData
 class EffectRaiseMiningTier(
     private val premium: PremiumFeatures,
     private val items: EcoItemService,
-    private val materials: MaterialService
+    private val materials: MaterialService,
+    private val materialItems: MaterialItems
 ) : Effect<NoCompileData>("raise_mining_tier") {
     override val description = "Raises the mining tier of the found modular item to at least the given tier."
 
@@ -55,11 +57,11 @@ class EffectRaiseMiningTier(
             ?.takeIf { !premium.freeVersion && items.itemOf(it)?.modular?.miningBlocks != null }
             ?: return false
 
-        materials.setMinimumMiningTier(
+        materials.setMiningTier(
             item,
-            MiningTiers.higher(first = materials.minimumMiningTier(item), second = config.getString("tier"))
+            MiningTiers.higher(first = materials.getMiningTier(item), second = config.getString("tier"))
         )
-        item.itemMeta = materials.withMaterials(item).itemMeta
+        item.itemMeta = materialItems.withMaterials(item).itemMeta
         return true
     }
 }

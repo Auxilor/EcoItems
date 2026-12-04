@@ -1,9 +1,12 @@
 package com.willfp.ecoitems.blocks.service
 
+import com.willfp.ecoitems.api.event.EcoBlockPlaceEvent
 import com.willfp.ecoitems.core.config.EcoItemsSettings
+import com.willfp.ecoitems.core.event.EventDispatcher
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import org.bukkit.Material
+import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
 import org.bukkit.event.block.BlockPlaceEvent
@@ -12,8 +15,12 @@ import wiki.ecohub.core.plugin.EcoPlugin
 /** What every custom block, crop and furniture placement shares: the cooldown and the synthetic place event. */
 class BlockPlacements(
     private val plugin: EcoPlugin,
-    private val settings: EcoItemsSettings
+    private val settings: EcoItemsSettings,
+    private val events: EventDispatcher,
+    private val active: () -> Boolean
 ) {
+    private val globCache = ConcurrentHashMap<String, Regex>()
+
     // Per thread: on Folia regions place blocks concurrently, and the event
     // is dispatched on the thread that set the flag.
     private val dispatching = ThreadLocal.withInitial { false }
@@ -46,16 +53,20 @@ class BlockPlacements(
 
     /**
      * Dispatches a synthetic place event with the placing flag held (so the
-     * vanilla-place normalizer stands down); true = the placement may stay.
+     * vanilla-place normalizer stands down), then EcoBlockPlaceEvent for [blockId];
+     * true = the placement may stay.
      */
-    fun callPlaceEvent(placeEvent: BlockPlaceEvent): Boolean {
+    fun callPlaceEvent(placeEvent: BlockPlaceEvent, blockId: String): Boolean {
         dispatching.set(true)
         try {
             plugin.server.pluginManager.callEvent(placeEvent)
         } finally {
             dispatching.set(false)
         }
-        return !placeEvent.isCancelled && placeEvent.canBuild()
+        if (placeEvent.isCancelled || !placeEvent.canBuild()) {
+            return false
+        }
+        return events.dispatch(EcoBlockPlaceEvent(placeEvent.block, blockId, placeEvent.player))
     }
 
     fun isReplaceable(block: Block): Boolean =
@@ -71,4 +82,18 @@ class BlockPlacements(
             Material.BUBBLE_COLUMN, Material.HANGING_ROOTS, Material.GLOW_LICHEN
         )
     }
+
+    /** Whether custom blocks may be placed in a world (blocks.worlds globs, ! negates). */
+    fun enabledIn(world: World): Boolean {
+        val name = world.name.lowercase()
+        val (negated, positive) = settings.blockWorlds.partition { it.startsWith("!") }
+        val excluded = negated.any { matches(glob = it.substring(1), name = name) }
+        return active() && !excluded && (positive.isEmpty() || positive.any { matches(glob = it, name = name) })
+    }
+
+    private fun matches(glob: String, name: String): Boolean = globCache
+        .getOrPut(glob) {
+            Regex(glob.lowercase().split("*").joinToString(".*") { Regex.escape(it) })
+        }
+        .matches(name)
 }

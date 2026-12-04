@@ -24,7 +24,7 @@ class PaperFlagAdvisor(
     private val recommended = AtomicBoolean(false)
 
     fun recommend() {
-        val loaded = blocks.all()
+        val loaded = blocks.getBlocks()
         if (loaded.isEmpty() || !recommended.compareAndSet(false, true)) {
             return
         }

@@ -1,5 +1,8 @@
 package com.willfp.ecoitems.materials.service
 
+import com.willfp.ecoitems.api.material.ItemMaterial
+import java.util.Objects
+import java.util.concurrent.ConcurrentHashMap
 import org.bukkit.inventory.ItemStack
 import wiki.ecohub.config.Config
 import wiki.ecohub.config.ViolationContext
@@ -11,8 +14,6 @@ import wiki.ecohub.rules.condition.ConditionList
 import wiki.ecohub.rules.condition.Conditions
 import wiki.ecohub.rules.effect.EffectList
 import wiki.ecohub.rules.effect.Effects
-import java.util.Objects
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * A material that parts are made from. Modular items store only which material is in each of their
@@ -22,16 +23,18 @@ class Material(
     private val materialId: String,
     val config: Config,
     private val context: ViolationContext
-) : Registrable {
+) : Registrable, ItemMaterial {
+    override val id: String
+        get() = materialId
 
     /** The display name, with colour codes. */
-    val name: String = config.getString("name")
+    override val name: String = config.getString("name")
 
     /** Lines shown through %materials_lore% in a modular item's lore, whatever slot the material is in. */
-    val lore: List<String> = config.getStrings("lore")
+    override val lore: List<String> = config.getStrings("lore")
 
     /** The fallback tint colour, also the base for a generated palette. */
-    val color: Int = parseColor(config.getStringOrNull("color")) ?: 0xFFFFFF
+    override val color: Int = parseColor(config.getStringOrNull("color")) ?: 0xFFFFFF
 
     /** The palette mapped onto the shared greyscale ramp, darkest to lightest. */
     val palette: List<Int> = config.getStrings("palette")

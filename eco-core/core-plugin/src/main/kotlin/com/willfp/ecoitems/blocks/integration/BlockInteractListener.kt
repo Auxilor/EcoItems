@@ -129,7 +129,7 @@ class BlockInteractListener(
 
         val block = event.clickedBlock ?: return
         val placed = blocks.at(block) ?: return
-        val target = blocks.find(placed.block.stripsTo) ?: return
+        val target = placed.block.stripsTo?.let { blocks.getBlock(it) } ?: return
         val player = event.player
 
         if (!ExternalAntigriefService.canBreakBlock(player, block)) {

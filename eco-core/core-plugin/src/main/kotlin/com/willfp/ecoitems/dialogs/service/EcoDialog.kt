@@ -1,5 +1,6 @@
 package com.willfp.ecoitems.dialogs.service
 
+import com.willfp.ecoitems.api.dialog.Dialog as ApiDialog
 import com.willfp.ecoitems.core.world.dispatchAsConsole
 import com.willfp.ecoitems.core.world.dispatchAsPlayer
 import io.papermc.paper.dialog.Dialog
@@ -33,12 +34,12 @@ class EcoDialog(
     private val plugin: EcoPlugin,
     override val id: String,
     val config: Config
-) : KRegistrable {
-    val title: String = config.getFormattedString("title")
+) : KRegistrable, ApiDialog {
+    override val title: String = config.getFormattedString("title")
 
-    val body: List<String> = config.getFormattedStrings("body")
+    override val body: List<String> = config.getFormattedStrings("body")
 
-    val canCloseWithEscape = config.getBoolOrNull("can-close-with-escape") ?: true
+    override val canCloseWithEscape: Boolean = config.getBoolOrNull("can-close-with-escape") ?: true
 
     val buttons = config.getSubsections("buttons").map { button ->
         DialogButton(

@@ -11,6 +11,7 @@ import com.willfp.ecoitems.pack.service.datapack.LegacyDatapack
 import com.willfp.ecoitems.pack.service.delivery.PackDelivery
 import com.willfp.ecoitems.pack.service.glyphs.GlyphCodepoints
 import com.willfp.ecoitems.pack.service.glyphs.GlyphText
+import com.willfp.ecoitems.pack.service.glyphs.PackGlyphRenderer
 import com.willfp.ecoitems.pack.service.glyphs.ShiftChars
 import com.willfp.ecoitems.pack.service.huds.HudState
 import com.willfp.ecoitems.pack.service.huds.HudTicker
@@ -20,7 +21,6 @@ import com.willfp.ecoitems.pack.service.publish.PackPublisher
 import com.willfp.ecoitems.pack.service.publish.S3Publisher
 import com.willfp.ecoitems.pack.service.publish.SelfHostedPublisher
 import com.willfp.ecoitems.pack.ui.GlyphPicker
-import org.bukkit.entity.Player
 import org.bukkit.event.Listener
 import org.bukkit.inventory.ItemStack
 import wiki.ecohub.game.item.withComponents
@@ -32,11 +32,12 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
     private val plugin = services.plugin
     private val text = GlyphText()
     private val delivery = PackDelivery(plugin)
-    private val hudState = HudState(services.huds)
+    override val hudState = HudState(services.huds)
     private val hudTicker = HudTicker(plugin, services.huds, hudState, services.tickers)
     private val tridents = TridentListener(plugin, services.items)
     private val tabCompletions = GlyphTabCompletions(plugin, text)
     private val picker = GlyphPicker(plugin, text)
+    override val glyphRenderer = PackGlyphRenderer(text, picker)
     private val builder = PackBuilder(services, text)
 
     private var packYml: PackYml? = null
@@ -85,7 +86,7 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
         tabCompletions.refresh()
 
         services.blockSounds.remapActive = settings.customBlockSounds &&
-            services.blocks.all().any { it.backing == BlockBacking.NOTEBLOCK }
+            services.blocks.getBlocks().any { it.backing == BlockBacking.NOTEBLOCK }
 
         val items = services.items.all()
         val stateAssets = items.mapNotNull { it.furniture }.flatMap { furniture ->
@@ -107,15 +108,6 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
         shutdownPublisher()
         hudTicker.stop(shuttingDown = true)
     }
-
-    override fun toggleHud(player: Player, id: String): Boolean? = hudState.toggle(player, id)
-
-    override fun glyphChars(id: String): String? {
-        val assigned = text.assignments[id] ?: return null
-        return text.rawChars(assigned)
-    }
-
-    override fun openGlyphPicker(player: Player): Boolean = picker.open(player)
 
     override fun decorateGuiTitle(title: String, glyphId: String?): String {
         if (glyphId == null) return title

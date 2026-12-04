@@ -10,7 +10,7 @@ internal fun CommandBuilder<CommandSender>.glyphsCommand(services: CommandServic
     executes {
         val feature = services.pack() ?: fail("glyphs-require-paid")
 
-        if (!feature.openGlyphPicker(sender)) {
+        if (!feature.glyphRenderer.openPicker(sender)) {
             reply("no-glyphs")
         }
     }

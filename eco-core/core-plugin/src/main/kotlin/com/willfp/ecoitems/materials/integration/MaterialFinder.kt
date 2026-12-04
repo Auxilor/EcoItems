@@ -15,7 +15,7 @@ class MaterialFinder(
     override fun find(item: ItemStack): List<MaterialHolder> {
         val ecoItem = items.itemOf(item) ?: return emptyList()
 
-        return materials.modularMaterials(item).map { (slotId, material) -> holders.get(material, slotId, ecoItem) }
+        return materials.getModularMaterials(item).map { (slotId, material) -> holders.get(material, slotId, ecoItem) }
     }
 
     override fun isValidInSlot(holder: MaterialHolder, slot: SlotType): Boolean = holder.item.slot.isOrContains(slot)

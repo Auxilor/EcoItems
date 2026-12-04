@@ -24,32 +24,32 @@ class ModularItemService(
         ?: items.all().firstOrNull { it.part?.shape == shape }
 
     /** A fresh part item of [item] made from [material]. */
-    fun partOf(item: EcoItem, material: Material): ItemStack = materials.madeFrom(item.itemStack, material)
+    fun partOf(item: EcoItem, material: Material): ItemStack = materials.makeFrom(item.itemStack, material)
 
     /** [result] made from the material of [addition], or null if it isn't a material or there's too little. */
     fun partResult(result: ItemStack, part: PartConfig, addition: ItemStack?): ItemStack? =
-        materials.forItem(addition)
-            ?.takeIf { addition != null && addition.amount >= part.cost }
-            ?.let { materials.madeFrom(result, it) }
+        addition?.let { materials.getMaterial(it) }
+            ?.takeIf { addition.amount >= part.cost }
+            ?.let { materials.makeFrom(result, it) }
 
     /** [item] with the first slot of [part]'s shape replaced by its material, or null if nothing changes. */
     fun swap(item: ItemStack?, part: ItemStack?): PartSwap? {
         val modular = items.itemOf(item)?.modular?.takeIf { it.isSwappable }
         val shape = items.itemOf(part)?.part?.shape
-        val newMaterial = part?.let { materials.partMaterial(it) }
+        val newMaterial = part?.let { materials.getPartMaterial(it) }
 
         if (item == null || modular == null || shape == null || newMaterial == null) {
             return null
         }
 
-        val current = materials.modularMaterials(item)
+        val current = materials.getModularMaterials(item)
         val slotId = modular.slots.entries
             .firstOrNull { (slotId, slotShape) -> slotShape == shape && current[slotId] != newMaterial }
             ?.key
 
         return slotId?.let { swappedSlot ->
             PartSwap(
-                result = materials.builtFrom(item, current + (swappedSlot to newMaterial)).singleCopy(),
+                result = materials.buildFrom(item, current + (swappedSlot to newMaterial)).singleCopy(),
                 returnedPart = returnedPart(modular, shape, current[swappedSlot]),
                 cost = modular.swapCost
             )
@@ -64,11 +64,11 @@ class ModularItemService(
         val slotMaterials = modular.slots.mapNotNull { (slotId, shape) ->
             parts.firstOrNull { items.itemOf(it)?.part?.shape == shape }
                 ?.also { parts.remove(it) }
-                ?.let { materials.partMaterial(it) }
+                ?.let { materials.getPartMaterial(it) }
                 ?.let { slotId to it }
         }.toMap()
 
-        return if (slotMaterials.size == modular.slots.size) materials.builtFrom(result, slotMaterials) else null
+        return if (slotMaterials.size == modular.slots.size) materials.buildFrom(result, slotMaterials) else null
     }
 
     private fun returnedPart(modular: ModularConfig, shape: String, material: Material?): ItemStack? {

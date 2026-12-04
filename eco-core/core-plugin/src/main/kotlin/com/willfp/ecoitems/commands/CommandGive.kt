@@ -37,7 +37,8 @@ internal fun CommandBuilder<CommandSender>.giveCommand(services: CommandServices
 
         sender.sendMessage(message)
 
-        val item = services.materials.withMaterialArgs(ecoItem.itemStack, args.drop(if (amountArg == null) 2 else 3))
+        val materialArgs = args.drop(if (amountArg == null) 2 else 3)
+        val item = services.materialItems.withMaterialArgs(ecoItem.itemStack, materialArgs)
 
         item.amount = amount
 

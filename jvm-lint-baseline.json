@@ -2,21 +2,6 @@
   "version": 1,
   "findings": [
     {
-      "code": "U003",
-      "path": "eco-core/core-api/src/main/kotlin/com/willfp/ecoitems/api/event/EcoBlockDropEvent.kt",
-      "message": "Unused property `tool`"
-    },
-    {
-      "code": "U002",
-      "path": "eco-core/core-api/src/main/kotlin/com/willfp/ecoitems/api/item/EcoItemsManager.kt",
-      "message": "Unused function `getItem`"
-    },
-    {
-      "code": "U002",
-      "path": "eco-core/core-api/src/main/kotlin/com/willfp/ecoitems/api/item/EcoItemsManager.kt",
-      "message": "Unused function `getItems`"
-    },
-    {
       "code": "U002",
       "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/blocks/integration/WorldEditIntegration.kt",
       "message": "Unused function `schematicSize`"
@@ -35,16 +20,6 @@
       "code": "U008",
       "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/items/model/LegacyAttribute.kt",
       "message": "Unused enum entry `BASE_DAMAGE`"
-    },
-    {
-      "code": "U002",
-      "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/items/service/EcoItemService.kt",
-      "message": "Unused function `getItem`"
-    },
-    {
-      "code": "U002",
-      "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/items/service/EcoItemService.kt",
-      "message": "Unused function `getItems`"
     },
     {
       "code": "U002",

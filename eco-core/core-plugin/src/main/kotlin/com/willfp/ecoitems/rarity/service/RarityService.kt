@@ -1,5 +1,7 @@
 package com.willfp.ecoitems.rarity.service
 
+import com.willfp.ecoitems.api.rarity.RaritiesManager
+import com.willfp.ecoitems.api.rarity.Rarity as ApiRarity
 import com.willfp.ecoitems.core.config.EcoItemsSettings
 import com.willfp.ecoitems.core.persistence.ItemKeys
 import com.willfp.ecoitems.core.registry.ConfigDrivenRegistry
@@ -20,17 +22,12 @@ class RarityService(
     private val settings: EcoItemsSettings,
     private val rarities: ConfigDrivenRegistry<Rarity>,
     private val configuredRarity: (ItemStack) -> Rarity?
-) {
+) : RaritiesManager {
     private val cache = EcoCache.builder<HashedItem, Optional<Rarity>>()
         .expireAfterAccess(Duration.ofSeconds(5))
         .build()
 
-    fun all(): Collection<Rarity> = rarities.all()
-
     fun find(id: String?): Rarity? = rarities.find(id)
-
-    val defaultRarity: Rarity?
-        get() = find(settings.defaultRarity)
 
     /** The stored rarity, else the item's configured one, else the heaviest rarity whose items match. */
     fun rarityOf(item: ItemStack): Rarity? {
@@ -39,7 +36,7 @@ class RarityService(
 
         return cache.get(HashedItem.of(item)) {
             Optional.ofNullable(
-                stored ?: configured ?: all()
+                stored ?: configured ?: getRarities()
                     .sortedByDescending { it.weight }
                     .firstOrNull { it.matches(item) }
             )
@@ -63,7 +60,7 @@ class RarityService(
 
     /** Warns about a missing default rarity, and a rarity whose id clashes with the item tag. */
     fun validate() {
-        if (defaultRarity == null) {
+        if (getDefaultRarity() == null) {
             plugin.logger.warning(
                 "Invalid rarity.default '${settings.defaultRarity}': no rarity with that ID is loaded"
             )
@@ -72,5 +69,17 @@ class RarityService(
         if (find("item") != null) {
             plugin.logger.warning("Rarity ID 'item' clashes with the ecoitems:item tag, rename it")
         }
+    }
+
+    override fun getRarities(): Collection<Rarity> = rarities.all()
+
+    override fun getRarity(id: String): Rarity? = find(id)
+
+    override fun getDefaultRarity(): Rarity? = find(settings.defaultRarity)
+
+    override fun getRarity(item: ItemStack): Rarity? = rarityOf(item)
+
+    override fun setRarity(item: ItemStack, rarity: ApiRarity?) {
+        item.itemMeta = item.itemMeta?.apply { setStoredRarity(persistentDataContainer, find(rarity?.id)) }
     }
 }

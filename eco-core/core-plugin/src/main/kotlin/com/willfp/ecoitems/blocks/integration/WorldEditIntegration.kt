@@ -188,7 +188,7 @@ class WorldEditIntegration(
                     return null
                 }
 
-                val block = blocks.find(id.lowercase()) ?: return null
+                val block = blocks.getBlock(id.lowercase()) ?: return null
                 val data = blocks.blockData(block) ?: return null
 
                 return BukkitAdapter.adapt(data).toBaseBlock()
@@ -198,7 +198,7 @@ class WorldEditIntegration(
                 input: String,
                 context: ParserContext
             ): Stream<String> =
-                blocks.all()
+                blocks.getBlocks()
                     .map { "ecoitems:${it.id}" }
                     .filter { it.startsWith(input) }
                     .stream()

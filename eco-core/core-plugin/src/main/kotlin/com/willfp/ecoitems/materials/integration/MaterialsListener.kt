@@ -140,7 +140,8 @@ class MaterialsListener(
     fun onPrepareSmithing(event: PrepareSmithingEvent) {
         val result = event.result
         if (result?.let { items.itemOf(it) }?.part != null) {
-            event.result = materials.forItem(event.inventory.getItem(2))?.let { materials.madeFrom(result, it) }
+            val material = event.inventory.getItem(2)?.let { materials.getMaterial(it) }
+            event.result = material?.let { materials.makeFrom(result, it) }
         }
     }
 

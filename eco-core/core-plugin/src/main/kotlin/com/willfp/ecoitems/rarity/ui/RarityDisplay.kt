@@ -32,7 +32,7 @@ class RarityDisplay(
             return
         }
 
-        val rarity = baseRarity ?: rarities.defaultRarity ?: return
+        val rarity = baseRarity ?: rarities.getDefaultRarity() ?: return
 
         if (settings.rarityBlankLoreLine) {
             context.getLore().append(listOf(Component.empty()) + rarity.loreComponents)

@@ -84,7 +84,6 @@
     <ID>DocumentationOverPrivateFunction:ChunkSweeps.kt:ChunkSweeps$private fun seed</ID>
     <ID>DocumentationOverPrivateFunction:CropTracker.kt:CropTracker$private fun tickEntry: String?</ID>
     <ID>DocumentationOverPrivateFunction:EcoBlockService.kt:EcoBlockService$private fun clear</ID>
-    <ID>DocumentationOverPrivateFunction:EcoBlockService.kt:EcoBlockService$private fun registerCustomBlocks</ID>
     <ID>DocumentationOverPrivateFunction:EcoItemsDatapack.kt:LegacyDatapack$private fun levelFolder: File</ID>
     <ID>DocumentationOverPrivateFunction:EcoItemsPackFeature.kt:EcoItemsPackFeature$private fun registerDatapack</ID>
     <ID>DocumentationOverPrivateFunction:Furniture.kt:Furniture$private fun parseCells: List&lt;Cell&gt;</ID>
@@ -647,7 +646,6 @@
     <ID>ReplaceSafeCallChainWithRun:CropTracker.kt:CropTracker$placed?.block?.crop</ID>
     <ID>ReplaceSafeCallChainWithRun:CropTracker.kt:CropTracker$raw?.split(";")?.filter { it.isNotBlank() }</ID>
     <ID>ReplaceSafeCallChainWithRun:EcoBlock.kt:EcoBlock$stackable?.count?.let { it &gt; 0 }</ID>
-    <ID>ReplaceSafeCallChainWithRun:EcoBlockService.kt:EcoBlockService$at(test)?.block?.id</ID>
     <ID>ReplaceSafeCallChainWithRun:Furniture.kt:Furniture$parts.getOrNull(1)?.split("x", ",")?.mapNotNull { it.trim().toDoubleOrNull() }</ID>
     <ID>ReplaceSafeCallChainWithRun:Furniture.kt:Furniture$parts.getOrNull(1)?.trim()?.toFloatOrNull()</ID>
     <ID>ReplaceSafeCallChainWithRun:Furniture.kt:Furniture$parts.getOrNull(1)?.trim()?.toIntOrNull()</ID>
@@ -662,9 +660,6 @@
     <ID>ReplaceSafeCallChainWithRun:ItemUpdater.kt:ItemUpdater$pdc.get(ItemKeys.baseLore, PersistentDataType.STRING) ?.split(LORE_SEPARATOR) ?.map { it.normalizeFormatting() }</ID>
     <ID>ReplaceSafeCallChainWithRun:ItemsAdderMigration.kt:ItemsAdderMigration$behaviours?.getKeys(false)?.forEach { unsupported -&gt; if (unsupported !in setOf("block", "furniture", "furniture_sit")) { result.warn("Item $id: behaviour '$unsupported' is not supported and was skipped") } }</ID>
     <ID>ReplaceSafeCallChainWithRun:ItemsAdderRecipes.kt:ItemsAdderRecipes$raw?.trim()?.takeIf { it.isNotEmpty() }</ID>
-    <ID>ReplaceSafeCallChainWithRun:MaterialService.kt:MaterialService$stack.itemMeta?.persistentDataContainer?.get(ItemKeys.minimumMiningTier, PersistentDataType.STRING)</ID>
-    <ID>ReplaceSafeCallChainWithRun:MaterialService.kt:MaterialService$stack.itemMeta?.persistentDataContainer?.get(ItemKeys.modularMaterials, PersistentDataType.STRING)</ID>
-    <ID>ReplaceSafeCallChainWithRun:MaterialService.kt:MaterialService$stack.itemMeta?.persistentDataContainer?.get(ItemKeys.partMaterial, PersistentDataType.STRING)</ID>
     <ID>ReplaceSafeCallChainWithRun:Migrations.kt:folder.listFiles() ?.filter { it.isDirectory &amp;&amp; it.name != "__MACOSX" } ?.singleOrNull { candidate -&gt; markers.any { candidate.resolve(it).exists() } }</ID>
     <ID>ReplaceSafeCallChainWithRun:OraxenFurniture.kt:OraxenFurniture$out.getString("furniture.display.translation") ?.split(",")?.mapNotNull { it.trim().toDoubleOrNull() }</ID>
     <ID>ReplaceSafeCallChainWithRun:OraxenHelpers.kt:loot["minecraft_type"]?.toString()?.lowercase()</ID>
@@ -698,7 +693,6 @@
     <ID>ReturnCount:CropListener.kt:CropListener$@EventHandler(priority = EventPriority.HIGH) fun onPlant</ID>
     <ID>ReturnCount:CropTracker.kt:CropTracker$private fun tickEntry: String?</ID>
     <ID>ReturnCount:EcoBlockService.kt:EcoBlockService$fun at: PlacedBlock?</ID>
-    <ID>ReturnCount:EcoBlockService.kt:EcoBlockService$fun enabledIn: Boolean</ID>
     <ID>ReturnCount:EcoItemsDatapack.kt:EcoItemsDatapack$private fun paintingJson: String?</ID>
     <ID>ReturnCount:EcoItemsPackFeature.kt:EcoItemsPackFeature$override fun decorateGuiTitle: String</ID>
     <ID>ReturnCount:ExternalPublisher.kt:ExternalPublisher$override fun publish: PublishedPack?</ID>
@@ -726,7 +720,6 @@
     <ID>ReturnCount:LootFishingListener.kt:LootFishingListener$@EventHandler(priority = EventPriority.LOW, ignoreCancelled = true) fun onFish</ID>
     <ID>ReturnCount:LootService.kt:LootService$override fun rollFishing: FishingRoll?</ID>
     <ID>ReturnCount:MaterialCountPlaceholder.kt:MaterialCountPlaceholder$override fun getValue: String</ID>
-    <ID>ReturnCount:MaterialService.kt:MaterialService$fun withMaterials: ItemStack</ID>
     <ID>ReturnCount:Migrations.kt:internal fun resolveRoot: File</ID>
     <ID>ReturnCount:OraxenFurniture.kt:OraxenFurniture$private fun furnitureFloorOffset: Double?</ID>
     <ID>ReturnCount:OraxenGlyphsAndSounds.kt:OraxenGlyphsAndSounds$fun convertSounds</ID>
@@ -761,12 +754,10 @@
     <ID>TooGenericExceptionCaught:PaperBlockUpdates.kt:PaperBlockUpdates$e: Exception</ID>
     <ID>TooGenericExceptionCaught:S3Publisher.kt:S3Publisher$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SelfHostedPublisher.kt:SelfHostedPublisher$e: Exception</ID>
-    <ID>TooManyFunctions:EcoBlockService.kt:EcoBlockService</ID>
     <ID>TooManyFunctions:EcoItemsPackFeature.kt:EcoItemsPackFeature : PackFeature</ID>
     <ID>TooManyFunctions:EcoItemsPlugin.kt:EcoItemsPlugin : EcoPlugin</ID>
     <ID>TooManyFunctions:HudTicker.kt:HudTicker</ID>
     <ID>TooManyFunctions:ItemsAdderRecipes.kt:ItemsAdderRecipes</ID>
-    <ID>TooManyFunctions:MaterialService.kt:MaterialService</ID>
     <ID>TooManyFunctions:PlacedFurniture.kt:PlacedFurniture</ID>
     <ID>TooManyFunctions:SaplingGrowth.kt:SaplingGrowth : Listener</ID>
     <ID>UnnamedParameterUse:BlockDropService.kt:BlockDropService$coerceIn</ID>
@@ -804,7 +795,6 @@
     <ID>UnnamedParameterUse:GlyphText.kt:GlyphText$replace</ID>
     <ID>UnnamedParameterUse:GlyphText.kt:GlyphText$substring</ID>
     <ID>UnnamedParameterUse:Hud.kt:BossBarOptions$coerceIn</ID>
-    <ID>UnnamedParameterUse:Hud.kt:HudType.Companion$replace</ID>
     <ID>UnnamedParameterUse:HudState.kt:HudState$namespacedKeyOf</ID>
     <ID>UnnamedParameterUse:HudTicker.kt:HudTicker$coerceIn</ID>
     <ID>UnnamedParameterUse:HudTicker.kt:HudTicker$replace</ID>
