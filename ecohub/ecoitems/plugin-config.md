@@ -64,7 +64,7 @@ items-gui:
     model: ecoitems:back
     name: "&fBack"
     row: 6
-    column: 1
+    column: 2
     locations: [ ] # Optional list of row/column slots; if set, the button shows in each of them instead of row/column
 
   background:
@@ -90,7 +90,8 @@ items-gui:
       pitch: 1.0
       volume: 1.0
     backwards:
-      item: arrow name:"&fPrevious Page"
+      item: arrow
+      name: "&fPrevious Page"
       model: ecoitems:previous
       # Shown when there's no previous page; remove to hide the button instead.
       locked-model: ecoitems:previous_locked
@@ -98,7 +99,8 @@ items-gui:
       column: 4
       locations: [ ] # Optional list of row/column slots; if set, the button shows in each of them instead of row/column
     forwards:
-      item: arrow name:"&fNext Page"
+      item: arrow
+      name: "&fNext Page"
       model: ecoitems:next
       locked-model: ecoitems:next_locked
       row: 6

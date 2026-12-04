@@ -1,0 +1,65 @@
+package com.willfp.ecoitems.items.integration
+
+import com.willfp.ecoitems.items.service.EcoItemService
+import org.bukkit.event.Event
+import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
+import org.bukkit.event.Listener
+import org.bukkit.event.block.Action
+import org.bukkit.event.block.BlockPlaceEvent
+import org.bukkit.event.entity.EntityShootBowEvent
+import org.bukkit.event.inventory.FurnaceBurnEvent
+import org.bukkit.event.player.PlayerInteractEvent
+
+class ItemListener(private val items: EcoItemService) : Listener {
+    @EventHandler(priority = EventPriority.LOW)
+    fun onPlaceItem(event: BlockPlaceEvent) {
+        val ecoItem = items.itemOf(event.itemInHand) ?: return
+
+        // Placer items (custom blocks/furniture) dispatch their own synthetic
+        // place events for protection plugins - don't cancel our own placement.
+        if (ecoItem.block != null || ecoItem.furniture != null) {
+            return
+        }
+
+        if (event.itemInHand.type.isBlock) {
+            event.isCancelled = true
+        }
+    }
+
+    // Runs after the block/furniture placement handlers (HIGH): when their
+    // placement went through, the event is already cancelled; when it bailed,
+    // this still stops the base block from being placed vanilla-style.
+    @EventHandler(priority = EventPriority.HIGHEST)
+    fun onPlaceItem2(event: PlayerInteractEvent) {
+        items.itemOf(event.item) ?: return
+
+        if (event.item?.type?.isBlock != true) {
+            return
+        }
+
+        if (event.action == Action.RIGHT_CLICK_BLOCK) {
+            event.setUseItemInHand(Event.Result.DENY)
+            event.player.updateInventory()
+        }
+    }
+
+    @EventHandler
+    fun preventShootingItemsAsArrows(event: EntityShootBowEvent) {
+        if (items.itemOf(event.consumable) != null) {
+            event.isCancelled = true
+        }
+    }
+
+    /** fuel.burn-ticks overrides how long the item burns in a furnace. */
+    @EventHandler(ignoreCancelled = true)
+    fun onFurnaceBurn(event: FurnaceBurnEvent) {
+        val ticks = items.itemOf(event.fuel)?.fuelBurnTicks ?: return
+
+        if (ticks <= 0) {
+            event.isCancelled = true
+        } else {
+            event.burnTime = ticks
+        }
+    }
+}

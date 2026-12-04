@@ -47,7 +47,6 @@ blocks:
 
 # Options for the /ecoitems gui item browser.
 items-gui:
-  rows: 6
   title: "&7EcoItems (%page%/%max_page%)"
 
   # Items in folders under items/ group into categories: the GUI opens with
@@ -93,7 +92,8 @@ items-gui:
       pitch: 1.0
       volume: 1.0
     backwards:
-      item: arrow name:"&fPrevious Page"
+      item: arrow
+      name: "&fPrevious Page"
       model: ecoitems:previous
       # Shown when there's no previous page; remove to hide the button instead.
       locked-model: ecoitems:previous_locked
@@ -101,7 +101,8 @@ items-gui:
       column: 4
       locations: [ ] # Optional list of row/column slots; if set, the button shows in each of them instead of row/column
     forwards:
-      item: arrow name:"&fNext Page"
+      item: arrow
+      name: "&fNext Page"
       model: ecoitems:next
       locked-model: ecoitems:next_locked
       row: 6

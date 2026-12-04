@@ -1,0 +1,231 @@
+package com.willfp.ecoitems.loots.service
+
+import com.willfp.ecoitems.blocks.service.parseIntRange
+import java.util.Objects
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.random.Random
+import org.bukkit.Material
+import org.bukkit.World
+import org.bukkit.block.Biome
+import org.bukkit.block.Block
+import org.bukkit.entity.Entity
+import org.bukkit.entity.Player
+import org.bukkit.inventory.ItemStack
+import wiki.ecohub.config.Config
+import wiki.ecohub.config.ViolationContext
+import wiki.ecohub.core.plugin.EcoPlugin
+import wiki.ecohub.core.registry.KRegistrable
+import wiki.ecohub.core.registry.keyOf
+import wiki.ecohub.game.block.Blocks
+import wiki.ecohub.game.block.lookup.EmptyTestableBlock
+import wiki.ecohub.game.block.lookup.TestableBlock
+import wiki.ecohub.game.entity.Entities
+import wiki.ecohub.game.entity.lookup.EmptyTestableEntity
+import wiki.ecohub.game.entity.lookup.TestableEntity
+import wiki.ecohub.game.entity.toDispatcher
+import wiki.ecohub.game.item.Items
+import wiki.ecohub.game.item.lookup.EmptyTestableItem
+import wiki.ecohub.game.item.lookup.TestableItem
+import wiki.ecohub.rules.condition.Conditions
+import wiki.ecohub.rules.holder.EmptyProvidedHolder
+
+enum class LootType {
+    BLOCK,
+    MOB,
+    FISHING;
+
+    companion object {
+        fun fromID(id: String): LootType? =
+            entries.firstOrNull { it.name.equals(id, ignoreCase = true) }
+    }
+}
+
+/**
+ * Custom loot injected into vanilla gameplay: extra drops from breaking
+ * vanilla blocks, killing mobs, or fishing.
+ */
+class Loot(
+    private val plugin: EcoPlugin,
+    override val id: String,
+    val config: Config
+) : KRegistrable {
+    val type = LootType.fromID(config.getString("type")) ?: LootType.BLOCK.also {
+        plugin.logger.warning("Loot $id has unknown type '${config.getString("type")}' (block, mob, or fishing)")
+    }
+
+    /** Block lookup strings or entity types this loot drops from (fishing ignores it). */
+    val targets = config.getStrings("targets")
+        .map { it.lowercase().removePrefix("minecraft:") }
+        .toSet()
+
+    // Only fully resolved target lists are cached: a plugin registering its
+    // blocks or entities after the first roll should start matching, not stay
+    // broken until the next reload. Each bad key warns once.
+    private val warnedTargets: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private var cachedTargetBlocks: List<TestableBlock>? = null
+    private var cachedTargetEntities: List<TestableEntity>? = null
+
+    private fun targetBlocks(): List<TestableBlock> {
+        cachedTargetBlocks?.let { return it }
+
+        val compiled = targets.mapNotNull {
+            Blocks.lookup(it).takeUnless { found -> found is EmptyTestableBlock }
+                ?: warnUnknownTarget(it, "block")
+        }
+
+        return compiled.also {
+            if (it.size == targets.size) {
+                cachedTargetBlocks = it
+            }
+        }
+    }
+
+    private fun targetEntities(): List<TestableEntity> {
+        cachedTargetEntities?.let { return it }
+
+        val compiled = targets.mapNotNull {
+            Entities.lookup(it).takeUnless { found -> found is EmptyTestableEntity }
+                ?: warnUnknownTarget(it, "entity")
+        }
+
+        return compiled.also {
+            if (it.size == targets.size) {
+                cachedTargetEntities = it
+            }
+        }
+    }
+
+    private fun <T> warnUnknownTarget(target: String, kind: String): T? {
+        if (warnedTargets.add(target)) {
+            plugin.logger.warning("Loot $id has unknown $kind target '$target'")
+        }
+        return null
+    }
+
+    /** The chance for this loot to roll at all, 0-1. */
+    val chance = config.getDoubleOrNull("chance") ?: 1.0
+
+    /** Fortune on the tool multiplies amounts (block loot only). */
+    val fortune = config.getBool("fortune")
+
+    val xp = parseIntRange(config.getString("xp"))
+
+    /** Optional biome/world filters (empty = everywhere). */
+    val biomes = config.getStrings("biomes")
+        .map { it.lowercase().removePrefix("minecraft:") }
+        .toSet()
+
+    val worlds = config.getStrings("worlds").map { it.lowercase() }.toSet()
+
+    val items = config.getSubsections("items").mapNotNull { drop ->
+        val item = drop.getStringOrNull("item")
+        if (item == null) {
+            plugin.logger.warning("Loot $id has a drop with no item")
+            null
+        } else {
+            LootItem(
+                plugin,
+                id,
+                item,
+                drop.getDoubleOrNull("chance") ?: 1.0,
+                parseIntRange(drop.getStringOrNull("amount") ?: "1")
+            )
+        }
+    }
+
+    val conditions = Conditions.compile(
+        config.getSubsections("conditions"),
+        ViolationContext(plugin, "Loot ID $id")
+    )
+
+    init {
+        if (targets.isEmpty() && type != LootType.FISHING) {
+            plugin.logger.warning("Loot $id has no targets, so it will never drop")
+        }
+        if (items.isEmpty()) {
+            plugin.logger.warning("Loot $id has no items")
+        }
+    }
+
+    /** Whether this loot rolls successfully for one broken block. */
+    fun rollsForBlock(block: Block, player: Player): Boolean {
+        if (type != LootType.BLOCK || !Blocks.matchesAny(block, targetBlocks())) {
+            return false
+        }
+        return rolls(block.world, block.biome, player)
+    }
+
+    /** Whether this loot rolls successfully for one killed entity. */
+    fun rollsForEntity(entity: Entity, player: Player): Boolean {
+        if (type != LootType.MOB || targetEntities().none { it.matches(entity) }) {
+            return false
+        }
+        val location = entity.location
+        return rolls(location.world ?: return false, location.block.biome, player)
+    }
+
+    /** Whether this loot rolls successfully for one catch. */
+    fun rollsForFishing(world: World, biome: Biome, player: Player): Boolean {
+        if (type != LootType.FISHING) {
+            return false
+        }
+        return rolls(world, biome, player)
+    }
+
+    private fun rolls(world: World, biome: Biome, player: Player): Boolean {
+        if (worlds.isNotEmpty() && world.name.lowercase() !in worlds) {
+            return false
+        }
+        if (biomes.isNotEmpty() && keyOf(biome).key !in biomes) {
+            return false
+        }
+        if (!conditions.areMet(player.toDispatcher(), EmptyProvidedHolder)) {
+            return false
+        }
+        return Random.nextDouble() < chance
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (other !is Loot) {
+            return false
+        }
+
+        return this.id == other.id
+    }
+
+    override fun hashCode(): Int {
+        return Objects.hash(this.id)
+    }
+
+    override fun toString(): String {
+        return "Loot{$id}"
+    }
+}
+
+class LootItem(
+    private val plugin: EcoPlugin,
+    val lootId: String,
+    val item: String,
+    val chance: Double,
+    val amount: IntRange
+) {
+    private var cached: TestableItem? = null
+    private var warned = false
+
+    /** A fresh stack of this drop, or null if the lookup is invalid. */
+    fun toItemStack(): ItemStack? {
+        val testable = cached ?: Items.lookup(item)
+            .takeUnless { it is EmptyTestableItem }
+            ?.also { cached = it }
+
+        if (testable == null) {
+            if (!warned) {
+                warned = true
+                plugin.logger.warning("Loot $lootId drop '$item' is not a valid item")
+            }
+            return null
+        }
+
+        return testable.getItem().takeIf { it.type != Material.AIR }
+    }
+}
