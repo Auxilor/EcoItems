@@ -1,16 +1,14 @@
 package com.willfp.ecoitems.commands
 
-import com.willfp.ecoitems.glyphs.Glyphs
-import com.willfp.ecoitems.pack.PackFeatures
 import org.bukkit.command.CommandSender
 import wiki.ecohub.core.command.CommandBuilder
 
-internal fun CommandBuilder<CommandSender>.glyphCommand() = subcommand(
+internal fun CommandBuilder<CommandSender>.glyphCommand(services: CommandServices) = subcommand(
     name = "glyph",
     permission = "ecoitems.command.glyph"
 ) {
     executes {
-        val feature = PackFeatures.instance ?: fail("glyphs-require-paid")
+        val feature = services.pack() ?: fail("glyphs-require-paid")
 
         val id = args.firstOrNull()?.lowercase() ?: fail("invalid-glyph")
 
@@ -24,6 +22,6 @@ internal fun CommandBuilder<CommandSender>.glyphCommand() = subcommand(
     }
 
     completes {
-        if (args.size == 1) Glyphs.values().map { it.id } else emptyList()
+        if (args.size == 1) services.glyphs.all().map { it.id } else emptyList()
     }
 }

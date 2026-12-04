@@ -1,18 +1,17 @@
 package com.willfp.ecoitems.commands
 
-import com.willfp.ecoitems.EcoItemsPlugin
-import com.willfp.ecoitems.migration.Migrations
+import com.willfp.ecoitems.migration.service.Migrations
 import org.bukkit.command.CommandSender
 import wiki.ecohub.core.command.CommandBuilder
 
-internal fun CommandBuilder<CommandSender>.migrateCommand() = subcommand(
+internal fun CommandBuilder<CommandSender>.migrateCommand(services: CommandServices) = subcommand(
     name = "migrate",
     permission = "ecoitems.command.migrate"
 ) {
     executes {
         val source = args.firstOrNull() ?: fail("migrate-usage")
 
-        val result = Migrations.migrate(plugin as EcoItemsPlugin, source) ?: fail("migrate-usage")
+        val result = services.migrations.migrate(source) ?: fail("migrate-usage")
 
         sender.sendMessage(
             plugin.langYml.getMessage("migrated")

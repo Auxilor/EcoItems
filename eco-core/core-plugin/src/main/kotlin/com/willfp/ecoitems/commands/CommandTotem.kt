@@ -1,21 +1,20 @@
 package com.willfp.ecoitems.commands
 
-import com.willfp.ecoitems.items.EcoItem
-import com.willfp.ecoitems.items.EcoItems
-import com.willfp.ecoitems.plugin
+import com.willfp.ecoitems.items.service.EcoItem
 import org.bukkit.Bukkit
 import org.bukkit.EntityEffect
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import wiki.ecohub.core.command.CommandBuilder
+import wiki.ecohub.core.plugin.EcoPlugin
 import wiki.ecohub.game.entity.runOwned
 
-internal fun CommandBuilder<CommandSender>.totemCommand() = subcommand(
+internal fun CommandBuilder<CommandSender>.totemCommand(services: CommandServices) = subcommand(
     name = "totem",
     permission = "ecoitems.command.totem"
 ) {
     executes {
-        val ecoItem = EcoItems.getByID(args.getOrNull(0)) ?: fail("invalid-item")
+        val ecoItem = services.items.find(args.getOrNull(0)) ?: fail("invalid-item")
 
         val player = if (args.size > 1) {
             argument(1, missingKey = "invalid-player", invalidKey = "invalid-player") { Bukkit.getPlayer(it) }
@@ -23,7 +22,7 @@ internal fun CommandBuilder<CommandSender>.totemCommand() = subcommand(
             sender as? Player ?: fail("invalid-player")
         }
 
-        player.runOwned(plugin) { playTotemAnimation(player, ecoItem) }
+        player.runOwned(plugin) { playTotemAnimation(plugin, player, ecoItem) }
 
         sender.sendMessage(
             plugin.langYml.getMessage("totem-played")
@@ -34,7 +33,7 @@ internal fun CommandBuilder<CommandSender>.totemCommand() = subcommand(
 
     completes {
         when (args.size) {
-            1 -> EcoItems.values().filterNot { it.excludeFromCommands }.map { it.id.key }
+            1 -> services.items.all().filterNot { it.excludeFromCommands }.map { it.id.key }
             2 -> playerNames()
             else -> emptyList()
         }
@@ -45,7 +44,7 @@ internal fun CommandBuilder<CommandSender>.totemCommand() = subcommand(
  * The client renders the totem pop with whatever sits in the offhand, so
  * the item goes there for a tick around the effect and is put back after.
  */
-fun playTotemAnimation(player: Player, item: EcoItem) {
+fun playTotemAnimation(plugin: EcoPlugin, player: Player, item: EcoItem) {
     val previous = player.inventory.itemInOffHand
 
     player.inventory.setItemInOffHand(item.itemStack)

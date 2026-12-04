@@ -1,6 +1,6 @@
 package com.willfp.ecoitems.libreforge
 
-import com.willfp.ecoitems.items.EcoItem
+import com.willfp.ecoitems.items.service.EcoItem
 import org.bukkit.entity.LivingEntity
 import wiki.ecohub.config.ArgType
 import wiki.ecohub.config.Config

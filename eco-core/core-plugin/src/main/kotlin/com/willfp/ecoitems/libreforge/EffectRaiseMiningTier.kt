@@ -1,12 +1,10 @@
 package com.willfp.ecoitems.libreforge
 
-import com.willfp.ecoitems.BuildConfig
-import com.willfp.ecoitems.ext.minimumMiningTier
-import com.willfp.ecoitems.ext.withMaterials
-import com.willfp.ecoitems.items.ecoItem
-import com.willfp.ecoitems.materials.MiningTiers
-import com.willfp.ecoitems.premium.PremiumFeature
-import com.willfp.ecoitems.premium.PremiumFeatures
+import com.willfp.ecoitems.core.premium.PremiumFeature
+import com.willfp.ecoitems.core.premium.PremiumFeatures
+import com.willfp.ecoitems.items.service.EcoItemService
+import com.willfp.ecoitems.materials.model.MiningTiers
+import com.willfp.ecoitems.materials.service.MaterialService
 import wiki.ecohub.config.ArgType
 import wiki.ecohub.config.Config
 import wiki.ecohub.config.ViolationContext
@@ -15,7 +13,11 @@ import wiki.ecohub.core.registry.NoCompileData
 import wiki.ecohub.rules.effect.Effect
 import wiki.ecohub.rules.trigger.TriggerData
 
-object EffectRaiseMiningTier : Effect<NoCompileData>("raise_mining_tier") {
+class EffectRaiseMiningTier(
+    private val premium: PremiumFeatures,
+    private val items: EcoItemService,
+    private val materials: MaterialService
+) : Effect<NoCompileData>("raise_mining_tier") {
     override val description = "Raises the mining tier of the found modular item to at least the given tier."
 
     override val categories = setOf("inventory")
@@ -44,17 +46,20 @@ object EffectRaiseMiningTier : Effect<NoCompileData>("raise_mining_tier") {
     }
 
     override fun makeCompileData(config: Config, context: ViolationContext): NoCompileData {
-        PremiumFeatures.report(PremiumFeature.RAISE_MINING_TIER, context.toString().removeSuffix(" -> args"))
+        premium.report(PremiumFeature.RAISE_MINING_TIER, context.toString().removeSuffix(" -> args"))
         return NoCompileData
     }
 
     override fun onTrigger(config: Config, data: TriggerData, compileData: NoCompileData): Boolean {
         val item = data.foundItem
-            ?.takeIf { !BuildConfig.FREE_VERSION && it.ecoItem?.modular?.miningBlocks != null }
+            ?.takeIf { !premium.freeVersion && items.itemOf(it)?.modular?.miningBlocks != null }
             ?: return false
 
-        item.minimumMiningTier = MiningTiers.higher(first = item.minimumMiningTier, second = config.getString("tier"))
-        item.itemMeta = item.withMaterials().itemMeta
+        materials.setMinimumMiningTier(
+            item,
+            MiningTiers.higher(first = materials.minimumMiningTier(item), second = config.getString("tier"))
+        )
+        item.itemMeta = materials.withMaterials(item).itemMeta
         return true
     }
 }

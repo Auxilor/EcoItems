@@ -1,17 +1,15 @@
 package com.willfp.ecoitems.commands
 
-import com.willfp.ecoitems.huds.Huds
-import com.willfp.ecoitems.pack.PackFeatures
 import org.bukkit.command.CommandSender
 import wiki.ecohub.core.command.CommandBuilder
 
-internal fun CommandBuilder<CommandSender>.hudCommand() = playerSubcommand(
+internal fun CommandBuilder<CommandSender>.hudCommand(services: CommandServices) = playerSubcommand(
     name = "hud",
     permission = "ecoitems.command.hud"
 ) {
     subcommand(name = "toggle", permission = "ecoitems.command.hud.toggle") {
         executes {
-            val feature = PackFeatures.instance ?: fail("huds-require-paid")
+            val feature = services.pack() ?: fail("huds-require-paid")
 
             val id = args.firstOrNull()?.lowercase() ?: fail("invalid-hud")
 
@@ -24,7 +22,7 @@ internal fun CommandBuilder<CommandSender>.hudCommand() = playerSubcommand(
         }
 
         completes {
-            if (args.size == 1) Huds.values().map { it.id } else emptyList()
+            if (args.size == 1) services.huds.all().map { it.id } else emptyList()
         }
     }
 }

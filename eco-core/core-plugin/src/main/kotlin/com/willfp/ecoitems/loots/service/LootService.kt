@@ -1,0 +1,47 @@
+package com.willfp.ecoitems.loots.service
+
+import com.willfp.ecoitems.api.loot.FishingRoll
+import com.willfp.ecoitems.api.loot.LootManager
+import com.willfp.ecoitems.core.registry.ConfigDrivenRegistry
+import kotlin.random.Random
+import org.bukkit.Location
+import org.bukkit.entity.Player
+import org.bukkit.inventory.ItemStack
+
+/** Lookups over the loaded loot tables, and rolling them. */
+class LootService(private val registry: ConfigDrivenRegistry<Loot>) : LootManager {
+    fun all(): Collection<Loot> = registry.all()
+
+    /**
+     * Rolls `fishing` loot as a player fishing at [location] would; for catches that never fire a
+     * `PlayerFishEvent`, such as a fishing minion's. The first loot that rolls and yields an item wins.
+     *
+     * @return The catch, or null to keep the vanilla one.
+     */
+    override fun rollFishing(location: Location, player: Player): FishingRoll? {
+        val world = location.world ?: return null
+        val biome = location.block.biome
+
+        for (loot in all()) {
+            if (!loot.rollsForFishing(world, biome, player)) {
+                continue
+            }
+            val item = rollItems(loot, 0).firstOrNull() ?: continue
+            return FishingRoll(item, if (loot.xp.isEmpty()) 0 else loot.xp.random().coerceAtLeast(0))
+        }
+        return null
+    }
+
+    /** One roll of [loot]'s items, with [fortune] multiplying their amounts. */
+    fun rollItems(loot: Loot, fortune: Int): List<ItemStack> = loot.items
+        .filter { Random.nextDouble() <= it.chance }
+        .mapNotNull { drop ->
+            drop.toItemStack()?.apply {
+                var rolled = if (drop.amount.isEmpty()) 1 else drop.amount.random()
+                if (fortune > 0) {
+                    rolled *= Random.nextInt(1, fortune + 2)
+                }
+                amount = rolled.coerceIn(1, maxStackSize)
+            }
+        }
+}

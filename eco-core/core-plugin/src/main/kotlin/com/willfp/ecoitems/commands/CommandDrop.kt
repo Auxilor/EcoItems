@@ -1,7 +1,6 @@
 package com.willfp.ecoitems.commands
 
-import com.willfp.ecoitems.items.EcoItem
-import com.willfp.ecoitems.items.EcoItems
+import com.willfp.ecoitems.items.service.EcoItem
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.command.CommandSender
@@ -19,12 +18,12 @@ private const val LOCATION_AMOUNT_INDEX = 5
  * Drops an item at a player, or at a location given as "x y z world". A player's location is read on the
  * player's own thread.
  */
-internal fun CommandBuilder<CommandSender>.dropCommand() = subcommand(
+internal fun CommandBuilder<CommandSender>.dropCommand(services: CommandServices) = subcommand(
     name = "drop",
     permission = "ecoitems.command.drop"
 ) {
     executes {
-        val ecoItem = EcoItems.getByID(args.getOrNull(0)) ?: fail("invalid-item")
+        val ecoItem = services.items.find(args.getOrNull(0)) ?: fail("invalid-item")
 
         val player = args.getOrNull(1)?.let { Bukkit.getPlayer(it) }
         if (player != null) {
@@ -44,7 +43,7 @@ internal fun CommandBuilder<CommandSender>.dropCommand() = subcommand(
 
     completes {
         when (args.size) {
-            1 -> EcoItems.values().filterNot { it.excludeFromCommands }.map { it.id.key }
+            1 -> services.items.all().filterNot { it.excludeFromCommands }.map { it.id.key }
             2 -> playerNames()
             else -> emptyList()
         }

@@ -1,7 +1,5 @@
 package com.willfp.ecoitems.commands
 
-import com.willfp.ecoitems.ext.withMaterialArgs
-import com.willfp.ecoitems.items.EcoItems
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import wiki.ecohub.core.command.CommandBuilder
@@ -21,14 +19,14 @@ private val numbers = listOf(
     "64"
 )
 
-internal fun CommandBuilder<CommandSender>.giveCommand() = subcommand(
+internal fun CommandBuilder<CommandSender>.giveCommand(services: CommandServices) = subcommand(
     name = "give",
     permission = "ecoitems.command.give"
 ) {
     executes {
         val player = argument(0, missingKey = "invalid-player", invalidKey = "invalid-player") { Bukkit.getPlayer(it) }
 
-        val ecoItem = EcoItems.getByID(args.getOrNull(1)) ?: fail("invalid-item")
+        val ecoItem = services.items.find(args.getOrNull(1)) ?: fail("invalid-item")
 
         val amountArg = args.getOrNull(2)?.toIntOrNull()
         val amount = amountArg?.takeIf { it > 0 } ?: 1
@@ -39,7 +37,7 @@ internal fun CommandBuilder<CommandSender>.giveCommand() = subcommand(
 
         sender.sendMessage(message)
 
-        val item = ecoItem.itemStack.withMaterialArgs(args.drop(if (amountArg == null) 2 else 3))
+        val item = services.materials.withMaterialArgs(ecoItem.itemStack, args.drop(if (amountArg == null) 2 else 3))
 
         item.amount = amount
 
@@ -51,7 +49,7 @@ internal fun CommandBuilder<CommandSender>.giveCommand() = subcommand(
     completes {
         when (args.size) {
             1 -> playerNames()
-            2 -> EcoItems.values().filterNot { it.excludeFromCommands }.map { it.id.key }
+            2 -> services.items.all().filterNot { it.excludeFromCommands }.map { it.id.key }
             AMOUNT_ARGUMENT_COUNT -> numbers
             else -> emptyList()
         }

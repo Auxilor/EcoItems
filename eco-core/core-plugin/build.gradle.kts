@@ -1,3 +1,7 @@
+import wiki.ecohub.gradle.modules.EcoModulesExtension
+
+apply(plugin = "wiki.ecohub.eco-modules")
+
 group = "com.willfp"
 version = rootProject.version
 
@@ -36,14 +40,34 @@ val generateBuildConfig by tasks.registering {
 }
 
 dependencies {
+    api(project(":eco-core:core-api"))
+
     compileOnly("io.papermc.paper:paper-api:1.21.8-R0.1-SNAPSHOT")
-    compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.9")
-    compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.3.0")
+    compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.9") {
+        exclude(group = "org.spigotmc")
+    }
+    compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.3.0") {
+        exclude(group = "org.spigotmc")
+    }
+
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
+    testImplementation("io.mockk:mockk:1.14.12")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
 }
+
+configure<EcoModulesExtension> {
+    use("menus", "recipe", "effects-system", "datapack")
+}
+
+configurations.testImplementation.get().extendsFrom(configurations.compileOnly.get())
 
 tasks {
     compileKotlin {
         dependsOn(generateBuildConfig)
+    }
+
+    test {
+        useJUnitPlatform()
     }
 }
 

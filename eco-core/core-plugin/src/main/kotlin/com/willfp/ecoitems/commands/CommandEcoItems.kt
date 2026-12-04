@@ -1,32 +1,30 @@
 package com.willfp.ecoitems.commands
 
 import com.willfp.ecoitems.EcoItemsPlugin
-import com.willfp.ecoitems.items.EcoItems
-import com.willfp.ecoitems.premium.PremiumFeatures
 import wiki.ecohub.core.command.command
 import wiki.ecohub.core.command.reloadSubcommand
 
-internal fun EcoItemsPlugin.ecoItemsCommand() = command(name = "ecoitems", permission = "ecoitems.command.ecoitems") {
+internal fun EcoItemsPlugin.ecoItemsCommand(services: CommandServices) = command(name = "ecoitems", permission = "ecoitems.command.ecoitems") {
     aliases("ei", "e", "ecoi", "items")
 
     reloadSubcommand(
         "ecoitems.command.reload",
-        "count" to { EcoItems.values().size }
+        "count" to { services.items.all().size }
     ) {
-        PremiumFeatures.notify(sender)
+        services.premium.notify(sender)
     }
-    giveCommand()
-    guiCommand()
-    hudCommand()
-    glyphCommand()
-    glyphsCommand()
-    totemCommand()
-    dropCommand()
-    takeCommand()
+    giveCommand(services)
+    guiCommand(services)
+    hudCommand(services)
+    glyphCommand(services)
+    glyphsCommand(services)
+    totemCommand(services)
+    dropCommand(services)
+    takeCommand(services)
     renameCommand()
     repairCommand()
     durabilityCommand()
-    hitboxCommand()
-    dialogCommand()
-    migrateCommand()
+    hitboxCommand(services)
+    dialogCommand(services)
+    migrateCommand(services)
 }

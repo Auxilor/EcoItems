@@ -1,6 +1,5 @@
 package com.willfp.ecoitems.commands
 
-import com.willfp.ecoitems.furniture.PlacedFurniture
 import org.bukkit.Color
 import org.bukkit.Material
 import org.bukkit.Particle
@@ -21,14 +20,14 @@ private const val STEP = 0.25
  * Outlines nearby furniture for a few seconds: barrier cells in red,
  * interaction hitboxes in yellow.
  */
-internal fun CommandBuilder<CommandSender>.hitboxCommand() = playerSubcommand(
+internal fun CommandBuilder<CommandSender>.hitboxCommand(services: CommandServices) = playerSubcommand(
     name = "hitbox",
     permission = "ecoitems.command.hitbox"
 ) {
     executes {
         val furniture = sender.getNearbyEntities(RADIUS, RADIUS, RADIUS)
             .filterIsInstance<ItemDisplay>()
-            .mapNotNull { PlacedFurniture.fromEntity(it) }
+            .mapNotNull { services.furniture.fromEntity(it) }
 
         if (furniture.isEmpty()) {
             fail("no-furniture-nearby")

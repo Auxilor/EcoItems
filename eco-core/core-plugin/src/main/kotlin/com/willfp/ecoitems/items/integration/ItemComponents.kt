@@ -1,0 +1,90 @@
+package com.willfp.ecoitems.items.integration
+
+import com.willfp.ecoitems.core.error.LoadReport
+import com.willfp.ecoitems.core.premium.PremiumFeatures
+import com.willfp.ecoitems.core.registry.CategoryOptions
+import com.willfp.ecoitems.core.registry.ConfigDrivenRegistry
+import com.willfp.ecoitems.items.service.EcoItem
+import com.willfp.ecoitems.items.service.EcoItemService
+import com.willfp.ecoitems.materials.integration.MaterialHolders
+import com.willfp.ecoitems.materials.integration.MaterialLoader
+import com.willfp.ecoitems.materials.service.Material
+import com.willfp.ecoitems.materials.service.MaterialService
+import com.willfp.ecoitems.materials.service.ModularItemService
+import com.willfp.ecoitems.paintings.service.PaintingService
+import com.willfp.ecoitems.rarity.service.RarityService
+import com.willfp.ecoitems.recipes.integration.StandaloneRecipeLoader
+import com.willfp.ecoitems.recipes.service.StandaloneRecipe
+import com.willfp.ecoitems.recipes.service.StandaloneRecipeRegistrar
+import com.willfp.ecoitems.sounds.service.SoundService
+import wiki.ecohub.config.LegacyLocation
+import wiki.ecohub.core.plugin.EcoPlugin
+
+/** Wires items, the materials they are built from, and their recipes, so the composition root stays small. */
+class ItemComponents(
+    plugin: EcoPlugin,
+    premium: PremiumFeatures,
+    report: LoadReport,
+    rarities: RarityService,
+    paintings: PaintingService,
+    sounds: SoundService
+) {
+    private val loader: EcoItemLoader = EcoItemLoader(
+        plugin,
+        premium,
+        ItemTemplates(plugin),
+        rarities,
+        EcoItemStackFactory(plugin, premium, PendingRegistrations(paintings, sounds, premium.freeVersion)),
+        ::itemService
+    )
+
+    val registry: ConfigDrivenRegistry<EcoItem> = ConfigDrivenRegistry(
+        id = "item",
+        directory = "items",
+        displayName = "items",
+        loader = loader,
+        report = report,
+        options = CategoryOptions(
+            legacyLocation = LegacyLocation("items.yml", "items"),
+            onBeforeReload = ::beforeItemsReload
+        )
+    )
+    val items: EcoItemService = EcoItemService(registry)
+
+    val holders = MaterialHolders(plugin)
+    val materialRegistry: ConfigDrivenRegistry<Material> = ConfigDrivenRegistry(
+        id = "material",
+        directory = "materials",
+        displayName = "materials",
+        loader = MaterialLoader(plugin, premium),
+        report = report,
+        options = CategoryOptions(onBeforeReload = holders::clear)
+    )
+    val materials = MaterialService(materialRegistry, items, plugin)
+    val modularItems = ModularItemService(items, materials)
+
+    val permissions = WorkstationRecipePermissions(plugin)
+    val recipes: ItemRecipeRegistrar =
+        ItemRecipeRegistrar(plugin, WorkstationRecipeRegistrar(plugin, materials, permissions), permissions)
+
+    // Deprecated and deliberately silent: its own report is never logged.
+    val standaloneRecipes = StandaloneRecipeRegistrar(plugin)
+    val recipeRegistry: ConfigDrivenRegistry<StandaloneRecipe> = ConfigDrivenRegistry(
+        id = "recipe",
+        directory = "recipes",
+        displayName = "recipes",
+        loader = StandaloneRecipeLoader(premium, standaloneRecipes),
+        report = LoadReport(),
+        options = CategoryOptions(
+            legacyLocation = LegacyLocation("items.yml", "recipes"),
+            onBeforeReload = standaloneRecipes::unregisterAll
+        )
+    )
+
+    private fun itemService(): EcoItemService = items
+
+    private fun beforeItemsReload() {
+        recipes.unregisterAll()
+        loader.reset()
+    }
+}
