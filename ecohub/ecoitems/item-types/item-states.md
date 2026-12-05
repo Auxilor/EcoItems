@@ -22,7 +22,7 @@ Every key goes under `item:`, next to your base `texture` or `model`. Each state
 | `cast-model` / `-texture` | While the bobber is out | Fishing rods |
 | `broken-model` / `-texture` | Out of durability | Elytra |
 | `damaged-models` / `-textures` (list) | Progressive damage tiers, evenly spread | Anything with durability |
-| `throwing-model` / `-texture` | The model in flight | Tridents (see below) |
+| `throwing-model` / `-texture` | The model once thrown | Tridents (see below) |
 
 ```yaml
 # items/my_bow.yml
@@ -39,17 +39,21 @@ The generated trees match the vanilla items exactly (same thresholds and propert
 
 ## Custom tridents
 
-Any trident-material item is throwable. Give it a `throwing-model` (or `-texture`) and the projectile renders that model in flight, reverting when it lands so pickup shows the normal item:
+Any trident-material item is throwable. Give it a `throwing-model` (or `-texture`) and a thrown trident shows that model in flight and while stuck in the ground. Picking it up gives back the normal item:
 
 ```yaml
 # items/my_trident.yml
 item:
   item: trident
-  texture: item/my_trident # in hand and in GUIs
-  throwing-model: item/my_trident_3d # in flight
+  texture: item/my_trident # In hand and in GUIs.
+  throwing-model: item/my_trident_3d # Once thrown.
 ```
 
-The in-flight swap needs Paper; on Spigot, thrown tridents keep the held model.
+The model points along the direction the trident flies: build it upright, with the top of the model as the tip.
+
+:::info
+The throwing model needs Paper. On Spigot, thrown tridents look like the vanilla trident.
+:::
 
 ## The raw definition escape hatch
 
