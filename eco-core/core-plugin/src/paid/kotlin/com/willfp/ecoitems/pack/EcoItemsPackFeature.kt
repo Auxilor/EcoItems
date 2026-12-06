@@ -38,9 +38,8 @@ object EcoItemsPackFeature : PackFeature {
     private var publisher: PackPublisher? = null
     private var datapackRegistered = false
 
-    override fun listeners(plugin: EcoItemsPlugin): List<Listener> {
-        return listOf(PackListener, HudTicker.QuitListener, TridentListener, BlockSoundsListener) + GlyphListeners.listeners()
-    }
+    override fun listeners(plugin: EcoItemsPlugin): List<Listener> =
+        listOf(PackListener, HudTicker.QuitListener, BlockSoundsListener) + GlyphListeners.listeners()
 
     override fun isPackEnabled(plugin: EcoItemsPlugin): Boolean {
         val config = packYml ?: PackYml(plugin).also { packYml = it }
@@ -51,6 +50,7 @@ object EcoItemsPackFeature : PackFeature {
         PlaceholderManager.addIntegration(GlyphText.GlyphPlaceholderIntegration)
         PlaceholderManager.registerPlaceholder(GlyphPlaceholder)
         PlaceholderManager.registerPlaceholder(ShiftPlaceholder)
+        ThrownTridentModels.register(plugin)
     }
 
     override fun handleReload(plugin: EcoItemsPlugin) {
@@ -87,7 +87,7 @@ object EcoItemsPackFeature : PackFeature {
             furniture.stateModels.mapNotNull { ItemPackAsset.fromFurnitureState(furniture, it) }
         }
         val assets = EcoItems.values().mapNotNull { ItemPackAsset.fromItem(it) } + stateAssets
-        TridentListener.update(assets)
+        ThrownTridentModels.update(assets)
         val pack = PackBuilder.build(plugin, settings, assets, glyphs.values, Sounds.values(), Huds.values(), imports)
 
         val published = resolvePublisher(plugin, settings)?.publish(pack)
