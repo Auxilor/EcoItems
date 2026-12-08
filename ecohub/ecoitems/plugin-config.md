@@ -44,7 +44,6 @@ Paid builds apply `background.glyph` and each control's optional `model`; the fr
 
 ```yaml
 items-gui:
-  rows: 6
   title: "&7EcoItems (%page%/%max_page%)"
 
   # Items in folders under items/ group into categories: the GUI opens with
@@ -126,7 +125,7 @@ items-gui:
   custom-slots: []
 ```
 
-`rows`, `title`, `mask`, `item-area`, `page-change`, `close-button`, and `custom-slots` follow eco's GUI conventions. Omitting an inactive page item's configuration hides that control at the first or last page.
+`title`, `mask`, `item-area`, `page-change`, `close-button`, and `custom-slots` follow eco's GUI conventions, and the menu has one row for each line of `mask.pattern`. Omitting an inactive page item's configuration hides that control at the first or last page.
 
 <hr/>
 
