@@ -65,4 +65,5 @@ class PackSettings(config: Config) {
     val defaultAssets = config.getBoolOrNull("compatibility.default-assets") ?: true
     val glyphShaders = config.getBoolOrNull("compatibility.glyph-shaders") ?: true
     val importModelEngine = config.getBoolOrNull("compatibility.import-modelengine") != false
+    val importBetterModel = config.getBoolOrNull("compatibility.import-bettermodel") != false
 }

@@ -40,6 +40,9 @@ dependencies {
     compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.9")
     compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.3.0")
     compileOnly("com.ticxo.modelengine:ModelEngine:R4.0.4")
+    compileOnly("io.github.toxicity188:bettermodel-bukkit-api:2.2.0") {
+        exclude("*", "kotlin-stdlib")
+    }
 }
 
 tasks {

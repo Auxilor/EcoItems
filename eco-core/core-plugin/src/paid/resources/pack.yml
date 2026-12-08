@@ -125,3 +125,7 @@ compatibility:
   # Import the resource pack ModelEngine generates, and rebuild the pack
   # whenever ModelEngine regenerates it (on startup and on /meg reload).
   import-modelengine: true
+
+  # Import the resource pack BetterModel generates, and rebuild the pack
+  # whenever BetterModel reloads.
+  import-bettermodel: true

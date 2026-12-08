@@ -43,7 +43,7 @@ interface PluginPackSource {
 object PluginPacks {
     private const val REBUILD_DELAY_TICKS = 20L
 
-    private val sources = listOf(ModelEnginePackSource)
+    private val sources = listOf(ModelEnginePackSource, BetterModelPackSource)
 
     private val fingerprints = ConcurrentHashMap<String, String>()
 
