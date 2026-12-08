@@ -14,11 +14,12 @@ interface PackFeature {
     fun listeners(plugin: EcoItemsPlugin): List<Listener>
 
     /**
-     * Whether the pack system is enabled in pack.yml. Read before the pack
-     * reloads (custom blocks are gated on it), so it must not depend on
-     * anything [handleReload] sets up.
+     * Whether the pack system is enabled in pack.yml and a pack is being sent
+     * to players. Read before the pack reloads (custom blocks are gated on it
+     * not being [PackStatus.DISABLED]), so enabled or disabled must not depend
+     * on anything [handleReload] sets up.
      */
-    fun isPackEnabled(plugin: EcoItemsPlugin): Boolean = false
+    fun packStatus(plugin: EcoItemsPlugin): PackStatus = PackStatus.DISABLED
 
     fun handleEnable(plugin: EcoItemsPlugin) {}
 

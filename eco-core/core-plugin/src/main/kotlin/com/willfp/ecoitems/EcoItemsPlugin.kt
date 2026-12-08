@@ -44,6 +44,7 @@ import com.willfp.ecoitems.materials.MaterialCountPlaceholder
 import com.willfp.ecoitems.materials.MaterialsListener
 import com.willfp.ecoitems.migration.Migrations
 import com.willfp.ecoitems.pack.PackFeatures
+import com.willfp.ecoitems.pack.PackStatus
 import com.willfp.ecoitems.paintings.PaintingListener
 import com.willfp.ecoitems.paintings.Paintings
 import com.willfp.ecoitems.premium.PremiumFeatures
@@ -194,6 +195,13 @@ class EcoItemsPlugin : LibreforgePlugin() {
         },
         EcoMetricsChart.SimplePie("plugin_version") {
             if (BuildConfig.FREE_VERSION) "Free" else "Premium"
+        },
+        EcoMetricsChart.SimplePie("resource_pack") {
+            when (PackFeatures.instance?.packStatus(this) ?: PackStatus.DISABLED) {
+                PackStatus.IN_USE -> "In Use"
+                PackStatus.ENABLED -> "Enabled"
+                PackStatus.DISABLED -> "Disabled"
+            }
         }
     )
 }

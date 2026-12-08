@@ -41,9 +41,15 @@ object EcoItemsPackFeature : PackFeature {
     override fun listeners(plugin: EcoItemsPlugin): List<Listener> =
         listOf(PackListener, HudTicker.QuitListener, BlockSoundsListener) + GlyphListeners.listeners()
 
-    override fun isPackEnabled(plugin: EcoItemsPlugin): Boolean {
+    fun isPackEnabled(plugin: EcoItemsPlugin): Boolean {
         val config = packYml ?: PackYml(plugin).also { packYml = it }
         return config.getBool("enabled")
+    }
+
+    override fun packStatus(plugin: EcoItemsPlugin): PackStatus = when {
+        !isPackEnabled(plugin) -> PackStatus.DISABLED
+        PackDelivery.current != null -> PackStatus.IN_USE
+        else -> PackStatus.ENABLED
     }
 
     override fun handleEnable(plugin: EcoItemsPlugin) {
