@@ -121,3 +121,7 @@ compatibility:
   # from imported packs. Disable to let an imported pack's shaders through;
   # animated glyphs will stop animating.
   glyph-shaders: true
+
+  # Import the resource pack ModelEngine generates, and rebuild the pack
+  # whenever ModelEngine regenerates it (on startup and on /meg reload).
+  import-modelengine: true

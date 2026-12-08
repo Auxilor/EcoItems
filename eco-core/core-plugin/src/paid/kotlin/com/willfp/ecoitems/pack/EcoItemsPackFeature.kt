@@ -23,6 +23,7 @@ import com.willfp.ecoitems.pack.glyphs.ShiftChars
 import com.willfp.ecoitems.pack.glyphs.ShiftPlaceholder
 import com.willfp.ecoitems.pack.huds.HudState
 import com.willfp.ecoitems.pack.huds.HudTicker
+import com.willfp.ecoitems.pack.plugins.PluginPacks
 import com.willfp.ecoitems.pack.publisher.ExternalPublisher
 import com.willfp.ecoitems.pack.publisher.HostedPublisher
 import com.willfp.ecoitems.pack.publisher.PackPublisher
@@ -41,23 +42,28 @@ object EcoItemsPackFeature : PackFeature {
     override fun listeners(plugin: EcoItemsPlugin): List<Listener> =
         listOf(PackListener, HudTicker.QuitListener, BlockSoundsListener) + GlyphListeners.listeners()
 
-    override fun isPackEnabled(plugin: EcoItemsPlugin): Boolean {
-        val config = packYml ?: PackYml(plugin).also { packYml = it }
-        return config.getBool("enabled")
-    }
+    override fun isPackEnabled(plugin: EcoItemsPlugin): Boolean = packYml(plugin).getBool("enabled")
+
+    fun settings(plugin: EcoItemsPlugin) = PackSettings(packYml(plugin))
+
+    private fun packYml(plugin: EcoItemsPlugin) = packYml ?: PackYml(plugin).also { packYml = it }
 
     override fun handleEnable(plugin: EcoItemsPlugin) {
         PlaceholderManager.addIntegration(GlyphText.GlyphPlaceholderIntegration)
         PlaceholderManager.registerPlaceholder(GlyphPlaceholder)
         PlaceholderManager.registerPlaceholder(ShiftPlaceholder)
         ThrownTridentModels.register(plugin)
+        PluginPacks.register(plugin)
     }
 
     override fun handleReload(plugin: EcoItemsPlugin) {
         registerDatapack(plugin)
+        rebuildPack(plugin)
+    }
 
-        val config = packYml ?: PackYml(plugin).also { packYml = it }
-        val settings = PackSettings(config)
+    /** Rebuilds and delivers the pack, without reloading anything else. */
+    fun rebuildPack(plugin: EcoItemsPlugin) {
+        val settings = settings(plugin)
 
         PackDefaults.ensure(plugin, settings.defaultAssets)
 
@@ -74,7 +80,7 @@ object EcoItemsPackFeature : PackFeature {
 
         EcoBlocks.recommendPaperFlags(plugin)
 
-        val imports = PackImports.load(plugin)
+        val imports = PackImports.load(plugin, PluginPacks.read(settings))
 
         val glyphs = GlyphCodepoints.assign(plugin, Glyphs.values(), imports.fontCodepoints)
         GlyphText.reload(glyphs, settings)
