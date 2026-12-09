@@ -3,7 +3,7 @@ package com.willfp.ecoitems.items.integration
 import com.willfp.ecoitems.items.service.EcoItem
 import java.util.concurrent.ConcurrentHashMap
 import wiki.ecohub.core.plugin.EcoPlugin
-import wiki.ecohub.modules.recipe.Recipes
+import wiki.ecohub.modules.recipe.crafting.Recipes
 import wiki.ecohub.modules.recipe.crafting.CraftingRecipe
 import wiki.ecohub.modules.recipe.workstation.WorkstationRecipes
 

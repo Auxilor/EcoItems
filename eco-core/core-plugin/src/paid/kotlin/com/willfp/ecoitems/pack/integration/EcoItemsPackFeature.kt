@@ -25,7 +25,7 @@ import com.willfp.ecoitems.pack.ui.GlyphPicker
 import org.bukkit.event.Listener
 import org.bukkit.inventory.ItemStack
 import wiki.ecohub.game.item.withComponents
-import wiki.ecohub.modules.datapack.Datapacks
+import wiki.ecohub.modules.datapack.registry.Datapacks
 import wiki.ecohub.provider.ExternalPlaceholderService
 import wiki.ecohub.ui.placeholder.PlaceholderManager
 

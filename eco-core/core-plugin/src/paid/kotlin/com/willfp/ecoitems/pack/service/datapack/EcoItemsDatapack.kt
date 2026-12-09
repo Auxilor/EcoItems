@@ -14,8 +14,8 @@ import java.util.Properties
 import org.bukkit.Bukkit
 import org.bukkit.NamespacedKey
 import wiki.ecohub.core.plugin.EcoPlugin
-import wiki.ecohub.modules.datapack.DatapackContributor
-import wiki.ecohub.modules.datapack.DatapackDraft
+import wiki.ecohub.modules.datapack.handle.DatapackContributor
+import wiki.ecohub.modules.datapack.handle.DatapackDraft
 import wiki.ecohub.ui.text.formatEco
 
 /**

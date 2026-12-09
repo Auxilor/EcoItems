@@ -3,7 +3,7 @@ package com.willfp.ecoitems.recipes.service
 import java.util.concurrent.ConcurrentHashMap
 import wiki.ecohub.core.plugin.EcoPlugin
 import wiki.ecohub.game.item.Items
-import wiki.ecohub.modules.recipe.Recipes
+import wiki.ecohub.modules.recipe.crafting.Recipes
 
 /** Registers standalone recipes with the server, and removes them before the next reload. */
 class StandaloneRecipeRegistrar(private val plugin: EcoPlugin) {
