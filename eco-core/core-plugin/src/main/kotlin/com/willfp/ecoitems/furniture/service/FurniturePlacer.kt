@@ -1,5 +1,7 @@
 package com.willfp.ecoitems.furniture.service
 
+import com.willfp.ecoitems.core.world.bottomCenter
+import com.willfp.ecoitems.core.world.center
 import com.willfp.ecoitems.core.persistence.ItemKeys
 import com.willfp.ecoitems.furniture.model.FurnitureGeometry
 import com.willfp.ecoitems.items.service.EcoItem
@@ -21,21 +23,35 @@ class FurniturePlacer(private val service: FurnitureService) {
     /**
      * Spawns the furniture at the origin block. The caller has already
      * checked space and protection.
+     *
+     * Offsets (seats, hitboxes, lights) are relative to the block
+     * bottom; the display itself spawns at the block center, since
+     * item displays render their model centered on the entity.
+     *
+     * NONE-transform item displays render raw block geometry
+     * rotated 180 on Y; correct it to align barrier/seat offsets.
+     * Other transforms bake their own rotation - correcting those
+     * too would double-rotate (e.g. imported FIXED furniture).
+     *
+     * displayYaw spins the look only, not collision or hitboxes.
+     *
+     * Markers have a zero-height hitbox: passengers sit at the
+     * stand's exact position, clicks pass through to the
+     * furniture, and nothing pokes out of the collision box.
+     *
+     * Back-references need the base uuid, which only exists after spawn.
      */
     fun place(item: EcoItem, furniture: Furniture, origin: Block, yaw: Float, pitch: Float): PlacedFurniture {
         val world = origin.world
-        // Offsets (seats, hitboxes, lights) are relative to the block
-        // bottom; the display itself spawns at the block center, since
-        // item displays render their model centered on the entity.
-        val center = origin.location.add(0.5, 0.0, 0.5)
-        val displayLocation = origin.location.add(0.5, 0.5, 0.5)
+        val center = origin.bottomCenter
+        val displayLocation = origin.center
 
         val barrierCells = furniture.barriers.map { cell ->
-            val (x, z) = FurnitureGeometry.rotate(cell.x.toDouble(), cell.z.toDouble(), yaw)
+            val (x, z) = FurnitureGeometry.rotate(x = cell.x.toDouble(), z = cell.z.toDouble(), yaw = yaw)
             origin.getRelative(x.roundToInt(), cell.y, z.roundToInt())
         }
         val lightCells = furniture.lights.map { light ->
-            val (x, z) = FurnitureGeometry.rotate(light.x.toDouble(), light.z.toDouble(), yaw)
+            val (x, z) = FurnitureGeometry.rotate(x = light.x.toDouble(), z = light.z.toDouble(), yaw = yaw)
             origin.getRelative(x.roundToInt(), light.y, z.roundToInt()) to light.level
         }
 
@@ -46,12 +62,7 @@ class FurniturePlacer(private val service: FurnitureService) {
             furniture.brightness?.let { display.brightness = Display.Brightness(it, 15) }
             furniture.viewRange?.let { display.viewRange = it.toFloat() }
             display.isPersistent = true
-            // NONE-transform item displays render raw block geometry
-            // rotated 180 on Y; correct it to align barrier/seat offsets.
-            // Other transforms bake their own rotation - correcting those
-            // too would double-rotate (e.g. imported FIXED furniture).
             val quirkYaw = if (furniture.transform == ItemDisplay.ItemDisplayTransform.NONE) yaw + 180f else yaw
-            // displayYaw spins the look only, not collision or hitboxes.
             display.setRotation(quirkYaw + furniture.displayYaw.toFloat(), pitch)
 
             if (furniture.scale != null || furniture.translation != null) {
@@ -76,7 +87,7 @@ class FurniturePlacer(private val service: FurnitureService) {
         }
 
         val interactions = furniture.hitboxes.map { hitbox ->
-            val (x, z) = FurnitureGeometry.rotate(hitbox.x, hitbox.z, yaw)
+            val (x, z) = FurnitureGeometry.rotate(x = hitbox.x, z = hitbox.z, yaw = yaw)
             world.spawn(
                 center.clone().add(x, hitbox.y, z),
                 Interaction::class.java
@@ -89,14 +100,11 @@ class FurniturePlacer(private val service: FurnitureService) {
         }
 
         val seats = furniture.seats.map { seat ->
-            val (x, z) = FurnitureGeometry.rotate(seat.x, seat.z, yaw)
+            val (x, z) = FurnitureGeometry.rotate(x = seat.x, z = seat.z, yaw = yaw)
             world.spawn(
                 center.clone().add(x, seat.y + SIT_HEIGHT, z),
                 ArmorStand::class.java
             ) { stand ->
-                // Markers have a zero-height hitbox: passengers sit at the
-                // stand's exact position, clicks pass through to the
-                // furniture, and nothing pokes out of the collision box.
                 stand.isMarker = true
                 stand.isVisible = false
                 stand.isSmall = true
@@ -110,7 +118,6 @@ class FurniturePlacer(private val service: FurnitureService) {
             }
         }
 
-        // Back-references need the base uuid, which only exists after spawn.
         (interactions + seats).forEach {
             it.persistentDataContainer.set(ItemKeys.furnitureBase, PersistentDataType.STRING, base.uniqueId.toString())
         }

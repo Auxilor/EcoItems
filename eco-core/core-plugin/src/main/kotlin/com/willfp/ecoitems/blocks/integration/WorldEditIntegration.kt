@@ -20,11 +20,18 @@ import wiki.ecohub.core.platform.Platform
 import wiki.ecohub.core.plugin.EcoPlugin
 import wiki.ecohub.game.world.isReachable
 
+private const val CHUNK_SHIFT = 4
+
 /**
  * WorldEdit/FAWE support: `ecoitems:<id>` resolves in block patterns
  * (`//set ecoitems:ruby_block`), and schematics can be pasted (used by
  * saplings). Only [Hook] touches WorldEdit types, so nothing classloads
  * without the plugin present.
+ *
+ * In `Hook.paste`: on Folia a paste may only write chunks this thread owns
+ * (`ownsFootprint`); one straddling a region border waits for a later attempt.
+ * With `requireSpace`, every non-air clipboard block must land on something
+ * replaceable (`fits`).
  */
 class WorldEditIntegration(
     private val plugin: EcoPlugin,
@@ -55,19 +62,10 @@ class WorldEditIntegration(
             return false
         }
 
-        return runCatching { Hook.paste(file, location, requireSpace) }.getOrElse {
-            plugin.logger.warning("Could not paste ${file.name}: $it")
+        return runCatching { Hook.paste(file, location, requireSpace) }.getOrElse { error ->
+            plugin.logger.warning("Could not paste ${file.name}: $error")
             false
         }
-    }
-
-    /** The schematic's size as (width, height, length), or null unreadable. */
-    fun schematicSize(file: File): Triple<Int, Int, Int>? {
-        if (!present) {
-            return null
-        }
-
-        return runCatching { Hook.size(file) }.getOrNull()
     }
 
     private object Hook {
@@ -76,18 +74,19 @@ class WorldEditIntegration(
         }
 
         fun paste(file: File, location: Location, requireSpace: Boolean): Boolean {
-            val clipboard = load(file) ?: return false
+            val clipboard = load(file)
+            val canPaste = clipboard != null &&
+                ownsFootprint(clipboard, location) &&
+                (!requireSpace || fits(clipboard, location))
 
-            // On Folia a paste may only write chunks this thread owns; one
-            // straddling a region border waits for a later attempt.
-            if (!ownsFootprint(clipboard, location)) {
-                return false
+            if (canPaste) {
+                write(clipboard, location)
             }
 
-            if (requireSpace && !fits(clipboard, location)) {
-                return false
-            }
+            return canPaste
+        }
 
+        private fun write(clipboard: Clipboard, location: Location) {
             WorldEdit.getInstance().newEditSessionBuilder()
                 .world(BukkitAdapter.adapt(location.world))
                 .build()
@@ -104,71 +103,53 @@ class WorldEditIntegration(
                             .build()
                     )
                 }
-            return true
         }
 
-        fun size(file: File): Triple<Int, Int, Int>? {
-            val clipboard = load(file) ?: return null
-            val dimensions = clipboard.dimensions
-            return Triple(dimensions.x(), dimensions.y(), dimensions.z())
-        }
-
-        /** Whether this thread owns every chunk the paste would write. */
         private fun ownsFootprint(clipboard: Clipboard, location: Location): Boolean {
-            if (!Platform.current.isFolia) {
-                return true
-            }
-
-            val world = location.world ?: return false
+            val world = location.world
             val origin = clipboard.origin
             val min = clipboard.region.minimumPoint
             val max = clipboard.region.maximumPoint
 
-            val minX = (location.blockX + min.x() - origin.x()) shr 4
-            val maxX = (location.blockX + max.x() - origin.x()) shr 4
-            val minZ = (location.blockZ + min.z() - origin.z()) shr 4
-            val maxZ = (location.blockZ + max.z() - origin.z()) shr 4
+            val minX = location.blockX + min.x() - origin.x() shr CHUNK_SHIFT
+            val maxX = location.blockX + max.x() - origin.x() shr CHUNK_SHIFT
+            val minZ = location.blockZ + min.z() - origin.z() shr CHUNK_SHIFT
+            val maxZ = location.blockZ + max.z() - origin.z() shr CHUNK_SHIFT
 
-            for (chunkX in minX..maxX) {
-                for (chunkZ in minZ..maxZ) {
-                    if (!Location(world, (chunkX shl 4).toDouble(), 0.0, (chunkZ shl 4).toDouble()).isReachable()) {
-                        return false
+            return when {
+                !Platform.current.isFolia -> true
+                world == null -> false
+                else -> (minX..maxX).all { chunkX ->
+                    (minZ..maxZ).all { chunkZ ->
+                        Location(
+                            world,
+                            (chunkX shl CHUNK_SHIFT).toDouble(),
+                            0.0,
+                            (chunkZ shl CHUNK_SHIFT).toDouble()
+                        ).isReachable()
                     }
                 }
             }
-
-            return true
         }
 
-        /** Every non-air clipboard block must land on something replaceable. */
-        private fun fits(
-            clipboard: Clipboard,
-            location: Location
-        ): Boolean {
+        private fun fits(clipboard: Clipboard, location: Location): Boolean {
             val origin = clipboard.origin
-            val world = location.world ?: return false
+            val world = location.world
 
-            for (point in clipboard.region) {
-                if (clipboard.getBlock(point).blockType.material.isAir) {
-                    continue
+            return world != null && clipboard.region
+                .filterNot { clipboard.getBlock(it).blockType.material.isAir }
+                .all { point ->
+                    val target = world.getBlockAt(
+                        location.blockX + point.x() - origin.x(),
+                        location.blockY + point.y() - origin.y(),
+                        location.blockZ + point.z() - origin.z()
+                    )
+
+                    target.type.isAir ||
+                        target.isLiquid ||
+                        Tag.LEAVES.isTagged(target.type) ||
+                        Tag.REPLACEABLE.isTagged(target.type)
                 }
-
-                val target = world.getBlockAt(
-                    location.blockX + point.x() - origin.x(),
-                    location.blockY + point.y() - origin.y(),
-                    location.blockZ + point.z() - origin.z()
-                )
-
-                val replaceable = target.type.isAir ||
-                    target.isLiquid ||
-                    Tag.LEAVES.isTagged(target.type) ||
-                    Tag.REPLACEABLE.isTagged(target.type)
-                if (!replaceable) {
-                    return false
-                }
-            }
-
-            return true
         }
 
         private fun load(file: File): Clipboard? {
@@ -183,15 +164,10 @@ class WorldEditIntegration(
                 input: String,
                 context: ParserContext
             ): BaseBlock? {
-                val id = input.removePrefix("ecoitems:")
-                if (id == input) {
-                    return null
-                }
+                val id = input.removePrefix("ecoitems:").takeIf { it != input }
+                val data = id?.let { blocks.getBlock(it.lowercase()) }?.let { blocks.blockData(it) }
 
-                val block = blocks.getBlock(id.lowercase()) ?: return null
-                val data = blocks.blockData(block) ?: return null
-
-                return BukkitAdapter.adapt(data).toBaseBlock()
+                return data?.let { BukkitAdapter.adapt(it).toBaseBlock() }
             }
 
             override fun getSuggestions(

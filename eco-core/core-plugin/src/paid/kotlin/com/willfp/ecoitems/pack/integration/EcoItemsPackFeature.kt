@@ -19,6 +19,7 @@ import com.willfp.ecoitems.pack.service.publish.ExternalPublisher
 import com.willfp.ecoitems.pack.service.publish.HostedPublisher
 import com.willfp.ecoitems.pack.service.publish.PackPublisher
 import com.willfp.ecoitems.pack.service.publish.S3Publisher
+import com.willfp.ecoitems.pack.service.publish.S3Settings
 import com.willfp.ecoitems.pack.service.publish.SelfHostedPublisher
 import com.willfp.ecoitems.pack.ui.GlyphPicker
 import org.bukkit.event.Listener
@@ -28,6 +29,15 @@ import wiki.ecohub.modules.datapack.Datapacks
 import wiki.ecohub.provider.ExternalPlaceholderService
 import wiki.ecohub.ui.placeholder.PlaceholderManager
 
+private const val GUI_GLYPH_SHIFT = -9
+private const val GUI_TITLE_SHIFT = -161
+/**
+ * In `resolvePublisher`: The self-hosted server is reused across reloads (unless rebound) so
+ * in-flight downloads survive; everything else is stateless.
+ *
+ * In `registerDatapack`: Only once the replacement is installed: if the new pack fails validation, the legacy one
+ * is the only copy of this content left on disk.
+ */
 class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
     private val plugin = services.plugin
     private val text = GlyphText()
@@ -110,18 +120,20 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
     }
 
     override fun decorateGuiTitle(title: String, glyphId: String?): String {
-        if (glyphId == null) return title
+        val assigned = glyphId?.let { text.assignments[it] }
 
-        val assigned = text.assignments[glyphId]
-        if (assigned == null) {
+        if (glyphId != null && assigned == null) {
             plugin.logger.warning("GUI background glyph '$glyphId' is not loaded; using the plain title")
-            return title
         }
 
-        return ShiftChars.shift(-9) +
-            text.legacyChars(assigned, restore = "§r") +
-            ShiftChars.shift(-161) +
+        return if (assigned == null) {
             title
+        } else {
+            ShiftChars.shift(GUI_GLYPH_SHIFT) +
+                text.legacyChars(assigned, restore = "§r") +
+                ShiftChars.shift(GUI_TITLE_SHIFT) +
+                title
+        }
     }
 
     override fun decorateGuiItem(item: ItemStack, model: String?): ItemStack {
@@ -137,8 +149,6 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
     }
 
     private fun resolvePublisher(settings: PackSettings): PackPublisher? {
-        // The self-hosted server is reused across reloads (unless rebound) so
-        // in-flight downloads survive; everything else is stateless.
         val current = publisher
         if (current is SelfHostedPublisher &&
             settings.mode == DeliveryMode.SELF_HOSTED &&
@@ -159,17 +169,23 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
                 settings.selfHostedPort,
                 settings.selfHostedPublicUrl
             )
-            DeliveryMode.EXTERNAL -> ExternalPublisher(plugin, settings.externalDirectory, settings.externalUrl)
+            DeliveryMode.EXTERNAL -> ExternalPublisher(
+                plugin = plugin,
+                directory = settings.externalDirectory,
+                url = settings.externalUrl
+            )
             DeliveryMode.S3 -> S3Publisher(
-                plugin,
-                settings.s3Endpoint,
-                settings.s3Region,
-                settings.s3Bucket,
-                settings.s3AccessKey,
-                settings.s3SecretKey,
-                settings.s3PublicUrl,
-                settings.s3PublicRead,
-                settings.s3PathStyle
+                plugin = plugin,
+                settings = S3Settings(
+                    endpoint = settings.s3Endpoint,
+                    region = settings.s3Region,
+                    bucket = settings.s3Bucket,
+                    accessKey = settings.s3AccessKey,
+                    secretKey = settings.s3SecretKey,
+                    publicUrl = settings.s3PublicUrl,
+                    publicRead = settings.s3PublicRead,
+                    pathStyle = settings.s3PathStyle
+                )
             )
             DeliveryMode.NONE -> null
         }
@@ -188,8 +204,6 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
         if (datapackRegistered) return
         datapackRegistered = true
 
-        // Only once the replacement is installed: if the new pack fails validation, the legacy one
-        // is the only copy of this content left on disk.
         if (Datapacks.register(
                 plugin,
                 EcoItemsDatapack(plugin, services.paintings, services.sounds, ::isPackEnabled)

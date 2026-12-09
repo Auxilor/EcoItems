@@ -22,14 +22,13 @@ class LootService(private val registry: ConfigDrivenRegistry<Loot>) : LootManage
         val world = location.world ?: return null
         val biome = location.block.biome
 
-        for (loot in all()) {
-            if (!loot.rollsForFishing(world, biome, player)) {
-                continue
+        return all().asSequence()
+            .filter { it.rollsForFishing(world, biome, player) }
+            .firstNotNullOfOrNull { loot ->
+                rollItems(loot, 0).firstOrNull()?.let { item ->
+                    FishingRoll(item, if (loot.xp.isEmpty()) 0 else loot.xp.random().coerceAtLeast(0))
+                }
             }
-            val item = rollItems(loot, 0).firstOrNull() ?: continue
-            return FishingRoll(item, if (loot.xp.isEmpty()) 0 else loot.xp.random().coerceAtLeast(0))
-        }
-        return null
     }
 
     /** One roll of [loot]'s items, with [fortune] multiplying their amounts. */
@@ -39,9 +38,9 @@ class LootService(private val registry: ConfigDrivenRegistry<Loot>) : LootManage
             drop.toItemStack()?.apply {
                 var rolled = if (drop.amount.isEmpty()) 1 else drop.amount.random()
                 if (fortune > 0) {
-                    rolled *= Random.nextInt(1, fortune + 2)
+                    rolled *= Random.nextInt(from = 1, until = fortune + 2)
                 }
-                amount = rolled.coerceIn(1, maxStackSize)
+                amount = rolled.coerceIn(minimumValue = 1, maximumValue = maxStackSize)
             }
         }
 }

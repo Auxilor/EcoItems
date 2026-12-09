@@ -19,6 +19,11 @@ import java.util.concurrent.ConcurrentHashMap
  * Off Folia one timer walks every loaded chunk. On Folia no thread may walk
  * every world's chunks, so chunks carrying a swept key are tracked as they
  * load, and each sweep ticks them on the region that owns them.
+ *
+ * `seed`: Chunks loaded before the first sweep started never fire a load event
+ * we see. Folia may refuse to list them off their region; if it does,
+ * they are picked up the next time they load, and growth time keeps
+ * accruing meanwhile.
  */
 class ChunkSweeps(private val plugin: EcoPlugin) : Listener {
     private data class ChunkRef(val world: UUID, val x: Int, val z: Int)
@@ -70,12 +75,6 @@ class ChunkSweeps(private val plugin: EcoPlugin) : Listener {
         }
     }
 
-    /**
-     * Chunks loaded before the first sweep started never fire a load event
-     * we see. Folia may refuse to list them off their region; if it does,
-     * they are picked up the next time they load, and growth time keeps
-     * accruing meanwhile.
-     */
     private fun seed(key: NamespacedKey) {
         for (world in Bukkit.getWorlds()) {
             val chunks = runCatching { world.loadedChunks.map { it.x to it.z } }.getOrNull() ?: continue

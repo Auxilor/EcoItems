@@ -18,11 +18,11 @@ class EcoCrop(private val plugin: EcoPlugin, val id: String, val config: Config)
     /** Average seconds from planting to fully grown. */
     val growthTime = config.getIntOrNull("growth-time") ?: 1200
 
-    val requiresFarmland = config.getBoolOrNull("requires-farmland") ?: true
+    val requiresFarmland = config.getBoolOrNull("requires-farmland") != false
 
-    val minLight = (config.getIntOrNull("min-light") ?: 9).coerceIn(0, 15)
+    val minLight = (config.getIntOrNull("min-light") ?: 9).coerceIn(minimumValue = 0, maximumValue = 15)
 
-    val bonemeal = config.getBoolOrNull("bonemeal") ?: true
+    val bonemeal = config.getBoolOrNull("bonemeal") != false
 
     /** Growth speed multipliers by weather (above 1 = faster). */
     val rainMultiplier = config.getDoubleOrNull("rain-multiplier") ?: 1.0

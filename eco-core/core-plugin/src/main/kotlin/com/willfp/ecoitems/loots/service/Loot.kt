@@ -68,9 +68,9 @@ class Loot(
     private fun targetBlocks(): List<TestableBlock> {
         cachedTargetBlocks?.let { return it }
 
-        val compiled = targets.mapNotNull {
-            Blocks.lookup(it).takeUnless { found -> found is EmptyTestableBlock }
-                ?: warnUnknownTarget(it, "block")
+        val compiled = targets.mapNotNull { target ->
+            Blocks.lookup(target).takeUnless { found -> found is EmptyTestableBlock }
+                ?: warnUnknownTarget(target = target, kind = "block")
         }
 
         return compiled.also {
@@ -83,9 +83,9 @@ class Loot(
     private fun targetEntities(): List<TestableEntity> {
         cachedTargetEntities?.let { return it }
 
-        val compiled = targets.mapNotNull {
-            Entities.lookup(it).takeUnless { found -> found is EmptyTestableEntity }
-                ?: warnUnknownTarget(it, "entity")
+        val compiled = targets.mapNotNull { target ->
+            Entities.lookup(target).takeUnless { found -> found is EmptyTestableEntity }
+                ?: warnUnknownTarget(target = target, kind = "entity")
         }
 
         return compiled.also {
@@ -157,11 +157,11 @@ class Loot(
 
     /** Whether this loot rolls successfully for one killed entity. */
     fun rollsForEntity(entity: Entity, player: Player): Boolean {
-        if (type != LootType.MOB || targetEntities().none { it.matches(entity) }) {
-            return false
-        }
         val location = entity.location
-        return rolls(location.world ?: return false, location.block.biome, player)
+        val world = location.world
+        val isTarget = type == LootType.MOB && targetEntities().any { it.matches(entity) }
+
+        return isTarget && world != null && rolls(world, location.block.biome, player)
     }
 
     /** Whether this loot rolls successfully for one catch. */
@@ -193,13 +193,9 @@ class Loot(
         return this.id == other.id
     }
 
-    override fun hashCode(): Int {
-        return Objects.hash(this.id)
-    }
+    override fun hashCode(): Int = Objects.hash(this.id)
 
-    override fun toString(): String {
-        return "Loot{$id}"
-    }
+    override fun toString(): String = "Loot{$id}"
 }
 
 class LootItem(

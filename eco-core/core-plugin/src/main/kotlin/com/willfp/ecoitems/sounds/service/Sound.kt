@@ -13,6 +13,8 @@ private val CATEGORIES = setOf(
     "hostile", "neutral", "player", "ambient", "voice"
 )
 
+private const val MAX_COMPARATOR_OUTPUT = 15
+
 class Sound(
     private val plugin: EcoPlugin,
     override val id: String,
@@ -21,16 +23,14 @@ class Sound(
     /** The sound event key, e.g. for /playsound or the play_sound effect. */
     override val key: String = "ecoitems:$id"
 
-    override val category: String? = config.getStringOrNull("category")
-        ?.lowercase()
+    override val category: String? = config.getStringOrNull("category")?.let { raw ->
         // Bukkit calls it RECORDS; the client calls it record.
-        ?.let { if (it == "records") "record" else it }
-        ?.also {
-            if (it !in CATEGORIES) {
-                plugin.logger.warning("Sound $id has unknown category '$it', using master instead")
-            }
+        val category = raw.lowercase().let { if (it == "records") "record" else it }
+        if (category !in CATEGORIES) {
+            plugin.logger.warning("Sound $id has unknown category '$category', using master instead")
         }
-        ?.takeIf { it in CATEGORIES }
+        category.takeIf { it in CATEGORIES }
+    }
 
     override val subtitle: String? = config.getStringOrNull("subtitle")
 
@@ -75,13 +75,9 @@ class Sound(
         return this.id == other.id
     }
 
-    override fun hashCode(): Int {
-        return Objects.hash(this.id)
-    }
+    override fun hashCode(): Int = Objects.hash(this.id)
 
-    override fun toString(): String {
-        return "Sound{$id}"
-    }
+    override fun toString(): String = "Sound{$id}"
 }
 
 /** Jukebox song registration for a sound - registered via the generated datapack. */
@@ -93,11 +89,21 @@ class JukeboxSong(sound: Sound, config: Config) {
 
     val lengthSeconds = config.getDoubleOrNull("length-seconds") ?: 120.0
 
-    val comparatorOutput = (config.getIntOrNull("comparator-output") ?: 15).coerceIn(1, 15)
+    val comparatorOutput = (config.getIntOrNull("comparator-output") ?: MAX_COMPARATOR_OUTPUT)
+        .coerceIn(minimumValue = 1, maximumValue = MAX_COMPARATOR_OUTPUT)
 
     /** (Optional) How far the song is audible, in blocks. */
     val range: Double? = config.getDoubleOrNull("range")
 }
+
+private const val DEFAULT_USE_DURATION = 7.0
+private const val LEGACY_MIN_USE_DURATION = 0.05
+private const val DEFAULT_RANGE = 256.0
+private const val INSTRUMENT_CODEC_MAJOR = 26
+private const val INSTRUMENT_CODEC_MINOR = 3
+
+private fun hasInstrumentCodec(): Boolean =
+    Prerequisite.hasVersion(major = INSTRUMENT_CODEC_MAJOR, minor = INSTRUMENT_CODEC_MINOR, patch = 0).isMet
 
 /** Goat horn instrument registration for a sound - registered via the generated datapack. */
 class HornInstrument(plugin: EcoPlugin, sound: Sound, config: Config) {
@@ -107,41 +113,48 @@ class HornInstrument(plugin: EcoPlugin, sound: Sound, config: Config) {
         ?: "Goat Horn"
 
     /** How long the horn plays and stays on cooldown, in seconds. */
-    val useDuration: Double = (config.getDoubleOrNull("use-duration") ?: 7.0).coerceAtLeast(0.0).let {
-        // Before 26.3 the instrument codec rejects 0, which fails the whole pack.
-        if (it == 0.0 && !Prerequisite.hasVersion(26, 3, 0).isMet) {
-            plugin.logger.warning("Sound ${sound.id} has instrument use-duration 0, which needs 26.3+; using 0.05 instead")
-            0.05
-        } else {
-            it
+    val useDuration: Double = (config.getDoubleOrNull("use-duration") ?: DEFAULT_USE_DURATION).coerceAtLeast(0.0)
+        .let { duration ->
+            // Before 26.3 the instrument codec rejects 0, which fails the whole pack.
+            if (duration == 0.0 && !hasInstrumentCodec()) {
+                plugin.logger.warning(
+                    "Sound ${sound.id} has instrument use-duration 0, which needs 26.3+; " +
+                        "using $LEGACY_MIN_USE_DURATION instead"
+                )
+                LEGACY_MIN_USE_DURATION
+            } else {
+                duration
+            }
         }
-    }
 
     /** How far the horn is audible, in blocks. */
-    val range = config.getDoubleOrNull("range") ?: 256.0
+    val range = config.getDoubleOrNull("range") ?: DEFAULT_RANGE
 
     /** Durability lost per use, 26.3+. */
-    val durabilityDamage: Int = (config.getIntOrNull("durability-damage") ?: 0).coerceAtLeast(0).let {
-        if (it > 0 && !Prerequisite.hasVersion(26, 3, 0).isMet) {
-            plugin.logger.warning("Sound ${sound.id} has instrument durability-damage, which needs 26.3+; it will be ignored")
-            0
-        } else {
-            it
+    val durabilityDamage: Int = (config.getIntOrNull("durability-damage") ?: 0).coerceAtLeast(0)
+        .let { damage ->
+            if (damage > 0 && !hasInstrumentCodec()) {
+                plugin.logger.warning(
+                    "Sound ${sound.id} has instrument durability-damage, which needs 26.3+; it will be ignored"
+                )
+                0
+            } else {
+                damage
+            }
         }
-    }
 }
 
 /** One file in a sound event, with the vanilla sounds.json options. */
 class SoundEntry(name: String, config: Config?) {
     /** A [ns:]path location relative to sounds/, without extension. */
-    val name: String = name.removeSuffix(".ogg").replace('\\', '/')
+    val name: String = name.removeSuffix(".ogg").replace(oldChar = '\\', newChar = '/')
 
     val volume = config?.getDoubleOrNull("volume") ?: 1.0
     val pitch = config?.getDoubleOrNull("pitch") ?: 1.0
     val weight = config?.getIntOrNull("weight") ?: 1
-    val stream = config?.getBoolOrNull("stream") ?: false
+    val stream = config?.getBoolOrNull("stream") == true
     val attenuationDistance = config?.getIntOrNull("attenuation-distance") ?: 16
-    val preload = config?.getBoolOrNull("preload") ?: false
+    val preload = config?.getBoolOrNull("preload") == true
 
     /** Default entries collapse to the compact string form in sounds.json. */
     val isDefault: Boolean

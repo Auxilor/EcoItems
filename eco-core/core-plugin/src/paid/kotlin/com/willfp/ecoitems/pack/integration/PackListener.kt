@@ -19,7 +19,7 @@ class PackListener(
         }
 
         val player = event.player
-        plugin.scheduler.on(player).runLater(maxOf(1, settings.joinDelayTicks).toLong()) {
+        plugin.scheduler.on(player).runLater(maxOf(a = 1, b = settings.joinDelayTicks).toLong()) {
             if (player.isOnline) {
                 delivery.send(player)
             }

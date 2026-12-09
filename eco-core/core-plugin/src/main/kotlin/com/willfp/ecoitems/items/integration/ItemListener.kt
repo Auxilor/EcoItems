@@ -12,12 +12,14 @@ import org.bukkit.event.inventory.FurnaceBurnEvent
 import org.bukkit.event.player.PlayerInteractEvent
 
 class ItemListener(private val items: EcoItemService) : Listener {
+    /**
+     * Placer items (custom blocks/furniture) dispatch their own synthetic
+     * place events for protection plugins - don't cancel our own placement.
+     */
     @EventHandler(priority = EventPriority.LOW)
     fun onPlaceItem(event: BlockPlaceEvent) {
         val ecoItem = items.itemOf(event.itemInHand) ?: return
 
-        // Placer items (custom blocks/furniture) dispatch their own synthetic
-        // place events for protection plugins - don't cancel our own placement.
         if (ecoItem.block != null || ecoItem.furniture != null) {
             return
         }

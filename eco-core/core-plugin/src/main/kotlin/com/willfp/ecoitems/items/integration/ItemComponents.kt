@@ -47,7 +47,7 @@ class ItemComponents(
         loader = loader,
         report = report,
         options = CategoryOptions(
-            legacyLocation = LegacyLocation("items.yml", "items"),
+            legacyLocation = LegacyLocation(filename = "items.yml", section = "items"),
             onBeforeReload = ::beforeItemsReload
         )
     )
@@ -79,7 +79,7 @@ class ItemComponents(
         loader = StandaloneRecipeLoader(premium, standaloneRecipes),
         report = LoadReport(),
         options = CategoryOptions(
-            legacyLocation = LegacyLocation("items.yml", "recipes"),
+            legacyLocation = LegacyLocation(filename = "items.yml", section = "recipes"),
             onBeforeReload = standaloneRecipes::unregisterAll
         )
     )

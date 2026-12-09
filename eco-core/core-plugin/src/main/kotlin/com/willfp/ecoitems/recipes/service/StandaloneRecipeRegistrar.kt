@@ -14,6 +14,10 @@ class StandaloneRecipeRegistrar(private val plugin: EcoPlugin) {
 
     fun isRegistered(id: String): Boolean = id in registeredIds
 
+    /**
+     * Recipe registration touches the server's recipe manager, which on
+     * Folia belongs to the global region.
+     */
     fun register(recipe: StandaloneRecipe) {
         registeredIds.add(recipe.id)
         val item = Items.lookup(recipe.result).getItem().clone()
@@ -22,8 +26,6 @@ class StandaloneRecipeRegistrar(private val plugin: EcoPlugin) {
             item.amount = recipe.giveAmount // Legacy
         }
 
-        // Recipe registration touches the server's recipe manager, which on
-        // Folia belongs to the global region.
         plugin.scheduler.global().run {
             if (recipe.recipe.isEmpty() || item.type.isAir) {
                 return@run

@@ -32,8 +32,8 @@ class EcoBlock(
             plugin.logger.warning("Block $id has unknown directional type '$value' (log, furnace, or dropper)")
             null
         }
-    }.also {
-        if (it != null && backing != BlockBacking.NOTEBLOCK) {
+    }.also { directional ->
+        if (directional != null && backing != BlockBacking.NOTEBLOCK) {
             plugin.logger.warning("Block $id: directional blocks must be noteblock-backed")
         }
     }
@@ -43,11 +43,11 @@ class EcoBlock(
         StackableBlock(plugin, id, config.getSubsection("stackable"))
     } else {
         null
-    }.also {
-        if (it != null && backing != BlockBacking.STRINGBLOCK) {
+    }.also { stackable ->
+        if (stackable != null && backing != BlockBacking.STRINGBLOCK) {
             plugin.logger.warning("Block $id: stackable blocks must be stringblock-backed")
         }
-        if (it != null && directional != null) {
+        if (stackable != null && directional != null) {
             plugin.logger.warning("Block $id: stackable and directional don't combine; using directional")
         }
     }
@@ -74,15 +74,15 @@ class EcoBlock(
         SaplingBlock(plugin, id, config.getSubsection("sapling"))
     } else {
         null
-    }.also {
-        if (it != null && backing != BlockBacking.STRINGBLOCK) {
+    }.also { sapling ->
+        if (sapling != null && backing != BlockBacking.STRINGBLOCK) {
             plugin.logger.warning("Block $id: saplings must be stringblock-backed")
         }
     }
 
     override val hardness = config.getDoubleOrNull("hardness") ?: -1.0
 
-    override val light = (config.getIntOrNull("light") ?: 0).coerceIn(0, 15)
+    override val light = (config.getIntOrNull("light") ?: 0).coerceIn(minimumValue = 0, maximumValue = 15)
 
     val falling = config.getBool("falling")
 
@@ -96,7 +96,7 @@ class EcoBlock(
 
     /** Whether the pack build has anything to generate for this block. */
     val hasAssets = config.has("texture") || config.has("textures") || config.has("model") ||
-        stackable?.count?.let { it > 0 } == true
+        stackable != null && stackable.count > 0
 
     /** null = drop the placer item itself. */
     val drops = if (config.has("drops")) BlockDrops(plugin, id, config.getSubsection("drops")) else null
@@ -181,12 +181,12 @@ class SaplingBlock(private val plugin: EcoPlugin, blockId: String, config: Confi
     /** Average seconds until it grows; 0 = bonemeal only. */
     val growthTime = config.getIntOrNull("growth-time") ?: 600
 
-    val bonemeal = config.getBoolOrNull("bonemeal") ?: true
+    val bonemeal = config.getBoolOrNull("bonemeal") != false
 
-    val minLight = (config.getIntOrNull("min-light") ?: 9).coerceIn(0, 15)
+    val minLight = (config.getIntOrNull("min-light") ?: 9).coerceIn(minimumValue = 0, maximumValue = 15)
 
     /** Only grow when the tree fits (nothing solid in the way). */
-    val requireSpace = config.getBoolOrNull("require-space") ?: true
+    val requireSpace = config.getBoolOrNull("require-space") != false
 
     init {
         if (schematics.isEmpty()) {

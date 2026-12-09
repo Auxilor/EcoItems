@@ -16,17 +16,19 @@ object PackDefaults {
     // The pre-release hybrid layout; detected to help early adopters migrate.
     private val LEGACY_DIRECTORIES = listOf("textures", "models", "glyphs", "sounds", "lang")
 
+    /**
+     * compatibility.default-assets: nothing is extracted, and
+     * deleted defaults stay deleted.
+     *
+     * Ship any new bundled defaults without touching edited files.
+     */
     fun ensure(plugin: EcoPlugin, jar: File, extractAssets: Boolean) {
         val packDir = plugin.dataFolder.resolve("pack")
 
-        if (!extractAssets) {
-            // compatibility.default-assets: nothing is extracted, and
-            // deleted defaults stay deleted.
-        } else if (!packDir.exists()) {
-            extract(plugin, jar)
-        } else {
-            // Ship any new bundled defaults without touching edited files.
-            extract(plugin, jar, only = "pack/assets/ecoitems/", overwrite = false)
+        when {
+            !extractAssets -> Unit
+            !packDir.exists() -> extract(plugin, jar)
+            else -> extract(plugin, jar, only = "pack/assets/ecoitems/", overwrite = false)
         }
 
         packDir.resolve("assets").mkdirs()

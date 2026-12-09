@@ -28,6 +28,22 @@ import wiki.ecohub.modules.recipe.workstation.WorkstationRecipe
  * the recipe book) - those keys are simply ignored if present.
  */
 
+/** What every recipe builder needs: where the config is, what it makes, and who may use it. */
+private class RecipeContext(
+    val itemKey: String,
+    val config: Config,
+    val key: NamespacedKey,
+    val output: ItemStack,
+    val permission: String?,
+    val materialItem: TestableItem?
+)
+
+private inline fun <T> T.withPermission(permission: String?, set: T.(String) -> T): T =
+    if (permission != null) set(permission) else this
+
+private const val DEFAULT_COOK_TIME = -1
+private const val DEFAULT_BREW_TIME = 400
+
 /** An ingredient: the predicate used to match it, and the item shown for it in vanilla UIs. */
 private data class Ingredient(
     val testable: TestableItem,
@@ -41,7 +57,19 @@ private val SMELTING_TYPES = mapOf(
     "campfire" to SmeltingType.CAMPFIRE
 )
 
-/** Registers items' recipes at workstations other than the crafting table. */
+/**
+ * Registers items' recipes at workstations other than the crafting table.
+ *
+ * `DEFAULT_COOK_TIME`: -1 keeps the per-workstation vanilla default.
+ *
+ * In `anvil`: The second anvil slot is optional - no material means the base alone matches.
+ *
+ * In `registerWorkstationRecipe`: No result-name: the result is the item, which carries its own name.
+ *
+ * `ingredient`: Look up the ingredient at `key`, warning and returning null if it doesn't resolve.
+ * "material" is the context's material item: vanilla stations only match exact items, so each
+ * material item gets its own recipe.
+ */
 class WorkstationRecipeRegistrar(
     private val plugin: EcoPlugin,
     private val materials: MaterialService,
@@ -77,107 +105,129 @@ class WorkstationRecipeRegistrar(
         val output = itemStack.apply {
             amount = recipeConfig.getIntOrNull("give-amount") ?: 1
         }
-
-        val permission = recipeConfig.getStringOrNull("permission")?.takeIf { it.isNotBlank() }
+        val context = RecipeContext(
+            itemKey = id.key,
+            config = recipeConfig,
+            key = recipeKey,
+            output = output,
+            permission = recipeConfig.getStringOrNull("permission")?.takeIf { it.isNotBlank() },
+            materialItem = materialItem
+        )
         val smeltingType = SMELTING_TYPES[workstation]
 
-        val recipe: WorkstationRecipe = when {
-            smeltingType != null -> {
-                val input = ingredient(recipeConfig, "input", materialItem) ?: return
-
-                SmeltingRecipe.builder(recipeKey, output, input.testable, smeltingType)
-                    .inputDisplay(input.display)
-                    // -1 keeps the per-workstation vanilla default.
-                    .cookTime(recipeConfig.getIntOrNull("cook-time") ?: -1)
-                    .experience(recipeConfig.getStringOrNull("experience")?.toFloatOrNull() ?: 0f)
-                    .also { builder -> permission?.let { builder.permission(it) } }
-                    .build()
-            }
-
-            workstation == "stonecutter" -> {
-                val input = ingredient(recipeConfig, "input", materialItem) ?: return
-
-                StonecuttingRecipe.builder(recipeKey, output, input.testable)
-                    .inputDisplay(input.display)
-                    .also { builder -> permission?.let { builder.permission(it) } }
-                    .build()
-            }
-
-            workstation == "smithing_table" -> {
-                val template = ingredient(recipeConfig, "template", materialItem) ?: return
-                val base = ingredient(recipeConfig, "base", materialItem) ?: return
-                val addition = ingredient(recipeConfig, "addition", materialItem) ?: return
-
-                SmithingRecipe.builder(recipeKey, output)
-                    .template(template.testable, template.display)
-                    .base(base.testable, base.display)
-                    .addition(addition.testable, addition.display)
-                    .also { builder -> permission?.let { builder.permission(it) } }
-                    .build()
-            }
-
-            workstation == "anvil" -> {
-                val base = ingredient(recipeConfig, "base", materialItem) ?: return
-                // The second anvil slot is optional - no material means the base alone matches.
-                val material = if (recipeConfig.getStringOrNull("material")?.isNotBlank() == true) {
-                    ingredient(recipeConfig, "material", materialItem) ?: return
-                } else {
-                    null
-                }
-
-                // No result-name: the result is the item, which carries its own name.
-                AnvilRecipe.builder(recipeKey, output, base.testable)
-                    .baseDisplay(base.display)
-                    .material(material?.testable)
-                    .materialDisplay(material?.display)
-                    .repairCost(recipeConfig.getIntOrNull("repair-cost") ?: 1)
-                    .also { builder -> permission?.let { builder.permission(it) } }
-                    .build()
-            }
-
-            workstation == "brewing_stand" -> {
-                val base = ingredient(recipeConfig, "base", materialItem) ?: return
-                val brewingIngredient = ingredient(recipeConfig, "ingredient", materialItem) ?: return
-
-                BrewingRecipe.builder(recipeKey, output, base = base.testable, ingredient = brewingIngredient.testable)
-                    .brewTime(recipeConfig.getIntOrNull("brew-time") ?: 400)
-                    .also { builder -> permission?.let { builder.permission(it) } }
-                    .build()
-            }
-
-            else -> {
+        val recipe: WorkstationRecipe? = when {
+            smeltingType != null -> smelting(context, smeltingType)
+            workstation == "stonecutter" -> stonecutting(context)
+            workstation == "smithing_table" -> smithing(context)
+            workstation == "anvil" -> anvil(context)
+            workstation == "brewing_stand" -> brewing(context)
+            else -> null.also {
                 plugin.logger.warning(
                     "Item ${id.key} has an unknown recipe type '$workstation', so its recipe was skipped " +
-                            "(valid: ${WORKSTATIONS.sorted().joinToString(", ")})"
+                        "(valid: ${WORKSTATIONS.sorted().joinToString(", ")})"
                 )
-                return
             }
         }
 
-        recipe.register()
-        permissions.track(recipe)
+        if (recipe != null) {
+            recipe.register()
+            permissions.track(recipe)
+        }
     }
 
-    /**
-     * Look up the ingredient at [key], warning and returning null if it doesn't resolve. "material" is
-     * [materialItem]: vanilla stations only match exact items, so each material item gets its own recipe.
-     */
-    private fun EcoItem.ingredient(recipeConfig: Config, key: String, materialItem: TestableItem?): Ingredient? {
-        val lookup = recipeConfig.getStringOrNull(key)
-
-        if (lookup.isNullOrBlank()) {
-            plugin.logger.warning("Item ${id.key} is missing '$key' for its recipe, so the recipe was skipped")
-            return null
+    private fun smelting(context: RecipeContext, type: SmeltingType): WorkstationRecipe? =
+        ingredient(context, "input")?.let { input ->
+            SmeltingRecipe.builder(context.key, context.output, input.testable, type)
+                .inputDisplay(input.display)
+                .cookTime(context.config.getIntOrNull("cook-time") ?: DEFAULT_COOK_TIME)
+                .experience(context.config.getStringOrNull("experience")?.toFloatOrNull() ?: 0f)
+                .withPermission(context.permission) { permission(it) }
+                .build()
         }
 
-        val testable = if (lookup == "material") materialItem ?: EmptyTestableItem() else Items.lookup(lookup)
-
-        if (testable is EmptyTestableItem) {
-            plugin.logger.warning("Item ${id.key} has an invalid recipe $key '$lookup', so the recipe was skipped")
-            return null
+    private fun stonecutting(context: RecipeContext): WorkstationRecipe? =
+        ingredient(context, "input")?.let { input ->
+            StonecuttingRecipe.builder(context.key, context.output, input.testable)
+                .inputDisplay(input.display)
+                .withPermission(context.permission) { permission(it) }
+                .build()
         }
 
-        return Ingredient(testable, testable.getItem().clone())
+    private fun smithing(context: RecipeContext): WorkstationRecipe? {
+        val template = ingredient(context, "template")
+        val base = template?.let { ingredient(context, "base") }
+        val addition = base?.let { ingredient(context, "addition") }
+
+        return if (template != null && base != null && addition != null) {
+            SmithingRecipe.builder(context.key, context.output)
+                .template(template.testable, template.display)
+                .base(base.testable, base.display)
+                .addition(addition.testable, addition.display)
+                .withPermission(context.permission) { permission(it) }
+                .build()
+        } else {
+            null
+        }
+    }
+
+    private fun anvil(context: RecipeContext): WorkstationRecipe? {
+        val base = ingredient(context, "base")
+        val wantsMaterial = context.config.getStringOrNull("material")?.isNotBlank() == true
+        val material = if (base != null && wantsMaterial) ingredient(context, "material") else null
+
+        return if (base != null && (!wantsMaterial || material != null)) {
+            AnvilRecipe.builder(context.key, context.output, base.testable)
+                .baseDisplay(base.display)
+                .material(material?.testable)
+                .materialDisplay(material?.display)
+                .repairCost(context.config.getIntOrNull("repair-cost") ?: 1)
+                .withPermission(context.permission) { permission(it) }
+                .build()
+        } else {
+            null
+        }
+    }
+
+    private fun brewing(context: RecipeContext): WorkstationRecipe? {
+        val base = ingredient(context, "base")
+        val brewingIngredient = base?.let { ingredient(context, "ingredient") }
+
+        return if (base != null && brewingIngredient != null) {
+            BrewingRecipe.builder(
+                context.key,
+                context.output,
+                base = base.testable,
+                ingredient = brewingIngredient.testable
+            )
+                .brewTime(context.config.getIntOrNull("brew-time") ?: DEFAULT_BREW_TIME)
+                .withPermission(context.permission) { permission(it) }
+                .build()
+        } else {
+            null
+        }
+    }
+
+    private fun ingredient(context: RecipeContext, key: String): Ingredient? {
+        val lookup = context.config.getStringOrNull(key)
+        val testable = when {
+            lookup.isNullOrBlank() -> null
+            lookup == "material" -> context.materialItem ?: EmptyTestableItem()
+            else -> Items.lookup(lookup)
+        }
+
+        when {
+            testable == null -> plugin.logger.warning(
+                "Item ${context.itemKey} is missing '$key' for its recipe, so the recipe was skipped"
+            )
+
+            testable is EmptyTestableItem -> plugin.logger.warning(
+                "Item ${context.itemKey} has an invalid recipe $key '${lookup.orEmpty()}', so the recipe was skipped"
+            )
+
+            else -> Unit
+        }
+
+        return testable?.takeUnless { it is EmptyTestableItem }?.let { Ingredient(it, it.getItem().clone()) }
     }
 
     companion object {

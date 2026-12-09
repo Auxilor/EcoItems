@@ -1,5 +1,6 @@
 package com.willfp.ecoitems.pack.integration
 
+import com.willfp.ecoitems.core.world.center
 import com.willfp.ecoitems.blocks.service.BlockPlacements
 import com.willfp.ecoitems.blocks.service.BlockSoundState
 import com.willfp.ecoitems.blocks.service.EcoBlockService
@@ -23,6 +24,13 @@ import org.bukkit.event.world.GenericGameEvent
 import wiki.ecohub.core.plugin.EcoPlugin
 import wiki.ecohub.core.scheduler.EcoTask
 
+private const val FALL_VOLUME = 0.5
+private const val STEP_VOLUME = 0.15
+private const val FALL_PITCH = 0.75
+private const val HIT_INTERVAL_TICKS = 4L
+private const val HIT_VOLUME = 0.25
+private const val HIT_PITCH = 0.5
+
 /**
  * The pack silences block.wood.* (the sounds the note block backing would
  * trigger client-side), so the server replays them: vanilla wood blocks get
@@ -38,39 +46,39 @@ class BlockSoundsListener(
     private val woodPlaceSound = Material.OAK_PLANKS.createBlockData().soundGroup.placeSound
     private val hitLoops = ConcurrentHashMap<UUID, EcoTask>()
 
+    /**
+     * Players only: mobs stepping everywhere would be a lot of lookups.
+     */
     @EventHandler(ignoreCancelled = true)
     fun onStepOrFall(event: GenericGameEvent) {
-        if (!sounds.remapActive) return
-        if (event.event != GameEvent.STEP && event.event != GameEvent.HIT_GROUND) return
-        // Players only: mobs stepping everywhere would be a lot of lookups.
-        if (event.entity !is Player) return
-
-        val block = event.location.block.let {
-            if (it.type.isAir) it.getRelative(BlockFace.DOWN) else it
-        }
-        val fall = event.event == GameEvent.HIT_GROUND
-
-        val placed = blocks.at(block)
-        val sound = when {
-            placed != null -> {
-                val custom = if (fall) placed.block.sounds?.fall else placed.block.sounds?.step
-                custom ?: if (placed.block.backing.material == Material.NOTE_BLOCK) {
-                    (if (fall) "minecraft:block.wood.fall" else "minecraft:block.wood.step")
-                } else {
-                    return
-                }
+        val isStepOrFall = event.event == GameEvent.STEP || event.event == GameEvent.HIT_GROUND
+        if (sounds.remapActive && isStepOrFall && event.entity is Player) {
+            val block = event.location.block.let {
+                if (it.type.isAir) it.getRelative(BlockFace.DOWN) else it
             }
+            val fall = event.event == GameEvent.HIT_GROUND
 
-            isWood(block) -> (if (fall) "minecraft:block.wood.fall" else "minecraft:block.wood.step")
-
-            else -> return
+            footstepSound(block, fall)?.let { sound ->
+                play(
+                    block = block,
+                    sound = sound,
+                    volume = if (fall) FALL_VOLUME else STEP_VOLUME,
+                    pitch = if (fall) FALL_PITCH else 1.0
+                )
+            }
         }
+    }
 
-        play(
-            block, sound,
-            volume = if (fall) 0.5 else 0.15,
-            pitch = if (fall) 0.75 else 1.0
-        )
+    private fun footstepSound(block: Block, fall: Boolean): String? {
+        val placed = blocks.at(block)
+        val custom = placed?.block?.sounds?.run { if (fall) this.fall else step }
+        val wood = if (fall) "minecraft:block.wood.fall" else "minecraft:block.wood.step"
+
+        return if (placed == null) {
+            wood.takeIf { isWood(block) }
+        } else {
+            custom ?: wood.takeIf { placed.block.backing.material == Material.NOTE_BLOCK }
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -79,7 +87,7 @@ class BlockSoundsListener(
         val block = event.blockPlaced
         if (blocks.at(block) != null || !isWood(block)) return
 
-        play(block, "minecraft:block.wood.place", 1.0, 0.8)
+        play(block = block, sound = "minecraft:block.wood.place", volume = 1.0, pitch = 0.8)
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -88,41 +96,44 @@ class BlockSoundsListener(
         val block = event.block
         if (blocks.at(block) != null || !isWood(block)) return
 
-        play(block, "minecraft:block.wood.break", 1.0, 0.8)
+        play(block = block, sound = "minecraft:block.wood.break", volume = 1.0, pitch = 0.8)
     }
 
     /** The client's mining hit loop is silenced too - replay it. */
     @EventHandler(ignoreCancelled = true)
     fun onStartMining(event: BlockDamageEvent) {
-        if (!sounds.remapActive || event.instaBreak) return
-
         val block = event.block
         val placed = blocks.at(block)
         val sound = when {
-            placed != null ->
-                placed.block.sounds?.hit
-                    ?: "minecraft:block.wood.hit".takeIf { placed.block.backing.material == Material.NOTE_BLOCK }
-                    ?: return
-
-            isWood(block) -> "minecraft:block.wood.hit"
-
-            else -> return
+            !sounds.remapActive || event.instaBreak -> null
+            placed != null -> placed.block.sounds?.hit
+                ?: "minecraft:block.wood.hit".takeIf { placed.block.backing.material == Material.NOTE_BLOCK }
+            else -> "minecraft:block.wood.hit".takeIf { isWood(block) }
         }
 
-        stopHitLoop(event.player)
-        hitLoops[event.player.uniqueId] = plugin.scheduler.at(block.location).runTimer(4, 4) {
-            play(block, sound, 0.25, 0.5)
+        if (sound != null) {
+            stopHitLoop(event.player)
+            hitLoops[event.player.uniqueId] =
+                plugin.scheduler.at(block.location).runTimer(HIT_INTERVAL_TICKS, HIT_INTERVAL_TICKS) {
+                    play(block = block, sound = sound, volume = HIT_VOLUME, pitch = HIT_PITCH)
+                }
         }
     }
 
     @EventHandler
-    fun onAbortMining(event: BlockDamageAbortEvent) = stopHitLoop(event.player)
+    fun onAbortMining(event: BlockDamageAbortEvent) {
+        stopHitLoop(event.player)
+    }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    fun onBreakBlock(event: BlockBreakEvent) = stopHitLoop(event.player)
+    fun onBreakBlock(event: BlockBreakEvent) {
+        stopHitLoop(event.player)
+    }
 
     @EventHandler
-    fun onQuit(event: PlayerQuitEvent) = stopHitLoop(event.player)
+    fun onQuit(event: PlayerQuitEvent) {
+        stopHitLoop(event.player)
+    }
 
     private fun stopHitLoop(player: Player) {
         hitLoops.remove(player.uniqueId)?.cancel()
@@ -134,7 +145,7 @@ class BlockSoundsListener(
 
     private fun play(block: Block, sound: String, volume: Double, pitch: Double) {
         block.world.playSound(
-            block.location.add(0.5, 0.5, 0.5),
+            block.center,
             sounds.remap(sound),
             SoundCategory.BLOCKS,
             volume.toFloat(),

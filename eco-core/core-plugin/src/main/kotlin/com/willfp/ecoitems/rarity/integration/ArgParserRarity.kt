@@ -9,11 +9,13 @@ import java.util.function.Predicate
 
 class ArgParserRarity(private val rarities: RarityService) : LookupArgParser {
     override fun parseArguments(args: Array<out String>, item: ItemStack): Predicate<ItemStack>? {
-        val rarityArg = args.firstOrNull { it.startsWith("rarity:") } ?: return null
-        val rarity = rarities.find(rarityArg.split(":").getOrNull(1)) ?: return null
+        val rarityArg = args.firstOrNull { it.startsWith("rarity:") }
+        val rarity = rarityArg?.let { rarities.find(it.split(":").getOrNull(1)) }
 
-        item.editItemMeta<ItemMeta> { rarities.setStoredRarity(it.persistentDataContainer, rarity) }
+        if (rarity != null) {
+            item.editItemMeta<ItemMeta> { rarities.setStoredRarity(it.persistentDataContainer, rarity) }
+        }
 
-        return Predicate { rarities.rarityOf(it) == rarity }
+        return rarity?.let { Predicate { stack -> rarities.rarityOf(stack) == it } }
     }
 }

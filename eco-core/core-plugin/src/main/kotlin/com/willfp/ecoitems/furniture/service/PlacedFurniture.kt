@@ -16,10 +16,33 @@ import org.bukkit.entity.Player
 import org.bukkit.persistence.PersistentDataType
 import wiki.ecohub.game.item.withComponents
 
+private const val COORDINATES = 3
+
+private fun ItemDisplay.cells(key: NamespacedKey): List<Block> {
+    val origin = location.block
+    return persistentDataContainer.get(key, PersistentDataType.STRING)?.run {
+        split(";").mapNotNull { entry ->
+            val parts = entry.split(",").mapNotNull { it.toIntOrNull() }
+            if (parts.size == COORDINATES) origin.getRelative(parts[0], parts[1], parts[2]) else null
+        }
+    }.orEmpty()
+}
+
+private fun ItemDisplay.entities(key: NamespacedKey): List<Entity> =
+    persistentDataContainer.get(key, PersistentDataType.STRING)?.run {
+        split(";").mapNotNull { raw -> runCatching { Bukkit.getEntity(UUID.fromString(raw)) }.getOrNull() }
+    }.orEmpty()
+
 /**
  * A furniture instance in the world: a persistent ItemDisplay carrying the
  * furniture id plus the placed cell/entity references in its PDC. Everything
  * else (barriers, interaction hitboxes, seats, lights) is resolved from it.
+ *
+ * `scheduleStateTimer`: Self-advancing states: next-state-after cycles onward, reset-after
+ * returns to the default. Timers are in-memory - a state a chunk loads
+ * back in stays put until something switches it again.
+ *
+ * In `scheduleStateTimer`: A newer setState invalidates every older pending timer.
  */
 class PlacedFurniture(
     val base: ItemDisplay,
@@ -29,31 +52,17 @@ class PlacedFurniture(
     val item: EcoItem? get() = service.item(id)
     val furniture: Furniture? get() = item?.furniture
 
-    private val origin: Block get() = base.location.block
+    fun barrierBlocks(): List<Block> = base.cells(ItemKeys.furnitureBarriers)
+    fun lightBlocks(): List<Block> = base.cells(ItemKeys.furnitureLights)
+    fun seatEntities(): List<ArmorStand> = base.entities(ItemKeys.furnitureSeats).filterIsInstance<ArmorStand>()
+    fun interactionEntities(): List<Entity> = base.entities(ItemKeys.furnitureInteractions)
 
-    private fun cells(key: NamespacedKey): List<Block> =
-        base.persistentDataContainer.get(key, PersistentDataType.STRING)
-            ?.split(";")
-            ?.mapNotNull { entry ->
-                val parts = entry.split(",").mapNotNull { it.toIntOrNull() }
-                if (parts.size == 3) origin.getRelative(parts[0], parts[1], parts[2]) else null
-            }
-            .orEmpty()
-
-    private fun entities(key: NamespacedKey): List<Entity> =
-        base.persistentDataContainer.get(key, PersistentDataType.STRING)
-            ?.split(";")
-            ?.mapNotNull { raw -> runCatching { Bukkit.getEntity(UUID.fromString(raw)) }.getOrNull() }
-            .orEmpty()
-
-    fun barrierBlocks(): List<Block> = cells(ItemKeys.furnitureBarriers)
-    fun lightBlocks(): List<Block> = cells(ItemKeys.furnitureLights)
-    fun seatEntities(): List<ArmorStand> = entities(ItemKeys.furnitureSeats).filterIsInstance<ArmorStand>()
-    fun interactionEntities(): List<Entity> = entities(ItemKeys.furnitureInteractions)
-
-    /** Removes the furniture and everything it placed. */
+    /**
+     * Removes the furniture and everything it placed.
+     *
+     * Shared storage contents always drop, like a broken chest.
+     */
     fun remove(player: Player?, drop: Boolean) {
-        // Shared storage contents always drop, like a broken chest.
         if (furniture?.storage?.type == StorageType.STORAGE) {
             val contents = service.takeStorage(this)
             contents.forEach { base.world.dropItemNaturally(base.location, it) }
@@ -81,7 +90,7 @@ class PlacedFurniture(
             seat.passengers.forEach(seat::removePassenger)
             seat.remove()
         }
-        entities(ItemKeys.furnitureInteractions).forEach(Entity::remove)
+        interactionEntities().forEach(Entity::remove)
 
         val location = base.location
         base.remove()
@@ -95,7 +104,11 @@ class PlacedFurniture(
         }
     }
 
-    /** Toggles the light blocks between their level and off. */
+    /**
+     * Toggles the light blocks between their level and off.
+     *
+     * The stored cells parallel the config's light list, in order.
+     */
     fun toggleLights() {
         val furniture = this.furniture ?: return
         val lit = lightBlocks().any { it.type == Material.LIGHT }
@@ -105,7 +118,6 @@ class PlacedFurniture(
             return
         }
 
-        // The stored cells parallel the config's light list, in order.
         for ((block, light) in lightBlocks().zip(furniture.lights)) {
             FurniturePlacer.placeLight(block, light.level)
         }
@@ -125,26 +137,18 @@ class PlacedFurniture(
         scheduleStateTimer(furniture, state)
     }
 
-    /**
-     * Self-advancing states: next-state-after cycles onward, reset-after
-     * returns to the default. Timers are in-memory - a state a chunk loads
-     * back in stays put until something switches it again.
-     */
     private fun scheduleStateTimer(furniture: Furniture, state: FurnitureState) {
         val ticks = state.nextStateAfter ?: state.resetAfter ?: return
 
-        // A newer setState invalidates every older pending timer.
         val token = service.nextStateTimer(base)
 
         service.plugin.scheduler.on(base).runLater(ticks.coerceAtLeast(1).toLong()) {
-            if (!base.isValid || service.currentStateTimer(base) != token || state() != state.name) {
-                return@runLater
-            }
+            val isCurrent = base.isValid && service.currentStateTimer(base) == token && state() == state.name
 
-            if (state.nextStateAfter != null) {
-                cycleState()
-            } else {
-                furniture.defaultState?.let { setState(it) }
+            when {
+                !isCurrent -> Unit
+                state.nextStateAfter != null -> cycleState()
+                else -> furniture.defaultState?.let { setState(it) }
             }
         }
     }
@@ -198,14 +202,17 @@ class PlacedFurniture(
         )
     }
 
-    /** Seats the player on the nearest free seat, if any. */
+    /**
+     * Seats the player on the nearest free seat, if any.
+     *
+     * Mounting mid-interact-packet desyncs the client; next tick is safe.
+     */
     fun sit(player: Player): Boolean {
         val seat = seatEntities()
             .filter { it.passengers.isEmpty() }
             .minByOrNull { it.location.distanceSquared(player.location) }
             ?: return false
 
-        // Mounting mid-interact-packet desyncs the client; next tick is safe.
         service.plugin.scheduler.on(seat).run {
             if (seat.isValid && seat.passengers.isEmpty()) {
                 seat.addPassenger(player)

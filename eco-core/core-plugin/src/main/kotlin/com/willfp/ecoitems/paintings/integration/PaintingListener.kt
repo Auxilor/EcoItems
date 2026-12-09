@@ -29,20 +29,17 @@ class PaintingListener(
     fun onBreak(event: HangingBreakEvent) {
         val painting = event.entity as? Painting ?: return
         val key = keyOf(painting.art)
-        if (key.namespace != "ecoitems" || paintings.find(key.key) == null) {
-            return
+
+        if (key.namespace == "ecoitems" && paintings.find(key.key) != null) {
+            event.isCancelled = true
+            painting.remove()
+            painting.world.playSound(painting.location, Sound.ENTITY_PAINTING_BREAK, 1f, 1f)
+
+            val remover = (event as? HangingBreakByEntityEvent)?.remover
+            if ((remover as? Player)?.gameMode != GameMode.CREATIVE) {
+                painting.world.dropItemNaturally(painting.location, itemFor(key))
+            }
         }
-
-        event.isCancelled = true
-        painting.remove()
-        painting.world.playSound(painting.location, Sound.ENTITY_PAINTING_BREAK, 1f, 1f)
-
-        val remover = (event as? HangingBreakByEntityEvent)?.remover
-        if ((remover as? Player)?.gameMode == GameMode.CREATIVE) {
-            return
-        }
-
-        painting.world.dropItemNaturally(painting.location, itemFor(key))
     }
 
     private fun itemFor(variant: NamespacedKey): ItemStack {

@@ -12,10 +12,12 @@ object NoteInstruments {
         "DRAGON_HEAD", "PIGLIN_HEAD", "PLAYER_HEAD"
     ).mapNotNull { Material.getMaterial(it) }.toSet()
 
+    /**
+     * SoundGroup wrappers don't guarantee equals; compare by place sound.
+     */
     fun instrumentFor(below: Block): Instrument {
         MATERIAL_INSTRUMENTS[below.type]?.let { return it }
 
-        // SoundGroup wrappers don't guarantee equals; compare by place sound.
         return when (below.blockData.soundGroup.placeSound) {
             wood -> Instrument.BASS_GUITAR
             stone -> Instrument.BASS_DRUM

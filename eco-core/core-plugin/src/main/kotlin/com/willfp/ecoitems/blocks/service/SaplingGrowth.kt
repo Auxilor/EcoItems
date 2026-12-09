@@ -2,28 +2,28 @@ package com.willfp.ecoitems.blocks.service
 
 import com.willfp.ecoitems.blocks.integration.WorldEditIntegration
 import com.willfp.ecoitems.core.persistence.ItemKeys
+import com.willfp.ecoitems.core.world.ChunkEntries
 import com.willfp.ecoitems.core.world.ChunkSweeps
+import com.willfp.ecoitems.core.world.TimedEntry
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
-import org.bukkit.Chunk
-import org.bukkit.GameMode
 import org.bukkit.Material
-import org.bukkit.Particle
-import org.bukkit.SoundCategory
 import org.bukkit.block.Block
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
-import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.player.PlayerInteractEvent
-import org.bukkit.inventory.EquipmentSlot
-import org.bukkit.persistence.PersistentDataType
 import wiki.ecohub.core.plugin.EcoPlugin
 
 /**
  * Sapling blocks grow into pasted schematics: positions live per chunk in
  * its PDC as "x,y,z|epochSec" (like crops), a timer sweeps loaded chunks,
  * and bonemeal grows immediately. Needs WorldEdit for the paste.
+ *
+ * `schematicFor`: The picked schematic file, or null (warned once) when it does not exist.
+ *
+ * In `tickEntry`: Blocked or dark: try again after another interval.
  */
 class SaplingGrowth(
     private val plugin: EcoPlugin,
@@ -32,6 +32,7 @@ class SaplingGrowth(
     private val worldEdit: WorldEditIntegration
 ) : Listener {
     private val key = ItemKeys.saplings
+    private val entries = ChunkEntries(key)
 
     private val warnedMissing: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
@@ -44,85 +45,74 @@ class SaplingGrowth(
             plugin.logger.warning("Sapling blocks need WorldEdit (or FAWE) installed to grow")
         }
 
-        sweeps.start(key, INTERVAL_TICKS, ::tickChunk)
+        sweeps.start(key, INTERVAL_TICKS) { chunk -> entries.tick(chunk, ::tickEntry) }
     }
 
     fun add(block: Block) {
-        mutate(block.chunk) { entries ->
-            entries.filterNot { it.startsWith(prefix(block)) } + "${prefix(block)}${now()}"
-        }
+        entries.add(block)
         sweeps.track(key, block.chunk)
     }
 
-    fun remove(block: Block) = mutate(block.chunk) { entries ->
-        entries.filterNot { it.startsWith(prefix(block)) }
+    fun remove(block: Block) {
+        entries.remove(block)
     }
 
-    /** Grows now if light and space allow; true when the sapling is gone. */
+    /**
+     * Grows now if light and space allow; true when the sapling is gone.
+     *
+     * The sapling makes way for its own trunk; restored if blocked.
+     */
     fun grow(block: Block, placed: PlacedBlock): Boolean {
-        val sapling = placed.block.sapling ?: return false
+        val sapling = placed.block.sapling
+        val canGrow = sapling != null && block.lightLevel >= sapling.minLight && sapling.schematics.isNotEmpty()
+        val file = if (canGrow) schematicFor(placed.block.id, sapling.schematics) else null
+        val grown = file != null && paste(block, file, checkNotNull(sapling).requireSpace)
 
-        if (block.lightLevel < sapling.minLight || sapling.schematics.isEmpty()) {
-            return false
+        if (grown) {
+            remove(block)
         }
 
-        val name = pickWeighted(sapling.schematics)
+        return grown
+    }
+
+    private fun schematicFor(blockId: String, schematics: List<Pair<String, Double>>): File? {
+        val name = pickWeighted(schematics)
         val file = plugin.dataFolder.resolve("schematics/$name")
-        if (!file.isFile) {
-            if (warnedMissing.add(name)) {
-                plugin.logger.warning("Sapling ${placed.block.id}: schematics/$name does not exist")
-            }
-            return false
+
+        if (!file.isFile && warnedMissing.add(name)) {
+            plugin.logger.warning("Sapling $blockId: schematics/$name does not exist")
         }
 
-        // The sapling makes way for its own trunk; restored if blocked.
+        return file.takeIf { it.isFile }
+    }
+
+    private fun paste(block: Block, file: File, requireSpace: Boolean): Boolean {
         val previous = block.blockData
         block.setBlockData(Material.AIR.createBlockData(), false)
 
-        if (!worldEdit.pasteSchematic(file, block.location, sapling.requireSpace)) {
+        val pasted = worldEdit.pasteSchematic(file, block.location, requireSpace)
+        if (!pasted) {
             block.setBlockData(previous, false)
-            return false
         }
 
-        remove(block)
-        return true
+        return pasted
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     fun onBonemeal(event: PlayerInteractEvent) {
-        if (event.action != Action.RIGHT_CLICK_BLOCK || event.hand != EquipmentSlot.HAND) {
-            return
+        val use = event.boneMealUse()
+        val placed = use?.let { blocks.at(it.block) }
+        val sapling = placed?.run { block.sapling }
+
+        if (use != null && placed != null && sapling != null) {
+            event.isCancelled = true
+
+            if (sapling.bonemeal) {
+                event.player.useOne(use.item)
+                use.block.showBonemealed()
+                grow(use.block, placed)
+            }
         }
-
-        val item = event.item ?: return
-        if (item.type != Material.BONE_MEAL) {
-            return
-        }
-
-        val block = event.clickedBlock ?: return
-        val placed = blocks.at(block) ?: return
-        val sapling = placed.block.sapling ?: return
-
-        event.isCancelled = true
-
-        if (!sapling.bonemeal) {
-            return
-        }
-
-        if (event.player.gameMode != GameMode.CREATIVE) {
-            item.amount -= 1
-        }
-        event.player.swingMainHand()
-        block.world.spawnParticle(Particle.HAPPY_VILLAGER, block.location.add(0.5, 0.5, 0.5), 12, 0.3, 0.3, 0.3)
-        block.world.playSound(
-            block.location.add(0.5, 0.5, 0.5),
-            "minecraft:item.bone_meal.use",
-            SoundCategory.BLOCKS,
-            1.0f,
-            1.0f
-        )
-
-        grow(block, placed)
     }
 
     /** Player breaks go through the block path; just forget the sapling. */
@@ -134,74 +124,28 @@ class SaplingGrowth(
         }
     }
 
-    private fun tickChunk(chunk: Chunk) {
-        val raw = chunk.persistentDataContainer.get(key, PersistentDataType.STRING) ?: return
+    private fun tickEntry(entry: TimedEntry): String? {
+        val worldBlock = entry.block
+        val placed = blocks.at(worldBlock)
+        val sapling = placed?.run { block.sapling }
 
-        var changed = false
-        val updated = raw.split(";").mapNotNull { entry ->
-            val result = tickEntry(chunk, entry)
-            if (result != entry) {
-                changed = true
-            }
-            result
+        return when {
+            placed == null || sapling == null -> null
+            sapling.growthTime <= 0 || entries.now() - entry.since < sapling.growthTime -> entry.raw
+            grow(worldBlock, placed) -> null
+            else -> entries.stamp(worldBlock)
         }
-
-        if (changed) {
-            write(chunk, updated)
-        }
-    }
-
-    /** The updated entry, or null when the sapling is gone. */
-    private fun tickEntry(chunk: Chunk, entry: String): String? {
-        val (coords, timestamp) = entry.split("|", limit = 2).takeIf { it.size == 2 } ?: return null
-        val (x, y, z) = coords.split(",").mapNotNull { it.toIntOrNull() }.takeIf { it.size == 3 } ?: return null
-        val last = timestamp.toLongOrNull() ?: return null
-
-        val block = chunk.world.getBlockAt(x, y, z)
-        val placed = blocks.at(block)
-        val sapling = placed?.block?.sapling ?: return null
-
-        if (sapling.growthTime <= 0) {
-            return entry
-        }
-
-        if (now() - last < sapling.growthTime) {
-            return entry
-        }
-
-        // Blocked or dark: try again after another interval.
-        return if (grow(block, placed)) null else "${prefix(block)}${now()}"
     }
 
     private fun pickWeighted(schematics: List<Pair<String, Double>>): String {
         val total = schematics.sumOf { it.second.coerceAtLeast(0.0) }
         var roll = Math.random() * total
-        for ((name, weight) in schematics) {
+        val picked = schematics.firstOrNull { (_, weight) ->
             roll -= weight.coerceAtLeast(0.0)
-            if (roll <= 0) {
-                return name
-            }
+            roll <= 0
         }
-        return schematics.last().first
+        return (picked ?: schematics.last()).first
     }
-
-    private fun mutate(chunk: Chunk, transform: (List<String>) -> List<String>) {
-        val raw = chunk.persistentDataContainer.get(key, PersistentDataType.STRING)
-        val entries = raw?.split(";")?.filter { it.isNotBlank() } ?: emptyList()
-        write(chunk, transform(entries))
-    }
-
-    private fun write(chunk: Chunk, entries: List<String>) {
-        if (entries.isEmpty()) {
-            chunk.persistentDataContainer.remove(key)
-        } else {
-            chunk.persistentDataContainer.set(key, PersistentDataType.STRING, entries.joinToString(";"))
-        }
-    }
-
-    private fun prefix(block: Block) = "${block.x},${block.y},${block.z}|"
-
-    private fun now() = System.currentTimeMillis() / 1000
 
     private companion object {
         const val INTERVAL_TICKS = 100L

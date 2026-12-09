@@ -3,6 +3,11 @@ package com.willfp.ecoitems.blocks.service
 import org.bukkit.block.BlockFace
 import org.bukkit.entity.Player
 
+private const val FULL_TURN = 360
+private const val WEST_FROM = 45
+private const val NORTH_FROM = 135
+private const val EAST_FROM = 225
+private const val SOUTH_FROM = 315
 /** Picks the orientation index for a directional block being placed. */
 fun DirectionalType.orientationFor(face: BlockFace, player: Player): Int {
     val key = when (this) {
@@ -25,11 +30,11 @@ fun DirectionalType.orientationFor(face: BlockFace, player: Player): Int {
 }
 
 private fun Player.horizontalFacing(): BlockFace {
-    val yaw = ((location.yaw % 360) + 360) % 360
+    val yaw = (location.yaw % FULL_TURN + FULL_TURN) % FULL_TURN
     return when {
-        yaw >= 315 || yaw < 45 -> BlockFace.SOUTH
-        yaw < 135 -> BlockFace.WEST
-        yaw < 225 -> BlockFace.NORTH
+        yaw >= SOUTH_FROM || yaw < WEST_FROM -> BlockFace.SOUTH
+        yaw < NORTH_FROM -> BlockFace.WEST
+        yaw < EAST_FROM -> BlockFace.NORTH
         else -> BlockFace.EAST
     }
 }

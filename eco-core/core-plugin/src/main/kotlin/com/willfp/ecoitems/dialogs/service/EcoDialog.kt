@@ -19,11 +19,9 @@ import wiki.ecohub.core.registry.KRegistrable
 import wiki.ecohub.ui.text.StringUtils
 import wiki.ecohub.ui.text.formatEco
 
-/**
- * Paper added the dialog API in 1.21.7, and Spigot has none.
- */
+// Paper added the dialog API in 1.21.7, and Spigot has none.
 private val isSupported: Boolean
-    get() = Prerequisite.HAS_PAPER.isMet && Prerequisite.hasVersion(1, 21, 7).isMet
+    get() = Prerequisite.HAS_PAPER.isMet && Prerequisite.hasVersion(major = 1, minor = 21, patch = 7).isMet
 
 /**
  * A native Minecraft dialog screen (Paper 1.21.7+ servers): a title, body
@@ -39,14 +37,14 @@ class EcoDialog(
 
     override val body: List<String> = config.getFormattedStrings("body")
 
-    override val canCloseWithEscape: Boolean = config.getBoolOrNull("can-close-with-escape") ?: true
+    override val canCloseWithEscape: Boolean = config.getBoolOrNull("can-close-with-escape") != false
 
     val buttons = config.getSubsections("buttons").map { button ->
         DialogButton(
-            button.getFormattedString("label"),
-            button.getFormattedStringOrNull("tooltip"),
-            button.getStrings("commands"),
-            button.getStrings("console-commands")
+            label = button.getFormattedString("label"),
+            tooltip = button.getFormattedStringOrNull("tooltip"),
+            commands = button.getStrings("commands"),
+            consoleCommands = button.getStrings("console-commands")
         )
     }
 
@@ -104,10 +102,10 @@ class EcoDialog(
                 { _, audience ->
                     val player = audience as? Player ?: return@customClick
                     for (command in button.commands) {
-                        plugin.dispatchAsPlayer(player, command.replace("%player%", player.name))
+                        plugin.dispatchAsPlayer(player, command.replace(oldValue = "%player%", newValue = player.name))
                     }
                     for (command in button.consoleCommands) {
-                        plugin.dispatchAsConsole(command.replace("%player%", player.name))
+                        plugin.dispatchAsConsole(command.replace(oldValue = "%player%", newValue = player.name))
                     }
                 },
                 ClickCallback.Options.builder().build()
@@ -132,11 +130,7 @@ class EcoDialog(
         return this.id == other.id
     }
 
-    override fun hashCode(): Int {
-        return Objects.hash(this.id)
-    }
+    override fun hashCode(): Int = Objects.hash(this.id)
 
-    override fun toString(): String {
-        return "EcoDialog{$id}"
-    }
+    override fun toString(): String = "EcoDialog{$id}"
 }

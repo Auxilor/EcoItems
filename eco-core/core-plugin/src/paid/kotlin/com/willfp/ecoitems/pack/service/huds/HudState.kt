@@ -19,19 +19,19 @@ import wiki.ecohub.game.entity.player.profile
 class HudState(private val huds: HudService) : HudPlayerState {
 
     private val actionBarKey = PersistentDataKey(
-        namespacedKeyOf("ecoitems", "hud_actionbar"),
+        namespacedKeyOf(namespace = "ecoitems", key = "hud_actionbar"),
         PersistentDataKeyType.STRING,
         DEFAULT
     )
 
     private val enabledKey = PersistentDataKey(
-        namespacedKeyOf("ecoitems", "hud_enabled"),
+        namespacedKeyOf(namespace = "ecoitems", key = "hud_enabled"),
         PersistentDataKeyType.STRING_LIST,
         emptyList()
     )
 
     private val disabledKey = PersistentDataKey(
-        namespacedKeyOf("ecoitems", "hud_disabled"),
+        namespacedKeyOf(namespace = "ecoitems", key = "hud_disabled"),
         PersistentDataKeyType.STRING_LIST,
         emptyList()
     )
@@ -46,13 +46,11 @@ class HudState(private val huds: HudService) : HudPlayerState {
     }
 
     fun isBossBarVisible(player: Player, hud: Hud): Boolean {
-        if (hud.id in player.profile.read(enabledKey)) {
-            return true
+        return when {
+            hud.id in player.profile.read(enabledKey) -> true
+            hud.id in player.profile.read(disabledKey) -> false
+            else -> hud.enabledByDefault
         }
-        if (hud.id in player.profile.read(disabledKey)) {
-            return false
-        }
-        return hud.enabledByDefault
     }
 
     override fun isVisible(player: Player, hud: Hud): Boolean = when (hud.type) {

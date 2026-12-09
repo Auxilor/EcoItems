@@ -10,6 +10,16 @@ import wiki.ecohub.modules.recipe.workstation.WorkstationRecipes
 /**
  * Registers each item's recipe once every item has loaded, so ingredients naming other EcoItems
  * resolve regardless of load order, and removes them again before the next reload.
+ *
+ * In `register`: Having a recipe is what makes an item craftable. craftable is kept only
+ * so existing configs that switch it off still switch it off.
+ *
+ * In `register`: The recipe lives in its own section, keyed the same way as EcoCrafting so
+ * a recipe reads the same in either plugin. It's called recipes rather than
+ * recipe because item.recipe is already the crafting grid below.
+ *
+ * In `register`: The original flat layout, kept working for configs written before the
+ * recipes section existed. Crafting tables only.
  */
 class ItemRecipeRegistrar(
     private val plugin: EcoPlugin,
@@ -18,12 +28,14 @@ class ItemRecipeRegistrar(
 ) {
     private val craftingRecipes = ConcurrentHashMap<String, CraftingRecipe>()
 
+    /**
+     * Drop our old workstation recipes so deleted items don't leave one behind.
+     * Scoped to our own namespace - the registry is shared with other plugins -
+     * and taken from a real key so it always matches the ones we register.
+     */
     fun registerAll(items: Collection<EcoItem>) {
         permissions.clear()
 
-        // Drop our old workstation recipes so deleted items don't leave one behind.
-        // Scoped to our own namespace - the registry is shared with other plugins -
-        // and taken from a real key so it always matches the ones we register.
         WorkstationRecipes.clear(plugin.createNamespacedKey("recipe").namespace)
 
         for (item in items) {
@@ -41,13 +53,8 @@ class ItemRecipeRegistrar(
     private fun register(item: EcoItem) {
         val config = item.config
 
-        // Having a recipe is what makes an item craftable. craftable is kept only
-        // so existing configs that switch it off still switch it off.
         if (config.has("item.craftable") && !config.getBool("item.craftable")) return
 
-        // The recipe lives in its own section, keyed the same way as EcoCrafting so
-        // a recipe reads the same in either plugin. It's called recipes rather than
-        // recipe because item.recipe is already the crafting grid below.
         val recipeConfig = config.getSubsectionOrNull("item.recipes")
 
         if (recipeConfig != null) {
@@ -70,8 +77,6 @@ class ItemRecipeRegistrar(
             return
         }
 
-        // The original flat layout, kept working for configs written before the
-        // recipes section existed. Crafting tables only.
         registerCraftingRecipe(
             item,
             CraftingRecipeSettings(

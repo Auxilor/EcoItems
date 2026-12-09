@@ -20,19 +20,19 @@ class Migrations(private val plugin: EcoPlugin) {
         if (!readme.exists()) {
             readme.writeText(
                 """
-                Migrating from another custom items plugin:
+                    Migrating from another custom items plugin:
 
-                1. Copy the contents of the old plugin's folder into the matching
-                   subfolder here (e.g. everything inside plugins/Oraxen/ into
-                   migrations/Oraxen/).
-                2. Back up your worlds.
-                3. Run /ecoitems migrate <oraxen|nexo|itemsadder> from the console.
-                4. Check the console for anything that could not be converted.
+                    1. Copy the contents of the old plugin's folder into the matching
+                       subfolder here (e.g. everything inside plugins/Oraxen/ into
+                       migrations/Oraxen/).
+                    2. Back up your worlds.
+                    3. Run /ecoitems migrate <oraxen|nexo|itemsadder> from the console.
+                    4. Check the console for anything that could not be converted.
 
-                Converted configs are written to items/imported/, glyphs/imported/
-                and sounds/imported/; pack assets are copied into pack/. Nothing in
-                this folder is ever loaded directly, and running a migration twice
-                skips files that already exist.
+                    Converted configs are written to items/imported/, glyphs/imported/
+                    and sounds/imported/; pack assets are copied into pack/. Nothing in
+                    this folder is ever loaded directly, and running a migration twice
+                    skips files that already exist.
                 """.trimIndent() + "\n"
             )
         }
@@ -40,7 +40,9 @@ class Migrations(private val plugin: EcoPlugin) {
         for (source in SOURCES) {
             val folder = root.resolve(source)
             if (folder.listFiles()?.isNotEmpty() == true) {
-                plugin.logger.info("Found files in migrations/$source - run /ecoitems migrate ${source.lowercase()} to import them")
+                plugin.logger.info(
+                    "Found files in migrations/$source - run /ecoitems migrate ${source.lowercase()} to import them"
+                )
             }
         }
     }
@@ -103,7 +105,7 @@ internal fun copyTree(from: File, to: File): Int {
     if (!from.isDirectory) return 0
 
     var copied = 0
-    for (file in from.walkTopDown().filter { it.isFile && !isJunk(it, from) }) {
+    for (file in from.walkTopDown().filter { it.isFile && !isJunk(file = it, root = from) }) {
         val target = to.resolve(file.relativeTo(from).invariantSeparatorsPath)
         if (target.exists()) continue
         target.parentFile.mkdirs()
@@ -124,18 +126,18 @@ internal fun isJunk(file: File, root: File): Boolean =
  * Nexo/items/...) - descend one level if the markers only exist there.
  */
 internal fun resolveRoot(plugin: EcoPlugin, folder: File, vararg markers: String): File {
-    if (markers.any { folder.resolve(it).exists() }) {
-        return folder
+    val hasMarkers = markers.any { folder.resolve(it).exists() }
+    val nested = if (hasMarkers) {
+        null
+    } else {
+        folder.listFiles().orEmpty()
+            .filter { it.isDirectory && it.name != "__MACOSX" }
+            .singleOrNull { candidate -> markers.any { candidate.resolve(it).exists() } }
     }
-
-    val nested = folder.listFiles()
-        ?.filter { it.isDirectory && it.name != "__MACOSX" }
-        ?.singleOrNull { candidate -> markers.any { candidate.resolve(it).exists() } }
 
     if (nested != null) {
         plugin.logger.info("Using nested folder migrations/${folder.name}/${nested.name} as the migration root")
-        return nested
     }
 
-    return folder
+    return nested ?: folder
 }

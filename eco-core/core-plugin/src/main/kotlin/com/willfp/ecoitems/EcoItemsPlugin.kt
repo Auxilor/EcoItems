@@ -119,8 +119,10 @@ class EcoItemsPlugin : EcoPlugin() {
         ).load()
     }
 
+    /**
+     * WorldGuard locks its flag registry once it enables.
+     */
     override fun handleLoad() {
-        // WorldGuard locks its flag registry once it enables.
         worldGuard.register()
     }
 
@@ -147,9 +149,12 @@ class EcoItemsPlugin : EcoPlugin() {
         server.servicesManager.register(EcoItemsApi::class.java, api, this, ServicePriority.Normal)
     }
 
-    /** Item recipes register here, once every item has loaded, so ingredients naming other items resolve. */
+    /**
+     * Item recipes register here, once every item has loaded, so ingredients naming other items resolve.
+     *
+     * eco has just cancelled every task; tickers are registered afresh below.
+     */
     override fun handleReload() {
-        // eco has just cancelled every task; tickers are registered afresh below.
         tickers.clear()
         furniture.storage.persistAll()
         rarities.validate()

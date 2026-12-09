@@ -33,7 +33,24 @@ data class ItemStackSpec(
     val modular: ModularConfig?
 )
 
-/** Builds the item stack an item config describes, with the baselines updates compare against. */
+/**
+ * Builds the item stack an item config describes, with the baselines updates compare against.
+ *
+ * In `withComponents`: Keys without a namespace are minecraft components - saves quoting.
+ *
+ * In `withComponents`: name is shorthand for the item_name component (unlike display-name,
+ * which sets a custom name through the display system). It's formatted
+ * here, so it goes in as a component rather than as a plain string.
+ *
+ * In `withComponents`: Before components, combat stats were three top-level options holding
+ * the item's total value, applied to the player as attribute modifiers
+ * while the item was held. They're deprecated, but plenty of configs
+ * still have them, so they're converted rather than ignored.
+ *
+ * In `withComponents`: The item_model component was added in 1.21.2.
+ *
+ * In `withComponents`: The pack system generates the matching assets on reload.
+ */
 class EcoItemStackFactory(
     private val plugin: EcoPlugin,
     private val premium: PremiumFeatures,
@@ -81,14 +98,10 @@ class EcoItemStackFactory(
     }
 
     private fun ItemStack.withComponents(spec: ItemStackSpec, itemConfig: Config): ItemStack {
-        // Keys without a namespace are minecraft components - saves quoting.
         val components = itemConfig.getSubsection("components").toPlainValues()
             .mapKeys { (key, _) -> if (":" in key) key else "minecraft:$key" }
             .toMutableMap()
 
-        // name is shorthand for the item_name component (unlike display-name,
-        // which sets a custom name through the display system). It's formatted
-        // here, so it goes in as a component rather than as a plain string.
         if (itemConfig.has("name")) {
             components.putIfAbsent(
                 "minecraft:item_name",
@@ -96,10 +109,6 @@ class EcoItemStackFactory(
             )
         }
 
-        // Before components, combat stats were three top-level options holding
-        // the item's total value, applied to the player as attribute modifiers
-        // while the item was held. They're deprecated, but plenty of configs
-        // still have them, so they're converted rather than ignored.
         val legacy = LegacyAttribute.modifiers(components["minecraft:attribute_modifiers"]) {
             spec.config.getDoubleOrNull(it)
         }
@@ -117,9 +126,8 @@ class EcoItemStackFactory(
             premium.report(PremiumFeature.TEXTURES, spec.id)
         }
 
-        // The item_model component was added in 1.21.2.
-        if (!premium.freeVersion && needsItemModel(spec, itemConfig) && Prerequisite.hasVersion(1, 21, 2).isMet) {
-            // The pack system generates the matching assets on reload.
+        val hasItemModel = Prerequisite.hasVersion(major = 1, minor = 21, patch = 2).isMet
+        if (!premium.freeVersion && needsItemModel(spec, itemConfig) && hasItemModel) {
             components.putIfAbsent("minecraft:item_model", "ecoitems:${spec.id}")
         }
 

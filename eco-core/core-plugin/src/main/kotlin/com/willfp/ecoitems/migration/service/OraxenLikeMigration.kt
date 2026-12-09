@@ -2,7 +2,25 @@ package com.willfp.ecoitems.migration.service
 
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.configuration.file.YamlConfiguration
+import java.util.concurrent.ConcurrentHashMap
 import wiki.ecohub.core.plugin.EcoPlugin
+
+private fun attributeModifiersOf(attributes: ConfigurationSection): List<Map<String, Any>> =
+    attributes.getKeys(false).mapNotNull { name ->
+        val attr = attributes.getConfigurationSection(name)
+        val type = attr?.getString("attribute")
+        if (attr != null && type != null) {
+            mapOf(
+                "id" to "ecoitems:$name",
+                "type" to "minecraft:" + type.lowercase().removePrefix("generic_"),
+                "amount" to attr.getDouble("amount"),
+                "operation" to (attr.getString("operation") ?: "ADD_NUMBER").lowercase(),
+                "slot" to (attr.getString("slot") ?: "any").lowercase()
+            )
+        } else {
+            null
+        }
+    }
 
 enum class Dialect(val folder: String, val itemRef: String) {
     ORAXEN("Oraxen", "oraxen_item"),
@@ -14,6 +32,21 @@ enum class Dialect(val folder: String, val itemRef: String) {
  * shared; the dialect handles the renamed keys and Nexo's renumbered block
  * variations (which get translated through the blockstate into ours, keeping
  * already-placed world blocks working).
+ *
+ * `loadItems`: All item sections across the items folder, with template inheritance applied.
+ *
+ * In `convertPack`: Map-form textures belong to a block model; convertBlock picks
+ * them up. Non-block items fall back to the first entry.
+ *
+ * In `convertPack`: State models map 1:1 onto our convenience keys.
+ *
+ * In `convertComponents`: Leather-dye tint (LEATHER_* base + "color"); without it the tinted
+ * model renders white.
+ *
+ * In `convertComponents`: Oraxen wraps the song key in a map; vanilla wants the string.
+ *
+ * In `convertComponents`: Enum-style slot names (LEGS) and the legacy model key
+ * don't parse as the vanilla component.
  */
 class OraxenLikeMigration(
     private val plugin: EcoPlugin,
@@ -25,8 +58,8 @@ class OraxenLikeMigration(
         plugin.dataFolder.resolve("migrations/${dialect.folder}"),
         "items", "pack", "glyphs"
     )
-    private val itemIds = mutableSetOf<String>()
-    private val equipmentAssets = mutableSetOf<String>()
+    private val itemIds = ConcurrentHashMap.newKeySet<String>()
+    private val equipmentAssets = ConcurrentHashMap.newKeySet<String>()
     private val session = OraxenSession(plugin, dialect, result, source, equipmentAssets)
     private val blocks = OraxenBlocks(session)
     private val furniture = OraxenFurniture(session)
@@ -51,8 +84,6 @@ class OraxenLikeMigration(
         return result
     }
 
-
-    /** All item sections across the items folder, with template inheritance applied. */
     private fun loadItems(): Map<String, ConfigurationSection> {
         val raw = mutableMapOf<String, ConfigurationSection>()
         for (file in source.resolve("items").walkTopDown().filter { it.extension == "yml" }) {
@@ -74,7 +105,7 @@ class OraxenLikeMigration(
                 result.warn("Item $id references missing template '$templateId'")
             }
 
-            resolved[id] = if (template != null) merged(template, section) else section
+            resolved[id] = if (template != null) merged(base = template, over = section) else section
         }
 
         return resolved
@@ -82,11 +113,10 @@ class OraxenLikeMigration(
 
     private fun merged(base: ConfigurationSection, over: ConfigurationSection): ConfigurationSection {
         val out = YamlConfiguration()
-        for (key in base.getKeys(true)) {
-            if (!base.isConfigurationSection(key)) out.set(key, base.get(key))
-        }
-        for (key in over.getKeys(true)) {
-            if (!over.isConfigurationSection(key)) out.set(key, over.get(key))
+        for (layer in listOf(base, over)) {
+            for (key in layer.getKeys(true).filterNot { layer.isConfigurationSection(it) }) {
+                out[key] = layer[key]
+            }
         }
         return out
     }
@@ -94,41 +124,29 @@ class OraxenLikeMigration(
     private fun convertItem(id: String, section: ConfigurationSection, recipe: Map<String, Any>?) {
         val out = YamlConfiguration()
 
-        out.set("item.item", (section.getString("material") ?: "PAPER").lowercase())
+        out["item.item"] = (section.getString("material") ?: "PAPER").lowercase()
 
         (section.getString("itemname") ?: section.getString("displayname"))?.let {
-            out.set("item.name", it)
+            out["item.name"] = it
         }
         if (section.isList("lore")) {
-            out.set("item.lore", section.getStringList("lore"))
+            out["item.lore"] = section.getStringList("lore")
         }
 
-        convertPack(id, section.getConfigurationSection("Pack"), out)
+        section.getConfigurationSection("Pack")?.let { convertPack(it, out) }
         convertComponents(id, section, out)
 
-        recipe?.let {
-            for ((key, value) in it) {
-                out.set("item.recipes.$key", value)
+        recipe?.let { entries ->
+            for ((key, value) in entries) {
+                out["item.recipes.$key"] = value
             }
             result.recipes++
         }
 
-        section.getConfigurationSection("Mechanics")?.let { mechanics ->
-            for (mechanic in mechanics.getKeys(false)) {
-                val config = mechanics.getConfigurationSection(mechanic) ?: continue
-                when (mechanic) {
-                    "noteblock", "stringblock", "chorusblock", "block", "custom_block" ->
-                        blocks.convertBlock(id, mechanic, config, section.getConfigurationSection("Pack"), out)
+        section.getConfigurationSection("Mechanics")?.let { convertMechanics(id, section, it, out) }
 
-                    "furniture" -> furniture.convertFurniture(id, config, section.getConfigurationSection("Pack"), out)
-
-                    else -> result.warn("Item $id: mechanic '$mechanic' is not supported and was skipped")
-                }
-            }
-        }
-
-        out.set("effects", emptyList<String>())
-        out.set("conditions", emptyList<String>())
+        out["effects"] = emptyList<String>()
+        out["conditions"] = emptyList<String>()
 
         val file = plugin.dataFolder.resolve("items/imported/${dialect.folder.lowercase()}/$id.yml")
         if (writeConverted(result, file, out)) {
@@ -136,38 +154,53 @@ class OraxenLikeMigration(
         }
     }
 
-    private fun convertPack(id: String, pack: ConfigurationSection?, out: YamlConfiguration) {
-        if (pack == null) return
+    private fun convertMechanics(
+        id: String,
+        section: ConfigurationSection,
+        mechanics: ConfigurationSection,
+        out: YamlConfiguration
+    ) {
+        val pack = section.getConfigurationSection("Pack")
+        for (mechanic in mechanics.getKeys(false)) {
+            val config = mechanics.getConfigurationSection(mechanic) ?: continue
+            when (mechanic) {
+                "noteblock", "stringblock", "chorusblock", "block", "custom_block" ->
+                    blocks.convertBlock(id, mechanic, config, pack, out)
 
+                "furniture" -> furniture.convertFurniture(id, config, pack, out)
+
+                else -> result.warn("Item $id: mechanic '$mechanic' is not supported and was skipped")
+            }
+        }
+    }
+
+    private fun convertPack(pack: ConfigurationSection, out: YamlConfiguration) {
         val model = pack.getString("model")
+        val textureMap = pack.getConfigurationSection("textures")
         if (!model.isNullOrEmpty()) {
-            out.set("item.model", assetRef(model))
-        } else if (pack.isConfigurationSection("textures")) {
-            // Map-form textures belong to a block model; convertBlock picks
-            // them up. Non-block items fall back to the first entry.
-            val map = pack.getConfigurationSection("textures")!!
-            map.getKeys(false).firstOrNull()?.let { key ->
-                out.set("item.texture", assetRef(map.getString(key)!!))
+            out["item.model"] = assetRef(model)
+        } else if (textureMap != null) {
+            textureMap.getKeys(false).firstOrNull()?.let { textureMap.getString(it) }?.let { texture ->
+                out["item.texture"] = assetRef(texture)
             }
         } else {
             textureList(pack, "textures", "texture").firstOrNull()?.let {
-                out.set("item.texture", assetRef(it))
+                out["item.texture"] = assetRef(it)
             }
             pack.getString("parent_model")?.takeIf { it.startsWith("item/") }?.let {
-                out.set("item.texture-parent", it.removePrefix("item/"))
+                out["item.texture-parent"] = it.removePrefix("item/")
             }
         }
 
-        // State models map 1:1 onto our convenience keys.
         for (state in listOf("pulling", "charged", "firework", "blocking", "cast", "damaged")) {
             for (kind in listOf("model", "texture", "models", "textures")) {
                 val key = "${state}_$kind"
                 if (!pack.contains(key)) continue
                 val ours = "item.$state-$kind"
                 if (pack.isList(key)) {
-                    out.set(ours, pack.getStringList(key).map { assetRef(it) })
+                    out[ours] = pack.getStringList(key).map { assetRef(it) }
                 } else {
-                    pack.getString(key)?.let { out.set(ours, assetRef(it)) }
+                    pack.getString(key)?.let { out[ours] = assetRef(it) }
                 }
             }
         }
@@ -186,8 +219,6 @@ class OraxenLikeMigration(
             components["minecraft:unbreakable"] = emptyMap<String, Any>()
         }
 
-        // Leather-dye tint (LEATHER_* base + "color"); without it the tinted
-        // model renders white.
         section.getString("color")?.let { raw ->
             val rgb = parseDyeColor(raw)
             if (rgb != null) {
@@ -197,66 +228,60 @@ class OraxenLikeMigration(
             }
         }
 
-        section.getConfigurationSection("Components")?.let { comps ->
-            for (key in comps.getKeys(false)) {
-                val value = plain(comps.get(key)) ?: continue
-                when (key) {
-                    "durability" -> components["minecraft:max_damage"] =
-                        (value as? Map<*, *>)?.get("value") ?: value
-
-                    "fire_resistant" -> components["minecraft:damage_resistant"] =
-                        mapOf("types" to "#minecraft:is_fire")
-
-                    // Oraxen wraps the song key in a map; vanilla wants the string.
-                    "jukebox_playable" -> components["minecraft:jukebox_playable"] =
-                        (value as? Map<*, *>)?.get("song_key") ?: value
-
-                    // Enum-style slot names (LEGS) and the legacy model key
-                    // don't parse as the vanilla component.
-                    "equippable" -> components["minecraft:equippable"] =
-                        (value as? Map<*, *>)?.entries?.associate { (k, v) ->
-                            val name = if (k == "model" && "asset_id" !in value) "asset_id" else k.toString()
-                            if (name == "asset_id" && ":" in v.toString()) {
-                                equipmentAssets += v.toString()
-                            }
-                            name to if (name == "slot") v.toString().lowercase() else v
-                        } ?: value
-
-                    else -> components[if (":" in key) key else "minecraft:$key"] = value
-                }
-            }
+        section.getConfigurationSection("Components")?.let { components.putAll(convertComponentSection(it)) }
+        val modifiers = section.getConfigurationSection("AttributeModifiers")
+            ?.let { attributeModifiersOf(it) }
+            .orEmpty()
+        if (modifiers.isNotEmpty()) {
+            components["minecraft:attribute_modifiers"] = modifiers
         }
 
-        section.getConfigurationSection("AttributeModifiers")?.let { attributes ->
-            val list = attributes.getKeys(false).mapNotNull { name ->
-                val attr = attributes.getConfigurationSection(name) ?: return@mapNotNull null
-                val type = attr.getString("attribute") ?: return@mapNotNull null
-                mapOf(
-                    "id" to "ecoitems:$name",
-                    "type" to "minecraft:" + type.lowercase().removePrefix("generic_"),
-                    "amount" to attr.getDouble("amount"),
-                    "operation" to (attr.getString("operation") ?: "ADD_NUMBER").lowercase(),
-                    "slot" to (attr.getString("slot") ?: "any").lowercase()
-                )
-            }
-            if (list.isNotEmpty()) {
-                components["minecraft:attribute_modifiers"] = list
+        warnUnconverted(id, section)
+
+        for ((key, value) in components) {
+            out["item.components.$key"] = value
+        }
+    }
+
+    private fun convertComponentSection(comps: ConfigurationSection): Map<String, Any> {
+        val components = mutableMapOf<String, Any>()
+        for (key in comps.getKeys(false)) {
+            val value = plain(comps[key]) ?: continue
+            when (key) {
+                "durability" -> components["minecraft:max_damage"] = (value as? Map<*, *>)?.get("value") ?: value
+
+                "fire_resistant" -> components["minecraft:damage_resistant"] = mapOf("types" to "#minecraft:is_fire")
+
+                "jukebox_playable" -> components["minecraft:jukebox_playable"] =
+                    (value as? Map<*, *>)?.get("song_key") ?: value
+
+                "equippable" -> components["minecraft:equippable"] =
+                    (value as? Map<*, *>)?.let { equippable(it) } ?: value
+
+                else -> components[if (":" in key) key else "minecraft:$key"] = value
             }
         }
+        return components
+    }
+
+    private fun equippable(value: Map<*, *>): Map<String, Any?> = value.entries.associate { (k, v) ->
+        val name = if (k == "model" && "asset_id" !in value) "asset_id" else k?.toString().orEmpty()
+        val text = v?.toString().orEmpty()
+        if (name == "asset_id" && ":" in text) {
+            equipmentAssets += text
+        }
+        name to if (name == "slot") text.lowercase() else v
+    }
+
+    private fun warnUnconverted(id: String, section: ConfigurationSection) {
         if (section.isList("AttributeModifiers")) {
             result.warn("Item $id: legacy list-style AttributeModifiers are not converted")
         }
-
         if (section.contains("ItemFlags")) {
             result.warn("Item $id: ItemFlags are not converted (use minecraft:tooltip_display components)")
         }
         if (section.contains("PotionEffects")) {
             result.warn("Item $id: PotionEffects are not converted")
         }
-
-        for ((key, value) in components) {
-            out.set("item.components.$key", value)
-        }
     }
-
 }

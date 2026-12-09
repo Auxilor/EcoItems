@@ -20,6 +20,9 @@ import wiki.ecohub.rules.trigger.DropContext
  * directly, so it goes through the same effects as any other drop -
  * multiply_drops, cancel_drops, telekinesis, and the rest - and the drop
  * trigger still fires only once per break, kill, or catch.
+ *
+ * In `rolls`: Fishing loot replaces the catch rather than adding to it, which a
+ * contribution can't express - see LootFishingListener.
  */
 class LootContributor(private val loots: LootService) : DropContributor {
     override fun contribute(
@@ -27,20 +30,17 @@ class LootContributor(private val loots: LootService) : DropContributor {
         context: DropContext,
         location: Location
     ): DropContribution {
-        val player = context.player ?: return DropContribution.EMPTY
+        val player = context.player
+        val canLoot = player != null && player.gameMode != GameMode.CREATIVE && player.gameMode != GameMode.SPECTATOR
 
-        if (player.gameMode == GameMode.CREATIVE || player.gameMode == GameMode.SPECTATOR) {
-            return DropContribution.EMPTY
-        }
+        return if (canLoot) roll(cause, context, location, player) else DropContribution.EMPTY
+    }
 
+    private fun roll(cause: DropCause, context: DropContext, location: Location, player: Player): DropContribution {
         val items = mutableListOf<ItemStack>()
         var xp = 0
 
-        for (loot in loots.all()) {
-            if (!loot.rolls(cause, context, location, player)) {
-                continue
-            }
-
+        for (loot in loots.all().filter { it.rolls(cause, context, location, player) }) {
             val fortune = if (loot.fortune && cause == DropCause.BLOCK) {
                 context.tool?.getEnchantmentLevel(Enchantment.FORTUNE) ?: 0
             } else {
@@ -61,11 +61,9 @@ class LootContributor(private val loots: LootService) : DropContributor {
         context: DropContext,
         location: Location,
         player: Player
-    ): Boolean = when (cause) {
-        DropCause.BLOCK -> context.block?.let { rollsForBlock(it, player) } ?: false
-        DropCause.ENTITY -> context.entity?.let { rollsForEntity(it, player) } ?: false
-        // Fishing loot replaces the catch rather than adding to it, which a
-        // contribution can't express - see LootFishingListener.
+    ): Boolean = when {
+        cause == DropCause.BLOCK -> context.block?.let { rollsForBlock(it, player) } == true
+        cause == DropCause.ENTITY -> context.entity?.let { rollsForEntity(it, player) } == true
         else -> false
     }
 }

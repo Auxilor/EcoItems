@@ -12,6 +12,6 @@ object FurnitureGeometry {
      */
     fun rotate(x: Double, z: Double, yaw: Float): Pair<Double, Double> {
         val radians = Math.toRadians(yaw.toDouble())
-        return (x * cos(radians) - z * sin(radians)) to (x * sin(radians) + z * cos(radians))
+        return x * cos(radians) - z * sin(radians) to x * sin(radians) + z * cos(radians)
     }
 }

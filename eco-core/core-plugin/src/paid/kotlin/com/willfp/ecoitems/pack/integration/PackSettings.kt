@@ -16,14 +16,14 @@ enum class DeliveryMode {
 
     companion object {
         fun fromID(id: String): DeliveryMode? =
-            entries.firstOrNull { it.name.equals(id.replace('-', '_'), ignoreCase = true) }
+            entries.firstOrNull { it.name.equals(id.replace(oldChar = '-', newChar = '_'), ignoreCase = true) }
     }
 }
 
 class PackSettings(config: Config) {
     val enabled = config.getBool("enabled")
     val description: String = config.getString("description")
-    val minifyJson = config.getBoolOrNull("minify-json") ?: true
+    val minifyJson = config.getBoolOrNull("minify-json") != false
     val obfuscate = config.getBool("obfuscation")
 
     val hideScoreboardBackground = config.getBool("interface.hide-scoreboard-background")
@@ -52,8 +52,8 @@ class PackSettings(config: Config) {
     val s3AccessKey: String = config.getString("delivery.s3.access-key")
     val s3SecretKey: String = config.getString("delivery.s3.secret-key")
     val s3PublicUrl: String = config.getString("delivery.s3.public-url").removeSuffix("/")
-    val s3PublicRead = config.getBoolOrNull("delivery.s3.public-read") ?: true
-    val s3PathStyle = config.getBoolOrNull("delivery.s3.path-style") ?: true
+    val s3PublicRead = config.getBoolOrNull("delivery.s3.public-read") != false
+    val s3PathStyle = config.getBoolOrNull("delivery.s3.path-style") != false
 
     val glyphsFormatChat = config.getBool("glyphs.format-chat")
     val glyphsFormatSigns = config.getBool("glyphs.format-signs")
@@ -62,6 +62,6 @@ class PackSettings(config: Config) {
     val customBlockSounds = config.getBool("blocks.custom-sounds")
 
     // Missing keys default to enabled so existing installs keep behaving.
-    val defaultAssets = config.getBoolOrNull("compatibility.default-assets") ?: true
-    val glyphShaders = config.getBoolOrNull("compatibility.glyph-shaders") ?: true
+    val defaultAssets = config.getBoolOrNull("compatibility.default-assets") != false
+    val glyphShaders = config.getBoolOrNull("compatibility.glyph-shaders") != false
 }

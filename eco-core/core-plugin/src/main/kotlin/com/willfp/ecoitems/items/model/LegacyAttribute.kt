@@ -11,13 +11,23 @@ enum class LegacyAttribute(
     val modifierId: String,
     val playerBase: Double
 ) {
-    BASE_DAMAGE("base-damage", "minecraft:attack_damage", "minecraft:base_attack_damage", 1.0),
-    BASE_ATTACK_SPEED("base-attack-speed", "minecraft:attack_speed", "minecraft:base_attack_speed", 4.0),
+    BASE_DAMAGE(
+        option = "base-damage",
+        type = "minecraft:attack_damage",
+        modifierId = "minecraft:base_attack_damage",
+        playerBase = 1.0
+    ),
+    BASE_ATTACK_SPEED(
+        option = "base-attack-speed",
+        type = "minecraft:attack_speed",
+        modifierId = "minecraft:base_attack_speed",
+        playerBase = 4.0
+    ),
     BASE_ATTACK_RANGE(
-        "base-attack-range",
-        "minecraft:entity_interaction_range",
-        "minecraft:base_entity_interaction_range",
-        3.0
+        option = "base-attack-range",
+        type = "minecraft:entity_interaction_range",
+        modifierId = "minecraft:base_entity_interaction_range",
+        playerBase = 3.0
     );
 
     companion object {
@@ -31,9 +41,11 @@ enum class LegacyAttribute(
          */
         fun modifiers(configured: Any?, totalOf: (String) -> Double?): List<LegacyModifier> {
             val configuredTypes = (configured as? List<*>).orEmpty()
+                .asSequence()
                 .filterIsInstance<Map<*, *>>()
                 .mapNotNull { it["type"]?.toString() }
                 .map { if (":" in it) it else "minecraft:$it" }
+                .toSet()
 
             return entries
                 .filter { it.type !in configuredTypes }

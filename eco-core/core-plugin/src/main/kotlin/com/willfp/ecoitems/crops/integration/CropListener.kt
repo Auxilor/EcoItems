@@ -1,14 +1,18 @@
 package com.willfp.ecoitems.crops.integration
 
+import com.willfp.ecoitems.core.world.center
 import com.willfp.ecoitems.blocks.service.BlockPlacements
 import com.willfp.ecoitems.blocks.service.EcoBlockService
+import com.willfp.ecoitems.blocks.service.boneMealUse
+import com.willfp.ecoitems.blocks.service.showBonemealed
+import com.willfp.ecoitems.blocks.service.useOne
 import com.willfp.ecoitems.core.content.ContentEvent
 import com.willfp.ecoitems.crops.service.CropTracker
+import com.willfp.ecoitems.crops.service.EcoCrop
 import com.willfp.ecoitems.items.service.EcoItemService
-import org.bukkit.GameMode
 import org.bukkit.Material
-import org.bukkit.Particle
 import org.bukkit.SoundCategory
+import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.event.Event
 import org.bukkit.event.EventHandler
@@ -19,7 +23,7 @@ import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.EquipmentSlot
-import wiki.ecohub.provider.protection.ExternalAntigriefService
+import org.bukkit.inventory.ItemStack
 
 /**
  * Planting, bonemealing, and cleanup for custom crops. Growth itself runs in
@@ -32,116 +36,69 @@ class CropListener(
     private val placements: BlockPlacements,
     private val crops: CropTracker
 ) : Listener {
+    /**
+     * Seeds never place their base item.
+     */
     @EventHandler(priority = EventPriority.HIGH)
     fun onPlant(event: PlayerInteractEvent) {
-        if (event.action != Action.RIGHT_CLICK_BLOCK || event.hand != EquipmentSlot.HAND) {
-            return
-        }
-        if (event.useItemInHand() == Event.Result.DENY) {
-            return
-        }
+        val isUsingItem = event.action == Action.RIGHT_CLICK_BLOCK &&
+            event.hand == EquipmentSlot.HAND &&
+            event.useItemInHand() != Event.Result.DENY
+        val item = event.item?.takeIf { isUsingItem }
+        val crop = item?.let { items.itemOf(it)?.crop }
+        val against = event.clickedBlock?.takeIf { placements.enabledIn(it.world) }
 
-        val item = event.item ?: return
-        val crop = items.itemOf(item)?.crop ?: return
-        val against = event.clickedBlock ?: return
+        if (item != null && crop != null && against != null) {
+            event.isCancelled = true
+            plant(event, item, crop, against)
+        }
+    }
+
+    private fun plant(event: PlayerInteractEvent, item: ItemStack, crop: EcoCrop, against: Block) {
         val player = event.player
-
-        if (!placements.enabledIn(against.world)) {
-            return
-        }
-
-        // Seeds never place their base item.
-        event.isCancelled = true
-
-        if (event.blockFace != BlockFace.UP) {
-            return
-        }
-
-        val supported = if (crop.requiresFarmland) {
-            against.type == Material.FARMLAND
-        } else {
-            against.type.isSolid
-        }
-        if (!supported) {
-            return
-        }
-
+        val isSupported = if (crop.requiresFarmland) against.type == Material.FARMLAND else against.type.isSolid
         val target = against.getRelative(BlockFace.UP)
-        if (!placements.isReplaceable(target)) {
-            return
-        }
-
-        if (!ExternalAntigriefService.canPlaceBlock(player, target)) {
-            return
-        }
-        if (!placements.passesPlacementCooldown(player)) {
-            return
-        }
-
-        val data = blocks.blockData(crop.block, 0) ?: return
-
-        val previousState = target.state
-        target.setBlockData(data, false)
-
-        val placeEvent = BlockPlaceEvent(target, previousState, against, item, player, true, event.hand!!)
-        if (!placements.callPlaceEvent(placeEvent, crop.block.id)) {
-            previousState.update(true, false)
-            return
-        }
-
-        if (player.gameMode != GameMode.CREATIVE) {
-            item.amount -= 1
-        }
-        player.swingMainHand()
-
-        crop.block.effects.dispatch(ContentEvent.PLACE, player, target.location.add(0.5, 0.5, 0.5), target)
-        target.world.playSound(
-            target.location.add(0.5, 0.5, 0.5),
-            crop.block.sounds?.place ?: "minecraft:item.crop.plant",
-            SoundCategory.BLOCKS,
-            1.0f,
-            1.0f
+        val data = blocks.blockData(crop.block, 0)
+            ?.takeIf { event.blockFace == BlockFace.UP && isSupported && placements.isReplaceable(target) }
+        val isPlanted = data != null && placements.place(
+            BlockPlaceEvent(target, target.state, against, item, player, true, event.hand ?: EquipmentSlot.HAND),
+            data,
+            crop.block.id
         )
 
-        crops.add(target)
+        if (isPlanted) {
+            player.useOne(item)
+
+            crop.block.effects.dispatch(ContentEvent.PLACE, player, target.center, target)
+            target.world.playSound(
+                target.center,
+                crop.block.sounds?.place ?: "minecraft:item.crop.plant",
+                SoundCategory.BLOCKS,
+                1.0f,
+                1.0f
+            )
+
+            crops.add(target)
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     fun onBonemeal(event: PlayerInteractEvent) {
-        if (event.action != Action.RIGHT_CLICK_BLOCK || event.hand != EquipmentSlot.HAND) {
-            return
+        val use = event.boneMealUse()
+        val placed = use?.let { blocks.at(it.block) }
+        val crop = placed?.run { block.crop }
+
+        if (use != null && placed != null && crop != null) {
+            event.isCancelled = true
+
+            if (crop.bonemeal && placed.orientation < crop.stages.lastIndex) {
+                blocks.blockData(placed.block, placed.orientation + 1)?.let { use.block.setBlockData(it, false) }
+                crops.resetTimer(use.block)
+
+                event.player.useOne(use.item)
+                use.block.showBonemealed()
+            }
         }
-
-        val item = event.item ?: return
-        if (item.type != Material.BONE_MEAL) {
-            return
-        }
-
-        val block = event.clickedBlock ?: return
-        val placed = blocks.at(block) ?: return
-        val crop = placed.block.crop ?: return
-
-        event.isCancelled = true
-
-        if (!crop.bonemeal || placed.orientation >= crop.stages.lastIndex) {
-            return
-        }
-
-        blocks.blockData(placed.block, placed.orientation + 1)?.let { block.setBlockData(it, false) }
-        crops.resetTimer(block)
-
-        if (event.player.gameMode != GameMode.CREATIVE) {
-            item.amount -= 1
-        }
-        event.player.swingMainHand()
-        block.world.spawnParticle(Particle.HAPPY_VILLAGER, block.location.add(0.5, 0.5, 0.5), 12, 0.3, 0.3, 0.3)
-        block.world.playSound(
-            block.location.add(0.5, 0.5, 0.5),
-            "minecraft:item.bone_meal.use",
-            SoundCategory.BLOCKS,
-            1.0f,
-            1.0f
-        )
     }
 
     /** Player breaks are handled by the block path; just forget the crop. */

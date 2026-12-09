@@ -1,5 +1,6 @@
 package com.willfp.ecoitems.blocks.service
 
+import com.willfp.ecoitems.core.world.center
 import com.willfp.ecoitems.api.event.EcoBlockDropEvent
 import com.willfp.ecoitems.core.event.EventDispatcher
 import com.willfp.ecoitems.items.service.EcoItemService
@@ -25,7 +26,25 @@ data class DropSite(
     val blockId: String? = null
 )
 
-/** Rolls and delivers the drops of custom blocks, crops and furniture. */
+/**
+ * Rolls and delivers the drops of custom blocks, crops and furniture.
+ *
+ * In `deliver`: Player breaks go through libreforge's drop pipeline: the drop effects
+ * (multiply_drops, cancel_drops, autosmelt, ...) and the block_item_drop
+ * trigger never see custom blocks otherwise, since suppressing the
+ * vanilla drop means BlockDropItemEvent never fires. The pipeline pushes
+ * through a DropQueue, so telekinesis still applies.
+ *
+ * In `deliver`: eco's queue centers the location itself; hand it the corner.
+ *
+ * In `deliver`: Furniture isn't a block, so it stays out of the block drop pipeline -
+ * a DropQueue still gives it telekinesis.
+ *
+ * In `canHarvest`: Environmental destruction (explosions, water) bypasses tool
+ * requirements, like vanilla TNT mining.
+ *
+ * `rollDrops`: One roll of a drop table: the items it yields and the xp it grants.
+ */
 class BlockDropService(
     private val plugin: EcoPlugin,
     private val items: EcoItemService,
@@ -38,6 +57,9 @@ class BlockDropService(
      * of the eco series hook it); environmental breaks drop in-world.
      * Stackable blocks roll their drops once per stacked item; crops drop
      * by growth stage.
+     *
+     * Stacked blocks roll once per stacked item, but deliver as one break so
+     * the drop pipeline runs (and its trigger fires) a single time.
      */
     fun dropItems(placed: PlacedBlock, worldBlock: Block, tool: ItemStack?, player: Player? = null) {
         val block = placed.block
@@ -46,7 +68,7 @@ class BlockDropService(
             return
         }
 
-        val site = DropSite(worldBlock.location.add(0.5, 0.5, 0.5), tool, player, worldBlock, block.id)
+        val site = DropSite(worldBlock.center, tool, player, worldBlock, block.id)
         val self = items.find(block.id)?.itemStack
         val crop = block.crop
         if (crop != null) {
@@ -57,8 +79,6 @@ class BlockDropService(
             return
         }
 
-        // Stacked blocks roll once per stacked item, but deliver as one break so
-        // the drop pipeline runs (and its trigger fires) a single time.
         spawnDrops(block.drops, self, site, placed.stackSize) {
             plugin.logger.warning("Block ${block.id} drop '$it' is not a valid item")
         }
@@ -71,13 +91,17 @@ class BlockDropService(
      * requirements. Fires [EcoBlockDropEvent] with no player.
      */
     fun dropsFor(worldBlock: Block, tool: ItemStack?): List<ItemStack>? {
-        val placed = blocks().at(worldBlock) ?: return null
-        val block = placed.block
+        val placed = blocks().at(worldBlock)
 
-        if (!canHarvest(block, tool)) {
-            return emptyList()
+        return when {
+            placed == null -> null
+            !canHarvest(placed.block, tool) -> emptyList()
+            else -> harvest(worldBlock, placed, tool)
         }
+    }
 
+    private fun harvest(worldBlock: Block, placed: PlacedBlock, tool: ItemStack?): List<ItemStack> {
+        val block = placed.block
         val self = items.find(block.id)?.itemStack
         val crop = block.crop
         val rolls = if (crop != null) {
@@ -131,42 +155,35 @@ class BlockDropService(
     private fun deliver(dropped: List<ItemStack>, xp: Int, site: DropSite, pipeline: Boolean) {
         val player = site.player
 
-        // Player breaks go through libreforge's drop pipeline: the drop effects
-        // (multiply_drops, cancel_drops, autosmelt, ...) and the block_item_drop
-        // trigger never see custom blocks otherwise, since suppressing the
-        // vanilla drop means BlockDropItemEvent never fires. The pipeline pushes
-        // through a DropQueue, so telekinesis still applies.
-        if (player != null && pipeline) {
-            LibreforgeDrops.dropAll(
+        when {
+            player != null && pipeline -> LibreforgeDrops.dropAll(
                 dropped,
                 DropCause.BLOCK,
                 DropContext(player = player, block = site.block, tool = site.tool),
-                // eco's queue centers the location itself; hand it the corner.
                 site.location.block.location,
                 xp
             )
-            return
-        }
 
-        // Furniture isn't a block, so it stays out of the block drop pipeline -
-        // a DropQueue still gives it telekinesis.
-        if (player != null) {
-            DropQueue(player)
+            player != null -> DropQueue(player)
                 .addItems(dropped)
                 .addXP(xp)
                 .setLocation(site.location.block.location)
                 .push()
-            return
-        }
 
-        val world = site.location.world ?: return
-        dropped.forEach { world.dropItemNaturally(site.location, it) }
-        if (xp > 0) {
-            world.spawn(site.location, ExperienceOrb::class.java).experience = xp
+            else -> dropNaturally(dropped, xp, site)
         }
     }
 
-    /** One roll of a drop table: the items it yields and the xp it grants. */
+    private fun dropNaturally(dropped: List<ItemStack>, xp: Int, site: DropSite) {
+        val world = site.location.world
+        if (world != null) {
+            dropped.forEach { world.dropItemNaturally(site.location, it) }
+            if (xp > 0) {
+                world.spawn(site.location, ExperienceOrb::class.java).experience = xp
+            }
+        }
+    }
+
     private fun rollDrops(
         drops: BlockDrops?,
         self: ItemStack?,
@@ -176,44 +193,45 @@ class BlockDropService(
         val silk = drops != null && drops.silkTouch &&
             tool != null && tool.containsEnchantment(Enchantment.SILK_TOUCH)
 
-        if (drops == null || silk) {
-            return listOfNotNull(self) to 0
+        return if (drops == null || silk) {
+            listOfNotNull(self) to 0
+        } else {
+            val fortune = if (drops.fortune) tool?.getEnchantmentLevel(Enchantment.FORTUNE) ?: 0 else 0
+            val rolled = drops.items.filter { Random.nextDouble() <= it.chance }.mapNotNull { drop ->
+                rollItem(drop, fortune, onInvalid)
+            }
+            val xp = if (drops.xp.isEmpty()) 0 else drops.xp.random().coerceAtLeast(0)
+
+            rolled to xp
+        }
+    }
+
+    private fun rollItem(drop: BlockDropItem, fortune: Int, onInvalid: (String) -> Unit): ItemStack? {
+        val stack = drop.toItemStack()
+        if (stack == null) {
+            onInvalid(drop.item)
         }
 
-        val fortune = if (drops.fortune) tool?.getEnchantmentLevel(Enchantment.FORTUNE) ?: 0 else 0
-        val rolled = drops.items.filter { Random.nextDouble() <= it.chance }.mapNotNull { drop ->
-            val stack = drop.toItemStack()
-            if (stack == null) {
-                onInvalid(drop.item)
-            }
-            stack?.apply {
-                var amount = if (drop.amount.isEmpty()) 1 else drop.amount.random()
-                if (fortune > 0) {
-                    amount *= Random.nextInt(1, fortune + 2)
-                }
-                this.amount = amount.coerceIn(1, maxStackSize)
-            }
+        return stack?.apply {
+            val base = if (drop.amount.isEmpty()) 1 else drop.amount.random()
+            val multiplier = if (fortune > 0) Random.nextInt(from = 1, until = fortune + 2) else 1
+            amount = (base * multiplier).coerceIn(minimumValue = 1, maximumValue = maxStackSize)
         }
-
-        val xp = if (drops.xp.isEmpty()) 0 else drops.xp.random().coerceAtLeast(0)
-        return rolled to xp
     }
 
     private fun canHarvest(block: EcoBlock, tool: ItemStack?): Boolean {
-        if (block.correctTools.isEmpty()) {
-            return true
-        }
+        val name = tool?.run { type.name }
+        val minimum = block.minimumTier
+        val tier = name?.let { toolName ->
+            TIERS.entries.firstOrNull { toolName.startsWith(it.key.uppercase()) }?.value
+        } ?: -1
 
-        // Environmental destruction (explosions, water) bypasses tool
-        // requirements, like vanilla TNT mining.
-        val name = tool?.type?.name ?: return true
-        if (block.correctTools.none { name.endsWith("_$it") || name == it }) {
-            return false
+        return when {
+            block.correctTools.isEmpty() || name == null -> true
+            block.correctTools.none { name.endsWith("_$it") || name == it } -> false
+            minimum == null -> true
+            else -> tier >= TIERS.getOrDefault(minimum, 0)
         }
-
-        val minimum = block.minimumTier ?: return true
-        val tier = TIERS.entries.firstOrNull { name.startsWith(it.key.uppercase()) }?.value ?: -1
-        return tier >= (TIERS[minimum] ?: 0)
     }
 
     private companion object {

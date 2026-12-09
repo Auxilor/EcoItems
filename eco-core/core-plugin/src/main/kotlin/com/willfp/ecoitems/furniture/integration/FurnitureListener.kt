@@ -1,15 +1,16 @@
 package com.willfp.ecoitems.furniture.integration
 
+import com.willfp.ecoitems.blocks.service.useOne
+import com.willfp.ecoitems.core.world.center
 import com.willfp.ecoitems.api.event.FurnitureBreakEvent
 import com.willfp.ecoitems.api.event.FurniturePlaceEvent
 import com.willfp.ecoitems.core.content.ContentEvent
-import com.willfp.ecoitems.core.worldguard.WorldGuardFlags
 import com.willfp.ecoitems.furniture.model.FurnitureGeometry
 import com.willfp.ecoitems.furniture.service.Furniture
 import com.willfp.ecoitems.furniture.service.FurniturePlacementRules
 import com.willfp.ecoitems.furniture.service.PlacedFurniture
+import com.willfp.ecoitems.items.service.EcoItem
 import kotlin.math.roundToInt
-import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.SoundCategory
 import org.bukkit.block.Block
@@ -27,110 +28,124 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.player.PlayerInteractEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.inventory.ItemStack
 import org.bukkit.util.BoundingBox
 import wiki.ecohub.core.plugin.EcoPlugin
 import wiki.ecohub.provider.protection.ExternalAntigriefService
 
+private const val DEFAULT_PITCH = 0.8f
+
+/**
+ * `targetFor`: Where the furniture would go when placed against the clicked block, or
+ * null when it can't go there. Interactable blocks open instead unless the player sneaks.
+ *
+ * In `place`: Player yaw directly makes the model front face the player. All
+ * collision cells need to be free.
+ *
+ * `mutating`: True while dispatching our own synthetic place/break events on this
+ * thread; per thread, as Folia regions dispatch them concurrently.
+ */
 class FurnitureListener(
     private val plugin: EcoPlugin,
     private val services: FurnitureListenerServices
 ) : Listener {
     private val furnitureService = services.furniture
 
-    /**
-     * True while dispatching our own synthetic place/break events on this
-     * thread; per thread, as Folia regions dispatch them concurrently.
-     */
     private val mutating = ThreadLocal.withInitial { false }
 
-    // Not ignoreCancelled: denied block use (custom blocks/furniture) still
-    // allows item use, which is what placement is.
+    private val interactions = FurnitureInteractions(services)
+
+    /** The item placing a piece of furniture, what it places, and who places it with which hand. */
+    private data class FurniturePlacement(
+        val item: ItemStack,
+        val ecoItem: EcoItem,
+        val furniture: Furniture,
+        val player: Player,
+        val hand: EquipmentSlot
+    )
+
+    /**
+     * Not ignoreCancelled: denied block use (custom blocks/furniture) still
+     * allows item use, which is what placement is.
+     */
     @EventHandler(priority = EventPriority.HIGH)
     fun onPlace(event: PlayerInteractEvent) {
-        if (event.action != Action.RIGHT_CLICK_BLOCK || event.hand != EquipmentSlot.HAND) {
-            return
+        val isUsingItem = event.action == Action.RIGHT_CLICK_BLOCK &&
+            event.hand == EquipmentSlot.HAND &&
+            event.useItemInHand() != Event.Result.DENY
+        val item = event.item?.takeIf { isUsingItem }
+        val ecoItem = item?.let { services.items.itemOf(it) }
+        val furniture = ecoItem?.furniture
+        val placement = if (item != null && furniture != null) {
+            FurniturePlacement(item, ecoItem, furniture, event.player, event.hand ?: EquipmentSlot.HAND)
+        } else {
+            null
         }
-        if (event.useItemInHand() == Event.Result.DENY) {
-            return
+        val against = event.clickedBlock
+        val target = if (placement != null && against != null) targetFor(event, placement.furniture, against) else null
+
+        if (placement != null && against != null && target != null) {
+            event.setCancelled(true)
+            place(placement, target, against, event.blockFace)
         }
+    }
 
-        val item = event.item ?: return
-        val ecoItem = services.items.itemOf(item) ?: return
-        val furniture = ecoItem.furniture ?: return
-        val against = event.clickedBlock ?: return
-        val player = event.player
-
-        if (!player.isSneaking && against.type.isInteractable &&
-            services.blocks.at(against) == null
-        ) {
-            return
-        }
-
+    private fun targetFor(event: PlayerInteractEvent, furniture: Furniture, against: Block): Block? {
         val face = event.blockFace
-        val allowed = when (face) {
-            BlockFace.UP -> furniture.floor
-            BlockFace.DOWN -> furniture.ceiling
+        val opensInstead = !event.player.isSneaking && against.type.isInteractable &&
+            services.blocks.at(against) == null
+        val isAllowedOnFace = when {
+            face == BlockFace.UP -> furniture.floor
+            face == BlockFace.DOWN -> furniture.ceiling
             else -> furniture.wall
         }
-        if (!allowed) {
-            return
-        }
-
         val target = if (FurniturePlacementRules.isReplaceable(against)) against else against.getRelative(face)
-        if (!FurniturePlacementRules.isReplaceable(target)) {
-            return
+
+        return target.takeIf { !opensInstead && isAllowedOnFace && FurniturePlacementRules.isReplaceable(it) }
+    }
+
+    private fun place(placement: FurniturePlacement, target: Block, against: Block, face: BlockFace) {
+        val furniture = placement.furniture
+        val player = placement.player
+        val yaw = if (face == BlockFace.UP || face == BlockFace.DOWN) {
+            FurniturePlacementRules.snapYaw(player.location.yaw, furniture.effectiveRotationStep)
+        } else {
+            FurniturePlacementRules.faceYaw(face)
         }
-
-        event.setCancelled(true)
-
-        val yaw = when (face) {
-            // Player yaw directly makes the model front face the player.
-            BlockFace.UP, BlockFace.DOWN ->
-                FurniturePlacementRules.snapYaw(player.location.yaw, furniture.effectiveRotationStep)
-            else -> FurniturePlacementRules.faceYaw(face)
-        }
-
-        // All collision cells need to be free.
-        val origin = target
-        val blocked = furniture.barriers.any { cell ->
-            val (x, z) = FurnitureGeometry.rotate(cell.x.toDouble(), cell.z.toDouble(), yaw)
-            val block = origin.getRelative(x.roundToInt(), cell.y, z.roundToInt())
+        val isBlocked = furniture.barriers.any { cell ->
+            val (x, z) = FurnitureGeometry.rotate(x = cell.x.toDouble(), z = cell.z.toDouble(), yaw = yaw)
+            val block = target.getRelative(x.roundToInt(), cell.y, z.roundToInt())
             !FurniturePlacementRules.isReplaceable(block) || player.boundingBox.overlaps(BoundingBox.of(block))
         }
-        if (blocked) {
-            return
+        val isPermitted = !isBlocked &&
+            ExternalAntigriefService.canPlaceBlock(player, target) &&
+            services.placements.passesPlacementCooldown(player)
+        val placeEvent = BlockPlaceEvent(target, target.state, against, placement.item, player, true, placement.hand)
+
+        if (isPermitted) {
+            dispatchSynthetic(placeEvent)
         }
 
-        if (!ExternalAntigriefService.canPlaceBlock(player, target)) {
-            return
-        }
+        val isPlaced = isPermitted && !placeEvent.isCancelled && placeEvent.canBuild() &&
+            services.events.dispatch(FurniturePlaceEvent(target, placement.ecoItem.id.key, player))
 
-        if (!services.placements.passesPlacementCooldown(player)) {
-            return
-        }
+        if (isPlaced) {
+            val placed = services.placer.place(placement.ecoItem, furniture, target, yaw, 0f)
+            services.connections.update(placed)
 
-        val placeEvent = BlockPlaceEvent(target, target.state, against, item, player, true, event.hand!!)
+            player.useOne(placement.item)
+            furniture.effects.dispatch(ContentEvent.PLACE, player, target.center)
+            playSound(target, furniture, furniture.sounds?.place ?: "minecraft:block.wood.place")
+        }
+    }
+
+    private fun dispatchSynthetic(event: Event) {
         mutating.set(true)
         try {
-            plugin.server.pluginManager.callEvent(placeEvent)
+            plugin.server.pluginManager.callEvent(event)
         } finally {
             mutating.set(false)
         }
-        val placeAllowed = !placeEvent.isCancelled && placeEvent.canBuild() &&
-            services.events.dispatch(FurniturePlaceEvent(origin, ecoItem.id.key, player))
-        if (!placeAllowed) {
-            return
-        }
-
-        val placed = services.placer.place(ecoItem, furniture, origin, yaw, 0f)
-        services.connections.update(placed)
-
-        if (player.gameMode != GameMode.CREATIVE) {
-            item.amount -= 1
-        }
-        player.swingMainHand()
-        furniture.effects.dispatch(ContentEvent.PLACE, player, origin.location.add(0.5, 0.5, 0.5))
-        playSound(origin, furniture, furniture.sounds?.place ?: "minecraft:block.wood.place")
     }
 
     /** Attacking the furniture (via its interaction hitbox) breaks it. */
@@ -140,11 +155,13 @@ class FurnitureListener(
         event.isCancelled = true
 
         val player = event.damager as? Player ?: return
-        placed.furniture?.effects?.dispatch(
-            if (player.isSneaking) ContentEvent.SHIFT_PUNCH else ContentEvent.PUNCH,
-            player,
-            placed.base.location
-        )
+        placed.furniture?.run {
+            effects.dispatch(
+                if (player.isSneaking) ContentEvent.SHIFT_PUNCH else ContentEvent.PUNCH,
+                player,
+                placed.base.location
+            )
+        }
         breakFurniture(placed, player)
     }
 
@@ -156,11 +173,13 @@ class FurnitureListener(
     @EventHandler(ignoreCancelled = true)
     fun onBarrierDamage(event: BlockDamageEvent) {
         val placed = furnitureService.atBarrier(event.block) ?: return
-        placed.furniture?.effects?.dispatch(
-            if (event.player.isSneaking) ContentEvent.SHIFT_PUNCH else ContentEvent.PUNCH,
-            event.player,
-            placed.base.location
-        )
+        placed.furniture?.run {
+            effects.dispatch(
+                if (event.player.isSneaking) ContentEvent.SHIFT_PUNCH else ContentEvent.PUNCH,
+                event.player,
+                placed.base.location
+            )
+        }
         event.instaBreak = true
     }
 
@@ -184,17 +203,13 @@ class FurnitureListener(
         }
 
         val breakEvent = BlockBreakEvent(block, player)
-        mutating.set(true)
-        try {
-            plugin.server.pluginManager.callEvent(breakEvent)
-        } finally {
-            mutating.set(false)
-        }
+        dispatchSynthetic(breakEvent)
+
         if (breakEvent.isCancelled || !services.events.dispatch(FurnitureBreakEvent(placed.base, placed.id, player))) {
             return
         }
 
-        placed.furniture?.effects?.dispatch(ContentEvent.BREAK, player, placed.base.location)
+        placed.furniture?.run { effects.dispatch(ContentEvent.BREAK, player, placed.base.location) }
         playSound(
             block,
             placed.furniture,
@@ -211,77 +226,30 @@ class FurnitureListener(
 
         val placed = furnitureService.fromEntity(event.rightClicked) ?: return
         event.setCancelled(true)
-        handleInteract(placed, event.player)
+        interactions.interact(placed, event.player)
     }
 
     @EventHandler(ignoreCancelled = true)
     fun onInteractBarrier(event: PlayerInteractEvent) {
-        if (event.action != Action.RIGHT_CLICK_BLOCK || event.hand != EquipmentSlot.HAND) {
-            return
+        val isRightClick = event.action == Action.RIGHT_CLICK_BLOCK && event.hand == EquipmentSlot.HAND
+        val block = event.clickedBlock?.takeIf {
+            isRightClick && it.type == Material.BARRIER && !event.player.isSneaking
         }
+        val placed = block?.let { furnitureService.atBarrier(it) }
 
-        val block = event.clickedBlock ?: return
-        if (block.type != Material.BARRIER || event.player.isSneaking) {
-            return
-        }
-
-        val placed = furnitureService.atBarrier(block) ?: return
-        event.setCancelled(true)
-        handleInteract(placed, event.player)
-    }
-
-    private fun handleInteract(placed: PlacedFurniture, player: Player) {
-        if (!services.worldGuard.test(player, placed.base.location, WorldGuardFlags.FURNITURE_INTERACT)) {
-            return
-        }
-
-        val effects = placed.furniture?.effects
-
-        if (player.isSneaking) {
-            effects?.dispatch(ContentEvent.SHIFT_RIGHT_CLICK, player, placed.base.location)
-            return
-        }
-
-        effects?.dispatch(ContentEvent.RIGHT_CLICK, player, placed.base.location)
-
-        placed.furniture?.door?.let { door ->
-            placed.toggleDoor(door)
-            return
-        }
-
-        placed.furniture?.storage?.let { storage ->
-            if (services.worldGuard.test(player, placed.base.location, WorldGuardFlags.FURNITURE_STORAGE)) {
-                services.storage.openStorage(placed, storage, player)
-            }
-            return
-        }
-
-        if (!services.worldGuard.test(player, placed.base.location, WorldGuardFlags.FURNITURE_SIT)) {
-            return
-        }
-
-        if (placed.sit(player)) {
-            effects?.dispatch(ContentEvent.SIT, player, placed.base.location)
-            return
-        }
-
-        val furniture = placed.furniture
-        if (furniture?.toggleableLights == true) {
-            placed.toggleLights()
-        }
-
-        if (furniture != null && furniture.states.isNotEmpty() && furniture.cycleStatesOnClick) {
-            placed.cycleState()
+        if (placed != null) {
+            event.setCancelled(true)
+            interactions.interact(placed, event.player)
         }
     }
 
     private fun playSound(block: Block, furniture: Furniture?, sound: String) {
         block.world.playSound(
-            block.location.add(0.5, 0.5, 0.5),
+            block.center,
             services.sounds.remap(sound),
             SoundCategory.BLOCKS,
-            furniture?.sounds?.volume?.toFloat() ?: 1.0f,
-            furniture?.sounds?.pitch?.toFloat() ?: 0.8f
+            furniture?.sounds?.run { volume.toFloat() } ?: 1.0f,
+            furniture?.sounds?.run { pitch.toFloat() } ?: DEFAULT_PITCH
         )
     }
 }

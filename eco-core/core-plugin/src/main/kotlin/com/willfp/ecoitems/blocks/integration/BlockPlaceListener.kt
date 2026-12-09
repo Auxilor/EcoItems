@@ -1,14 +1,15 @@
 package com.willfp.ecoitems.blocks.integration
 
+import com.willfp.ecoitems.core.world.center
 import com.willfp.ecoitems.blocks.service.BlockPlacements
 import com.willfp.ecoitems.blocks.service.BlockSoundState
 import com.willfp.ecoitems.blocks.service.EcoBlock
 import com.willfp.ecoitems.blocks.service.EcoBlockService
 import com.willfp.ecoitems.blocks.service.SaplingGrowth
 import com.willfp.ecoitems.blocks.service.orientationFor
+import com.willfp.ecoitems.blocks.service.useOne
 import com.willfp.ecoitems.core.content.ContentEvent
 import com.willfp.ecoitems.items.service.EcoItemService
-import org.bukkit.GameMode
 import org.bukkit.SoundCategory
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
@@ -23,12 +24,22 @@ import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
 import org.bukkit.util.BoundingBox
-import wiki.ecohub.provider.protection.ExternalAntigriefService
+
+private const val DEFAULT_PLACE_SOUND = "minecraft:block.wood.place"
+private const val DEFAULT_PLACE_PITCH = 0.8f
 
 /**
  * Placing custom blocks. The item in hand is a normal item - placement
  * intercepts the interact, writes the assigned blockstate, and runs a real
  * BlockPlaceEvent so protection plugins have their say.
+ *
+ * In `place`: Stacking: clicking a stackable block with its own placer grows it,
+ * vanilla sea-pickle-style. Let chests/doors/etc open unless sneaking - but custom
+ * blocks only look interactable (their backing is), so they don't count. Don't
+ * place inside the player.
+ *
+ * `commit`: Writes the block's state at the target and runs a real place event for
+ * it, rolling back if anything refuses. Returns whether the block was placed.
  */
 class BlockPlaceListener(
     private val blocks: EcoBlockService,
@@ -42,151 +53,89 @@ class BlockPlaceListener(
         placements.forget(event.player)
     }
 
-    // Not ignoreCancelled: denying block use (above) marks the event
-    // cancelled, but item use - placing - must still run.
+    /**
+     * Not ignoreCancelled: denying block use (above) marks the event
+     * cancelled, but item use - placing - must still run.
+     *
+     * Claim plugins integrate two ways: eco's antigrief wrappers and
+     * listening to the (synthetic) place event below.
+     */
     @EventHandler(priority = EventPriority.HIGH)
     fun onPlace(event: PlayerInteractEvent) {
-        if (event.action != Action.RIGHT_CLICK_BLOCK || event.hand != EquipmentSlot.HAND) {
-            return
-        }
-        if (event.useItemInHand() == Event.Result.DENY) {
-            return
-        }
+        val isPlacingClick = event.action == Action.RIGHT_CLICK_BLOCK &&
+            event.hand == EquipmentSlot.HAND &&
+            event.useItemInHand() != Event.Result.DENY
+        val item = event.item?.takeIf { isPlacingClick }
+        val block = item?.let { items.itemOf(it)?.block }
+        val against = event.clickedBlock?.takeIf { placements.enabledIn(it.world) }
 
-        val item = event.item ?: return
-        val block = items.itemOf(item)?.block ?: return
-        val against = event.clickedBlock ?: return
-        val player = event.player
-
-        if (!placements.enabledIn(against.world)) {
-            return
+        if (item != null && block != null && against != null) {
+            place(event, Placement(block, item, event.player, event.hand ?: EquipmentSlot.HAND), against)
         }
+    }
 
-        // Stacking: clicking a stackable block with its own placer grows it.
+    private fun place(event: PlayerInteractEvent, placement: Placement, against: Block) {
+        val block = placement.block
+        val player = placement.player
         val againstPlaced = blocks.at(against)
-        if (block.stackable != null && againstPlaced?.block == block &&
-            againstPlaced.orientation + 1 < block.orientations.size
-        ) {
-            event.isCancelled = true
-            growStack(block, against, againstPlaced.orientation + 1, item, player, event.hand!!)
-            return
-        }
-
-        // Let chests/doors/etc open unless sneaking - but custom blocks only
-        // look interactable (their backing is), so they don't count.
-        if (!player.isSneaking && against.type.isInteractable && againstPlaced == null) {
-            return
-        }
-
+        val grownOrientation = againstPlaced
+            ?.takeIf { block.stackable != null && it.block == block }
+            ?.let { placed -> (placed.orientation + 1).takeIf { it < block.orientations.size } }
+        val opensInstead = !player.isSneaking && against.type.isInteractable && againstPlaced == null
         val target = if (placements.isReplaceable(against)) against else against.getRelative(event.blockFace)
-        if (!placements.isReplaceable(target)) {
-            return
+
+        if (grownOrientation != null) {
+            event.isCancelled = true
+            commit(placement, target = against, against = against, orientation = grownOrientation)
+        } else if (!opensInstead && placements.isReplaceable(target)) {
+            event.setCancelled(true)
+
+            val orientation = block.directional?.orientationFor(event.blockFace, player) ?: 0
+            val isInsidePlayer = player.boundingBox.overlaps(BoundingBox.of(target))
+
+            if (!isInsidePlayer && commit(placement, target, against, orientation) && block.sapling != null) {
+                saplings.add(target)
+            }
+        }
+    }
+
+    private fun commit(placement: Placement, target: Block, against: Block, orientation: Int): Boolean {
+        val data = blocks.blockData(placement.block, orientation)
+        val isPlaced = data != null && placements.place(
+            BlockPlaceEvent(target, target.state, against, placement.item, placement.player, true, placement.hand),
+            data,
+            placement.block.id
+        )
+
+        if (isPlaced) {
+            onPlaced(placement, target)
         }
 
-        event.setCancelled(true)
+        return isPlaced
+    }
 
-        val orientation = block.directional
-            ?.orientationFor(event.blockFace, player)
-            ?: 0
-        val data = blocks.blockData(block, orientation) ?: return
+    private fun onPlaced(placement: Placement, target: Block) {
+        val (block, item, player) = placement
 
-        // Don't place inside the player.
-        if (player.boundingBox.overlaps(BoundingBox.of(target))) {
-            return
-        }
+        player.useOne(item)
 
-        // Claim plugins integrate two ways: eco's antigrief wrappers and
-        // listening to the (synthetic) place event below.
-        if (!ExternalAntigriefService.canPlaceBlock(player, target)) {
-            return
-        }
+        block.effects.dispatch(ContentEvent.PLACE, player, target.center, target)
 
-        if (!placements.passesPlacementCooldown(player)) {
-            return
-        }
-
-        val previousState = target.state
-        target.setBlockData(data, false)
-
-        if (!placements.callPlaceEvent(
-                BlockPlaceEvent(target, previousState, against, item, player, true, event.hand!!),
-                block.id
-            )
-        ) {
-            previousState.update(true, false)
-            return
-        }
-
-        if (player.gameMode != GameMode.CREATIVE) {
-            item.amount -= 1
-        }
-        player.swingMainHand()
-
-        block.effects.dispatch(ContentEvent.PLACE, player, target.location.add(0.5, 0.5, 0.5), target)
-
-        if (block.sapling != null) {
-            saplings.add(target)
-        }
-
-        val sound = block.sounds?.place ?: "minecraft:block.wood.place"
+        val blockSounds = block.sounds
         target.world.playSound(
-            target.location.add(0.5, 0.5, 0.5),
-            sounds.remap(sound),
+            target.center,
+            sounds.remap(blockSounds?.place ?: DEFAULT_PLACE_SOUND),
             SoundCategory.BLOCKS,
-            block.sounds?.volume?.toFloat() ?: 1.0f,
-            block.sounds?.pitch?.toFloat() ?: 0.8f
+            blockSounds?.run { volume.toFloat() } ?: 1.0f,
+            blockSounds?.run { pitch.toFloat() } ?: DEFAULT_PLACE_PITCH
         )
     }
 
-    /** Adds one to a stackable block's count, vanilla sea-pickle-style. */
-    private fun growStack(
-        block: EcoBlock,
-        worldBlock: Block,
-        newOrientation: Int,
-        item: ItemStack,
-        player: Player,
-        hand: EquipmentSlot
-    ) {
-        val data = blocks.blockData(block, newOrientation) ?: return
-
-        if (!ExternalAntigriefService.canPlaceBlock(player, worldBlock)) {
-            return
-        }
-        if (!placements.passesPlacementCooldown(player)) {
-            return
-        }
-
-        val previousState = worldBlock.state
-        worldBlock.setBlockData(data, false)
-
-        if (!placements.callPlaceEvent(
-                BlockPlaceEvent(worldBlock, previousState, worldBlock, item, player, true, hand),
-                block.id
-            )
-        ) {
-            previousState.update(true, false)
-            return
-        }
-
-        if (player.gameMode != GameMode.CREATIVE) {
-            item.amount -= 1
-        }
-        player.swingMainHand()
-
-        block.effects.dispatch(
-            ContentEvent.PLACE,
-            player,
-            worldBlock.location.add(0.5, 0.5, 0.5),
-            worldBlock
-        )
-
-        val sound = block.sounds?.place ?: "minecraft:block.wood.place"
-        worldBlock.world.playSound(
-            worldBlock.location.add(0.5, 0.5, 0.5),
-            sounds.remap(sound),
-            SoundCategory.BLOCKS,
-            block.sounds?.volume?.toFloat() ?: 1.0f,
-            block.sounds?.pitch?.toFloat() ?: 0.8f
-        )
-    }
+    /** The block being placed, the item placing it, and who is placing it with which hand. */
+    private data class Placement(
+        val block: EcoBlock,
+        val item: ItemStack,
+        val player: Player,
+        val hand: EquipmentSlot
+    )
 }

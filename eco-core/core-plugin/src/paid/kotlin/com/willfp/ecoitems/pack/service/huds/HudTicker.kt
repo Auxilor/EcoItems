@@ -6,6 +6,7 @@ import com.willfp.ecoitems.huds.service.Hud
 import com.willfp.ecoitems.huds.service.HudService
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.roundToInt
 import net.kyori.adventure.bossbar.BossBar
 import net.kyori.adventure.key.Key
@@ -40,7 +41,7 @@ class HudTicker(
     private val tickers: PlayerTickers
 ) {
 
-    private val actionBars = mutableListOf<PersistentActionBar>()
+    private val actionBars = CopyOnWriteArrayList<PersistentActionBar>()
 
     private val renderedActionBars = ConcurrentHashMap<UUID, RenderedActionBar>()
 
@@ -48,11 +49,13 @@ class HudTicker(
     // thread that owns them, so there is no single heartbeat to count.
     private val counters = ConcurrentHashMap<UUID, Int>()
 
+    /**
+     * Tasks are cancelled by eco on reload, so this never stacks. Clear
+     * anything shown for HUDs that may have changed or been removed.
+     */
     fun start() {
         registerActionBars()
 
-        // Tasks are cancelled by eco on reload, so this never stacks. Clear
-        // anything shown for HUDs that may have changed or been removed.
         for (player in Bukkit.getOnlinePlayers()) {
             player.runOwned(plugin) { hideAll(player) }
         }
@@ -71,7 +74,7 @@ class HudTicker(
     }
 
     private fun tick(player: Player) {
-        val counter = counters.merge(player.uniqueId, HEARTBEAT_TICKS, Int::plus)!!
+        val counter = counters.merge(player.uniqueId, HEARTBEAT_TICKS, Int::plus) ?: HEARTBEAT_TICKS
 
         tickBossBars(player, counter)
     }
@@ -97,21 +100,18 @@ class HudTicker(
     }
 
     private fun renderActionBar(player: Player, hud: Hud): Component? {
-        if (state.activeActionBarHud(player)?.id != hud.id || !isVisible(player, hud)) {
-            return null
-        }
-
+        val isActive = state.activeActionBarHud(player)?.id == hud.id && isVisible(player, hud)
         val now = System.currentTimeMillis()
-        val rendered = renderedActionBars[player.uniqueId]
-
-        if (rendered != null && rendered.hudId == hud.id &&
-            now - rendered.renderedAt < hud.updateTicks.coerceAtLeast(HEARTBEAT_TICKS) * TICK_MILLIS
-        ) {
-            return rendered.component
+        val rendered = renderedActionBars[player.uniqueId]?.takeIf {
+            it.hudId == hud.id && now - it.renderedAt < hud.updateTicks.coerceAtLeast(HEARTBEAT_TICKS) * TICK_MILLIS
         }
 
-        return render(hud, player).also {
-            renderedActionBars[player.uniqueId] = RenderedActionBar(hud.id, it, now)
+        return when {
+            !isActive -> null
+            rendered != null -> rendered.component
+            else -> render(hud, player).also { component ->
+                renderedActionBars[player.uniqueId] = RenderedActionBar(hud.id, component, now)
+            }
         }
     }
 
@@ -161,10 +161,10 @@ class HudTicker(
 
         val value = NumberUtils.evaluateExpression(frames.value, placeholderContext(player = player))
         val span = (frames.max - frames.min).takeIf { it > 0 } ?: 1.0
-        val fraction = ((value - frames.min) / span).coerceIn(0.0, 1.0)
+        val fraction = ((value - frames.min) / span).coerceIn(minimumValue = 0.0, maximumValue = 1.0)
         val frame = frames.frames[(fraction * (frames.frames.size - 1)).roundToInt()]
 
-        return if ("%frame%" in hud.text) hud.text.replace("%frame%", frame) else frame
+        return if ("%frame%" in hud.text) hud.text.replace(oldValue = "%frame%", newValue = frame) else frame
     }
 
     private fun isVisible(player: Player, hud: Hud): Boolean {

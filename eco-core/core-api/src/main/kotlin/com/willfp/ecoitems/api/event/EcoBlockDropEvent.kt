@@ -33,13 +33,9 @@ class EcoBlockDropEvent(
         cancelled = cancel
     }
 
-    override fun isCancelled(): Boolean {
-        return cancelled
-    }
+    override fun isCancelled(): Boolean = cancelled
 
-    override fun getHandlers(): HandlerList {
-        return handlerList
-    }
+    override fun getHandlers(): HandlerList = handlerList
 
     companion object {
         @JvmStatic

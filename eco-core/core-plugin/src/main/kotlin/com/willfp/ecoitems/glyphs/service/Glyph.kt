@@ -29,7 +29,7 @@ class Glyph(
     val tabComplete = config.getBool("tab-complete")
 
     /** If the glyph is offered in the /ecoitems glyphs picker book. */
-    val showInPicker = config.getBoolOrNull("show-in-picker") ?: true
+    val showInPicker = config.getBoolOrNull("show-in-picker") != false
 
     /** If surrounding text color should tint the glyph (default renders white). */
     val colorable = config.getBool("colorable")
@@ -39,7 +39,14 @@ class Glyph(
         val gif = GifTexture.meta(GifTexture.file(plugin.dataFolder, texture))
         when {
             config.has("animation") -> GlyphAnimation.fromConfig(plugin, id, config.getSubsection("animation"), gif)
-            gif != null -> GlyphAnimation(plugin, id, gif.frames, gif.fps, loop = true, offset = 0)
+            gif != null -> GlyphAnimation(
+                plugin = plugin,
+                id = id,
+                frames = gif.frames,
+                fps = gif.fps,
+                loop = true,
+                offset = 0
+            )
             else -> null
         }
     }
@@ -68,13 +75,9 @@ class Glyph(
         return this.id == other.id
     }
 
-    override fun hashCode(): Int {
-        return Objects.hash(this.id)
-    }
+    override fun hashCode(): Int = Objects.hash(this.id)
 
-    override fun toString(): String {
-        return "Glyph{$id}"
-    }
+    override fun toString(): String = "Glyph{$id}"
 }
 
 /**
@@ -113,9 +116,9 @@ class GlyphAnimation(
 ) {
     // The shader encodes the frame index and count in 4 bits each, and the
     // fps in 7 bits, so these limits are hard.
-    val frames = frames.coerceIn(1, MAX_FRAMES)
+    val frames = frames.coerceIn(minimumValue = 1, maximumValue = MAX_FRAMES)
 
-    val fps = fps.coerceIn(1, MAX_FPS)
+    val fps = fps.coerceIn(minimumValue = 1, maximumValue = MAX_FPS)
 
     init {
         if (frames > MAX_FRAMES) {
@@ -132,12 +135,12 @@ class GlyphAnimation(
         /** From an animation: section; a gif texture supplies the defaults. */
         fun fromConfig(plugin: EcoPlugin, id: String, config: Config, gif: GifTexture.Meta?): GlyphAnimation =
             GlyphAnimation(
-                plugin,
-                id,
-                config.getIntOrNull("frames") ?: gif?.frames ?: 1,
-                config.getIntOrNull("fps") ?: gif?.fps ?: 1,
-                config.getBoolOrNull("loop") ?: true,
-                config.getIntOrNull("offset") ?: 0
+                plugin = plugin,
+                id = id,
+                frames = config.getIntOrNull("frames") ?: gif?.frames ?: 1,
+                fps = config.getIntOrNull("fps") ?: gif?.fps ?: 1,
+                loop = config.getBoolOrNull("loop") != false,
+                offset = config.getIntOrNull("offset") ?: 0
             )
     }
 }

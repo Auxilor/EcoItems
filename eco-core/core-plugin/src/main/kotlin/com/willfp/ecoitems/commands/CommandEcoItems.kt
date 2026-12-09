@@ -4,7 +4,10 @@ import com.willfp.ecoitems.EcoItemsPlugin
 import wiki.ecohub.core.command.command
 import wiki.ecohub.core.command.reloadSubcommand
 
-internal fun EcoItemsPlugin.ecoItemsCommand(services: CommandServices) = command(name = "ecoitems", permission = "ecoitems.command.ecoitems") {
+internal fun EcoItemsPlugin.ecoItemsCommand(services: CommandServices) = command(
+    name = "ecoitems",
+    permission = "ecoitems.command.ecoitems"
+) {
     aliases("ei", "e", "ecoi", "items")
 
     reloadSubcommand(

@@ -32,6 +32,9 @@ import wiki.ecohub.modules.menus.slot.getSlotArea
  * The /ecoitems gui. Folders under items/ are categories: with more than one,
  * the GUI opens on a category menu and each folder is a sub-menu; with none,
  * it's the flat item list.
+ *
+ * In `frame`: A locked-model swaps in when there's no page to turn to;
+ * without one the button hides at the first/last page.
  */
 class ItemsMenu(
     private val plugin: EcoPlugin,
@@ -72,7 +75,7 @@ class ItemsMenu(
             category.path to itemListMenu(
                 category.items,
                 plugin.configYml.getFormattedString("items-gui.category-title")
-                    .replace("%category%", category.name),
+                    .replace(oldValue = "%category%", newValue = category.name),
                 showBack = true
             )
         }
@@ -140,7 +143,7 @@ class ItemsMenu(
     private fun MenuBuilder.frame(plainTitle: String) {
         val background = plugin.configYml.getString("items-gui.background.glyph")
             .takeIf { plugin.configYml.getBool("items-gui.background.enabled") }
-        setTitle(pack()?.decorateGuiTitle(plainTitle, background) ?: plainTitle)
+        setTitle(pack()?.decorateGuiTitle(title = plainTitle, glyphId = background) ?: plainTitle)
 
         setMask(plugin.configYml, "items-gui")
 
@@ -154,8 +157,6 @@ class ItemsMenu(
                 plugin.configYml.getStringOrNull("$path.model")
             ) ?: fallback
 
-            // A locked-model swaps in when there's no page to turn to;
-            // without one the button hides at the first/last page.
             val locked = plugin.configYml.getStringOrNull("$path.locked-model")?.let {
                 pack()?.decorateGuiItem(fallback.clone(), it)
             }
@@ -200,11 +201,11 @@ class ItemsMenu(
             val icon = ItemStackBuilder(entry.items.first().itemStack)
                 .setDisplayName(
                     plugin.configYml.getFormattedString("items-gui.category-item.name")
-                        .replace("%category%", entry.name)
+                        .replace(oldValue = "%category%", newValue = entry.name)
                 )
                 .addLoreLines(
                     plugin.configYml.getFormattedStrings("items-gui.category-item.lore").map {
-                        it.replace("%count%", entry.items.size.toString())
+                        it.replace(oldValue = "%count%", newValue = entry.items.size.toString())
                     }
                 )
                 .build()

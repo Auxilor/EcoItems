@@ -18,12 +18,12 @@ class MaterialCountPlaceholder(
     private val pattern = Pattern.compile("material_count_[a-z0-9_]+")
 
     override fun getValue(args: String, context: PlaceholderContext): String {
-        if (freeVersion) {
-            return "0"
-        }
         val materialId = args.removePrefix("material_count_")
-        val stack = context.itemStack ?: return "0"
-        return materials.getModularMaterials(stack).values.count { it.getID() == materialId }.toString()
+        val stack = context.itemStack?.takeUnless { freeVersion }
+        val count = stack?.let { item ->
+            materials.getModularMaterials(item).values.count { it.getID() == materialId }
+        }
+        return (count ?: 0).toString()
     }
 
     override fun getPattern(): Pattern = pattern

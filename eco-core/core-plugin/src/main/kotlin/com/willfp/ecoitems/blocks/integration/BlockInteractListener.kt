@@ -1,6 +1,9 @@
 package com.willfp.ecoitems.blocks.integration
 
+import com.willfp.ecoitems.core.world.center
+import com.willfp.ecoitems.blocks.service.EcoBlock
 import com.willfp.ecoitems.blocks.service.EcoBlockService
+import com.willfp.ecoitems.blocks.service.PlacedBlock
 import com.willfp.ecoitems.core.worldguard.WorldGuardFlags
 import com.willfp.ecoitems.items.service.BrokenItems
 import com.willfp.ecoitems.items.service.EcoItemService
@@ -10,6 +13,7 @@ import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.Sound
 import org.bukkit.SoundCategory
+import org.bukkit.block.Block
 import org.bukkit.enchantments.Enchantment
 import org.bukkit.entity.Player
 import org.bukkit.event.Event
@@ -26,7 +30,15 @@ import wiki.ecohub.game.entity.player.useItemOn
 import wiki.ecohub.game.item.isEmptyStack
 import wiki.ecohub.provider.protection.ExternalAntigriefService
 
-/** Clicking placed custom blocks: note block tuning, click effects and stripping. */
+/**
+ * Clicking placed custom blocks: note block tuning, click effects and stripping.
+ *
+ * In `onClickEffects`: placing something is not a click on the block underneath.
+ *
+ * In `strip`: keep the orientation when the stripped variant is directional too.
+ *
+ * `damageTool`: One point of vanilla-style durability loss, honoring unbreaking.
+ */
 class BlockInteractListener(
     private val blocks: EcoBlockService,
     private val items: EcoItemService,
@@ -40,23 +52,13 @@ class BlockInteractListener(
      */
     @EventHandler(priority = EventPriority.LOWEST)
     fun onInteractCustomBlock(event: PlayerInteractEvent) {
-        if (event.action != Action.RIGHT_CLICK_BLOCK) {
-            return
-        }
-
-        val block = event.clickedBlock ?: return
-        if (block.type != Material.NOTE_BLOCK || blocks.at(block) == null) {
-            return
-        }
-
+        val block = event.clickedBlock?.takeIf { event.action == Action.RIGHT_CLICK_BLOCK && isCustomNoteBlock(it) }
         val inventory = event.player.inventory
-        if (event.player.isSneaking &&
-            !(inventory.itemInMainHand.isEmptyStack && inventory.itemInOffHand.isEmptyStack)
-        ) {
-            return
-        }
+        val isHolding = !(inventory.itemInMainHand.isEmptyStack && inventory.itemInOffHand.isEmptyStack)
 
-        event.setUseInteractedBlock(Event.Result.DENY)
+        if (block != null && !(event.player.isSneaking && isHolding)) {
+            event.setUseInteractedBlock(Event.Result.DENY)
+        }
     }
 
     /**
@@ -66,132 +68,108 @@ class BlockInteractListener(
      */
     @EventHandler(priority = EventPriority.MONITOR)
     fun onUseItemOnCustomBlock(event: PlayerInteractEvent) {
-        if (event.action != Action.RIGHT_CLICK_BLOCK) {
-            return
-        }
-        if (event.useInteractedBlock() != Event.Result.DENY || event.useItemInHand() == Event.Result.DENY) {
-            return
-        }
+        val isDeniedBlockUse = event.action == Action.RIGHT_CLICK_BLOCK &&
+            event.useInteractedBlock() == Event.Result.DENY &&
+            event.useItemInHand() != Event.Result.DENY
+        val block = event.clickedBlock?.takeIf { isDeniedBlockUse && isCustomNoteBlock(it) }
+        val hand = event.hand
 
-        val block = event.clickedBlock ?: return
-        if (block.type != Material.NOTE_BLOCK || blocks.at(block) == null) {
-            return
+        if (block != null && hand != null) {
+            event.player.useItemOn(hand, block, event.blockFace, event.clickedPosition)
         }
-
-        event.player.useItemOn(event.hand ?: return, block, event.blockFace, event.clickedPosition)
     }
 
     /** Punch / right-click effects on placed custom blocks. */
     @EventHandler
     fun onClickEffects(event: PlayerInteractEvent) {
-        if (event.hand != EquipmentSlot.HAND) {
-            return
+        val rightClick = event.action == Action.RIGHT_CLICK_BLOCK
+        val isBlockClick = event.hand == EquipmentSlot.HAND && (rightClick || event.action == Action.LEFT_CLICK_BLOCK)
+        val holding = if (isBlockClick && rightClick) items.itemOf(event.item) else null
+        val isPlacing = holding?.block != null || holding?.furniture != null
+        val block = event.clickedBlock?.takeIf { isBlockClick && !isPlacing }
+        val placed = block?.let { blocks.at(it) }
+
+        if (block != null && placed != null &&
+            worldGuard.test(event.player, block.location, WorldGuardFlags.BLOCK_INTERACT)
+        ) {
+            placed.block.effects.dispatch(
+                placed.block.effects.clickEvent(rightClick, event.player.isSneaking),
+                event.player,
+                block.center,
+                block
+            )
         }
-
-        val rightClick = when (event.action) {
-            Action.RIGHT_CLICK_BLOCK -> true
-            Action.LEFT_CLICK_BLOCK -> false
-            else -> return
-        }
-
-        // Placing something is not a click on the block underneath.
-        val holding = items.itemOf(event.item)
-        if (rightClick && (holding?.block != null || holding?.furniture != null)) {
-            return
-        }
-
-        val block = event.clickedBlock ?: return
-        val placed = blocks.at(block) ?: return
-
-        if (!worldGuard.test(event.player, block.location, WorldGuardFlags.BLOCK_INTERACT)) {
-            return
-        }
-
-        placed.block.effects.dispatch(
-            placed.block.effects.clickEvent(rightClick, event.player.isSneaking),
-            event.player,
-            block.location.add(0.5, 0.5, 0.5),
-            block
-        )
     }
 
     /** Right-clicking a custom log with an axe strips it, vanilla-style. */
     @EventHandler(priority = EventPriority.HIGH)
     fun onStrip(event: PlayerInteractEvent) {
-        if (event.action != Action.RIGHT_CLICK_BLOCK || event.hand != EquipmentSlot.HAND) {
-            return
+        val isAxeClick = event.action == Action.RIGHT_CLICK_BLOCK && event.hand == EquipmentSlot.HAND
+        val tool = event.item?.takeIf { isAxeClick && it.type.name.endsWith("_AXE") }
+        val clicked = tool?.let { event.clickedBlock }
+        val placed = clicked?.let { blocks.at(it) }
+        val target = placed?.run { block.stripsTo }?.let { blocks.getBlock(it) }
+
+        val isStrippable = tool != null && clicked != null && placed != null && target != null
+        if (isStrippable && ExternalAntigriefService.canBreakBlock(event.player, clicked)) {
+            strip(event, tool, clicked, placed, target)
         }
-
-        val tool = event.item ?: return
-        if (!tool.type.name.endsWith("_AXE")) {
-            return
-        }
-
-        val block = event.clickedBlock ?: return
-        val placed = blocks.at(block) ?: return
-        val target = placed.block.stripsTo?.let { blocks.getBlock(it) } ?: return
-        val player = event.player
-
-        if (!ExternalAntigriefService.canBreakBlock(player, block)) {
-            return
-        }
-
-        if (broken.isBroken(tool)) {
-            event.isCancelled = true
-            broken.sendBrokenMessage(player)
-            return
-        }
-
-        // Keep the orientation when the stripped variant is directional too.
-        val orientation = if (target.orientations.size == placed.block.orientations.size) {
-            placed.orientation
-        } else {
-            0
-        }
-        val data = blocks.blockData(target, orientation) ?: return
-
-        event.isCancelled = true
-        block.setBlockData(data, false)
-        block.world.playSound(
-            block.location.add(0.5, 0.5, 0.5),
-            Sound.ITEM_AXE_STRIP,
-            SoundCategory.BLOCKS,
-            1.0f,
-            1.0f
-        )
-        player.swingMainHand()
-        damageTool(player, tool)
     }
 
-    /** One point of vanilla-style durability loss, honoring unbreaking. */
+    private fun strip(
+        event: PlayerInteractEvent,
+        tool: ItemStack,
+        block: Block,
+        placed: PlacedBlock,
+        target: EcoBlock
+    ) {
+        val player = event.player
+        val isBroken = broken.isBroken(tool)
+        val orientation = if (target.orientations.size == placed.block.orientations.size) placed.orientation else 0
+        val data = if (isBroken) null else blocks.blockData(target, orientation)
+
+        if (isBroken) {
+            event.isCancelled = true
+            broken.sendBrokenMessage(player)
+        }
+
+        if (data != null) {
+            event.isCancelled = true
+            block.setBlockData(data, false)
+            block.world.playSound(block.center, Sound.ITEM_AXE_STRIP, SoundCategory.BLOCKS, 1.0f, 1.0f)
+            player.swingMainHand()
+            damageTool(player, tool)
+        }
+    }
+
+    private fun isCustomNoteBlock(block: Block): Boolean =
+        block.type == Material.NOTE_BLOCK && blocks.at(block) != null
+
     private fun damageTool(player: Player, tool: ItemStack) {
-        if (player.gameMode == GameMode.CREATIVE) {
-            return
-        }
-
-        if ((tool.itemMeta as? Damageable)?.isUnbreakable != false) {
-            return
-        }
-
+        val isBreakable = (tool.itemMeta as? Damageable)?.isUnbreakable == false
         val unbreaking = tool.getEnchantmentLevel(Enchantment.UNBREAKING)
-        if (unbreaking > 0 && Random.nextInt(unbreaking + 1) != 0) {
-            return
-        }
+        val canDamage = player.gameMode != GameMode.CREATIVE && isBreakable &&
+            (unbreaking <= 0 || Random.nextInt(unbreaking + 1) == 0)
 
+        if (canDamage) {
+            applyDamage(player, tool)
+        }
+    }
+
+    private fun applyDamage(player: Player, tool: ItemStack) {
         val damageEvent = PlayerItemDamageEvent(player, tool, 1)
         Bukkit.getPluginManager().callEvent(damageEvent)
-        if (damageEvent.isCancelled) {
-            return
-        }
+        val meta = if (damageEvent.isCancelled) null else tool.itemMeta as? Damageable
 
-        val meta = tool.itemMeta as? Damageable ?: return
-        meta.damage += damageEvent.damage
-        val max = if (meta.hasMaxDamage()) meta.maxDamage else tool.type.maxDurability.toInt()
-        if (meta.damage >= max) {
-            tool.amount = 0
-            player.world.playSound(player.location, Sound.ENTITY_ITEM_BREAK, SoundCategory.PLAYERS, 1.0f, 1.0f)
-        } else {
-            tool.itemMeta = meta
+        if (meta != null) {
+            meta.damage += damageEvent.damage
+            val max = if (meta.hasMaxDamage()) meta.maxDamage else tool.type.maxDurability.toInt()
+            if (meta.damage >= max) {
+                tool.amount = 0
+                player.world.playSound(player.location, Sound.ENTITY_ITEM_BREAK, SoundCategory.PLAYERS, 1.0f, 1.0f)
+            } else {
+                tool.itemMeta = meta
+            }
         }
     }
 }

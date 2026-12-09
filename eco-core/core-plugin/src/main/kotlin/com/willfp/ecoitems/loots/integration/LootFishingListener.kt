@@ -18,13 +18,12 @@ import org.bukkit.event.player.PlayerFishEvent
 class LootFishingListener(private val loots: LootService) : Listener {
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     fun onFish(event: PlayerFishEvent) {
-        if (event.state != PlayerFishEvent.State.CAUGHT_FISH) {
-            return
-        }
+        val caught = (event.caught as? Item)?.takeIf { event.state == PlayerFishEvent.State.CAUGHT_FISH }
+        val roll = caught?.let { loots.rollFishing(event.hook.location, event.player) }
 
-        val caught = event.caught as? Item ?: return
-        val roll = loots.rollFishing(event.hook.location, event.player) ?: return
-        caught.itemStack = roll.item
-        event.expToDrop += roll.experience
+        if (caught != null && roll != null) {
+            caught.itemStack = roll.item
+            event.expToDrop += roll.experience
+        }
     }
 }

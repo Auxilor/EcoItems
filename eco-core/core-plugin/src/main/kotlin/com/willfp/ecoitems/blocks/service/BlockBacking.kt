@@ -9,14 +9,34 @@ import org.bukkit.block.data.MultipleFacing
 import org.bukkit.block.data.type.NoteBlock
 import org.bukkit.block.data.type.Tripwire
 
+private const val NOTE_STATE_OFFSET = 26
+private const val NOTES = 25
+private const val POWERED_OFFSET = 400
+private val POWERED_VANILLA_STATES = 374..398
+
+private val sixFacesInBitOrder =
+    listOf(BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST, BlockFace.UP, BlockFace.DOWN)
+
+private val tripwireFlagsInBitOrder =
+    listOf(BlockFace.EAST, BlockFace.WEST, BlockFace.SOUTH, BlockFace.NORTH).map { faceBit(it) } + listOf(
+        TripwireBit({ it.isAttached }, { data, on -> data.isAttached = on }),
+        TripwireBit({ it.isDisarmed }, { data, on -> data.isDisarmed = on }),
+        TripwireBit({ it.isPowered }, { data, on -> data.isPowered = on })
+    )
+
 /**
  * The vanilla blocks custom blocks hijack. Each backing maps a "variation"
  * number to one unused blockstate permutation - the state itself is the
  * block's identity, so no per-location storage is needed. The state math
  * matches what the migration tools import from, so worlds and configs
  * carry over exactly.
+ *
+ * Deprecated Instrument type ids are used on purpose: they are the vanilla state values.
+ *
+ * Chorus and mushroom blocks pack N/S/E/W/U/D into bits 0 to 5. Tripwires pack the
+ * E/W/S/N faces then attached, disarmed and powered into bits 0 to 6.
  */
-@Suppress("DEPRECATION") // Instrument type ids are the vanilla state values.
+@Suppress("DEPRECATION")
 enum class BlockBacking(
     val material: Material,
     val variations: IntRange,
@@ -31,21 +51,22 @@ enum class BlockBacking(
      * raw state 799 makes imported tail variations (774/775) ambiguous, so
      * we stop at 773.
      */
-    NOTEBLOCK(Material.NOTE_BLOCK, 0..773, solid = true, vanillaHardness = 0.8) {
+    NOTEBLOCK(Material.NOTE_BLOCK, variations = 0..773, solid = true, vanillaHardness = 0.8) {
         override fun createBlockData(variation: Int): BlockData {
-            val raw = variation + 26
+            val raw = variation + NOTE_STATE_OFFSET
             return (material.createBlockData() as NoteBlock).apply {
-                instrument = Instrument.getByType(((raw % 400) / 25).toByte())!!
-                note = Note(raw % 25)
-                isPowered = raw >= 400
+                instrument = checkNotNull(Instrument.getByType((raw % POWERED_OFFSET / NOTES).toByte()))
+                note = Note(raw % NOTES)
+                isPowered = raw >= POWERED_OFFSET
             }
         }
 
-        override fun variationOf(data: BlockData): Int? {
-            val noteBlock = data as? NoteBlock ?: return null
-            val raw = noteBlock.instrument.type * 25 + noteBlock.note.id + if (noteBlock.isPowered) 400 else 0
-            return (raw - 26).takeIf { it in variations }
-        }
+        override fun variationOf(data: BlockData): Int? =
+            (data as? NoteBlock)?.let { noteBlock ->
+                val powered = if (noteBlock.isPowered) POWERED_OFFSET else 0
+                val raw = noteBlock.instrument.type * NOTES + noteBlock.note.id + powered
+                (raw - NOTE_STATE_OFFSET).takeIf { it in variations }
+            }
 
         /**
          * Redstone powers vanilla note blocks, which moves them from raw
@@ -53,45 +74,30 @@ enum class BlockBacking(
          * variation space. Never hand those states out, or a powered vanilla
          * note block would read back as a custom block.
          */
-        override fun isReserved(variation: Int) = variation in 374..398
+        override fun isReserved(variation: Int) = variation in POWERED_VANILLA_STATES
     },
 
     /**
      * Seven boolean properties packed into a 7-bit code. Code 0 (a plain
      * placed string) stays vanilla.
      */
-    STRINGBLOCK(Material.TRIPWIRE, 1..127, solid = false, vanillaHardness = 0.0) {
-        override fun createBlockData(variation: Int): BlockData {
-            return (material.createBlockData() as Tripwire).apply {
-                setFace(BlockFace.EAST, variation and 1 != 0)
-                setFace(BlockFace.WEST, variation and 2 != 0)
-                setFace(BlockFace.SOUTH, variation and 4 != 0)
-                setFace(BlockFace.NORTH, variation and 8 != 0)
-                isAttached = variation and 16 != 0
-                isDisarmed = variation and 32 != 0
-                isPowered = variation and 64 != 0
+    STRINGBLOCK(Material.TRIPWIRE, variations = 1..127, solid = false, vanillaHardness = 0.0) {
+        override fun createBlockData(variation: Int): BlockData =
+            (material.createBlockData() as Tripwire).apply {
+                tripwireFlagsInBitOrder.forEachIndexed { bit, flag -> flag.write(this, variation and (1 shl bit) != 0) }
             }
-        }
 
-        override fun variationOf(data: BlockData): Int? {
-            val tripwire = data as? Tripwire ?: return null
-            var code = 0
-            if (tripwire.hasFace(BlockFace.EAST)) code = code or 1
-            if (tripwire.hasFace(BlockFace.WEST)) code = code or 2
-            if (tripwire.hasFace(BlockFace.SOUTH)) code = code or 4
-            if (tripwire.hasFace(BlockFace.NORTH)) code = code or 8
-            if (tripwire.isAttached) code = code or 16
-            if (tripwire.isDisarmed) code = code or 32
-            if (tripwire.isPowered) code = code or 64
-            return code.takeIf { it in variations }
-        }
+        override fun variationOf(data: BlockData): Int? =
+            (data as? Tripwire)?.let { tripwire ->
+                packBits(tripwireFlagsInBitOrder.map { it.read(tripwire) }).takeIf { it in variations }
+            }
     },
 
     /**
      * Six connection faces packed into a 6-bit code. Code 0 (an isolated
      * plant) stays vanilla.
      */
-    CHORUS(Material.CHORUS_PLANT, 1..63, solid = false, vanillaHardness = 0.4) {
+    CHORUS(Material.CHORUS_PLANT, variations = 1..63, solid = false, vanillaHardness = 0.4) {
         override fun createBlockData(variation: Int): BlockData = sixFaceData(material, variation)
 
         override fun variationOf(data: BlockData): Int? =
@@ -106,21 +112,21 @@ enum class BlockBacking(
      * combinations. Grown mushrooms are normalized away from assigned states,
      * but generation in mushroom-heavy biomes can still collide.
      */
-    MUSHROOM(Material.BROWN_MUSHROOM_BLOCK, 0..62, solid = true, vanillaHardness = 0.2) {
+    MUSHROOM(Material.BROWN_MUSHROOM_BLOCK, variations = 0..62, solid = true, vanillaHardness = 0.2) {
         override fun createBlockData(variation: Int): BlockData = sixFaceData(material, variation)
 
         override fun variationOf(data: BlockData): Int? =
             sixFaceCode(data)?.takeIf { it in variations }
     },
 
-    MUSHROOM_RED(Material.RED_MUSHROOM_BLOCK, 0..62, solid = true, vanillaHardness = 0.2) {
+    MUSHROOM_RED(Material.RED_MUSHROOM_BLOCK, variations = 0..62, solid = true, vanillaHardness = 0.2) {
         override fun createBlockData(variation: Int): BlockData = sixFaceData(material, variation)
 
         override fun variationOf(data: BlockData): Int? =
             sixFaceCode(data)?.takeIf { it in variations }
     },
 
-    MUSHROOM_STEM(Material.MUSHROOM_STEM, 0..62, solid = true, vanillaHardness = 0.2) {
+    MUSHROOM_STEM(Material.MUSHROOM_STEM, variations = 0..62, solid = true, vanillaHardness = 0.2) {
         override fun createBlockData(variation: Int): BlockData = sixFaceData(material, variation)
 
         override fun variationOf(data: BlockData): Int? =
@@ -163,25 +169,18 @@ enum class BlockBacking(
     }
 }
 
-/** N/S/E/W/U/D packed into bits 1/2/4/8/16/32 (chorus and mushroom blocks). */
 private fun sixFaceData(material: Material, code: Int): BlockData =
     (material.createBlockData() as MultipleFacing).apply {
-        setFace(BlockFace.NORTH, code and 1 != 0)
-        setFace(BlockFace.SOUTH, code and 2 != 0)
-        setFace(BlockFace.EAST, code and 4 != 0)
-        setFace(BlockFace.WEST, code and 8 != 0)
-        setFace(BlockFace.UP, code and 16 != 0)
-        setFace(BlockFace.DOWN, code and 32 != 0)
+        sixFacesInBitOrder.forEachIndexed { bit, face -> setFace(face, code and (1 shl bit) != 0) }
     }
 
-private fun sixFaceCode(data: BlockData): Int? {
-    val facing = data as? MultipleFacing ?: return null
-    var code = 0
-    if (facing.hasFace(BlockFace.NORTH)) code = code or 1
-    if (facing.hasFace(BlockFace.SOUTH)) code = code or 2
-    if (facing.hasFace(BlockFace.EAST)) code = code or 4
-    if (facing.hasFace(BlockFace.WEST)) code = code or 8
-    if (facing.hasFace(BlockFace.UP)) code = code or 16
-    if (facing.hasFace(BlockFace.DOWN)) code = code or 32
-    return code
-}
+private fun sixFaceCode(data: BlockData): Int? =
+    (data as? MultipleFacing)?.let { facing -> packBits(sixFacesInBitOrder.map { facing.hasFace(it) }) }
+
+private fun packBits(flags: List<Boolean>): Int =
+    flags.withIndex().sumOf { (bit, isSet) -> if (isSet) 1 shl bit else 0 }
+
+/** One tripwire state flag: reads it from, and writes it to, the block data. */
+private class TripwireBit(val read: (Tripwire) -> Boolean, val write: (Tripwire, Boolean) -> Unit)
+
+private fun faceBit(face: BlockFace) = TripwireBit({ it.hasFace(face) }, { data, on -> data.setFace(face, on) })

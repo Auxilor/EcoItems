@@ -66,13 +66,9 @@ class Hud(
         return this.id == other.id
     }
 
-    override fun hashCode(): Int {
-        return Objects.hash(this.id)
-    }
+    override fun hashCode(): Int = Objects.hash(this.id)
 
-    override fun toString(): String {
-        return "Hud{$id}"
-    }
+    override fun toString(): String = "Hud{$id}"
 
     override fun onRemove() {
         PlayerBossBars.remove(bossBarId)
@@ -123,5 +119,6 @@ class BossBarOptions(plugin: EcoPlugin, id: String, config: Config) {
             }
     } ?: BossBar.Overlay.PROGRESS
 
-    val progress: Float = (config.getDoubleOrNull("progress") ?: 1.0).toFloat().coerceIn(0f, 1f)
+    val progress: Float = (config.getDoubleOrNull("progress") ?: 1.0).toFloat()
+        .coerceIn(minimumValue = 0f, maximumValue = 1f)
 }

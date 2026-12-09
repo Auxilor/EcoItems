@@ -11,6 +11,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import org.bukkit.Location
 import org.bukkit.entity.ArmorStand
+import org.bukkit.entity.Entity
 import org.bukkit.entity.ItemDisplay
 import org.bukkit.entity.Player
 import wiki.ecohub.core.plugin.EcoPlugin
@@ -26,6 +27,20 @@ import wiki.ecohub.ui.text.toComponent
  * look direction and WASD (read from the player input API - vehicles need
  * 1.21.3+ and stay parked elsewhere). The whole entity stack
  * (display, hitboxes, seats) translates together each tick.
+ *
+ * In `drive`: Only the first seat drives.
+ *
+ * In `steer`: The whole stack moves together or not at all; on Folia a piece
+ * straddling a region border can't be moved from this thread. Every entity of
+ * the furniture moves by the same offset; the ridden seat keeps its passenger
+ * through the teleport.
+ *
+ * In `targetFor`: Two blocks of headroom, with a one-block step up on the ground.
+ * Ground vehicles fall; flying vehicles hover.
+ *
+ * `warnNoFuel`: Rate-limits the warning to once a second.
+ *
+ * `passable`: Blocks this thread can't read (a region border, on Folia) count as solid.
  */
 class VehicleTicker(
     private val plugin: EcoPlugin,
@@ -55,95 +70,60 @@ class VehicleTicker(
     }
 
     private fun drive(player: Player) {
-        val stand = player.vehicle as? ArmorStand ?: run {
+        val stand = player.vehicle as? ArmorStand
+
+        if (stand == null) {
             fuelClock.remove(player.uniqueId)
-            return
-        }
-        val placed = furnitureService.fromEntity(stand) ?: return
-        val furniture = placed.furniture ?: return
-        val vehicle = furniture.vehicle ?: return
-
-        // Only the first seat drives.
-        if (placed.seatEntities().firstOrNull()?.uniqueId != stand.uniqueId) {
-            return
         }
 
-        if (!worldGuard.test(player, placed.base.location, WorldGuardFlags.VEHICLE)) {
-            return
+        val placed = stand?.let { furnitureService.fromEntity(it) }
+        val vehicle = placed?.furniture?.vehicle
+        val isDriver = placed != null && placed.seatEntities().firstOrNull()?.uniqueId == stand.uniqueId
+        val canDrive = isDriver && worldGuard.test(player, placed.base.location, WorldGuardFlags.VEHICLE)
+
+        if (placed != null && vehicle != null && canDrive) {
+            steer(player, placed, vehicle)
         }
+    }
 
-        val input = player.currentInput
-        var throttle = 0.0
-        if (input.isForward) throttle += 1.0
-        if (input.isBackward) throttle -= BACKWARD_FACTOR
+    private fun steer(player: Player, placed: PlacedFurniture, vehicle: FurnitureVehicle) {
+        val movement = movementOf(player, vehicle)
+        val parts = listOf(placed.base) + placed.seatEntities() + placed.interactionEntities()
+        val canMove = parts.all { it.isReachable() } && (!movement.isMoving || consumeFuel(player, vehicle))
+        val from = placed.base.location
+        val target = if (canMove) targetFor(from, movement) else null
+        val delta = target?.run { clone().subtract(from) }
+        val isStill = delta != null && delta.lengthSquared() < MIN_MOVE_SQUARED && movement.yaw == from.yaw - HALF_TURN
 
-        val flying = vehicle.flySpeed > 0
-        var vertical = 0.0
-        if (flying && input.isJump) {
-            vertical = vehicle.flySpeed
-        }
-
-        val base = placed.base
-        val from = base.location
-
-        // The whole stack moves together or not at all; on Folia a piece
-        // straddling a region border can't be moved from this thread.
-        val parts = listOf(base) + placed.seatEntities() + placed.interactionEntities()
-        if (!parts.all { it.isReachable() }) {
-            return
-        }
-
-        if ((throttle != 0.0 || vertical != 0.0) && !consumeFuel(player, vehicle)) {
-            return
-        }
-
-        val radians = Math.toRadians(player.location.yaw.toDouble())
-        var target = from.clone().add(
-            -sin(radians) * vehicle.speed * throttle,
-            vertical,
-            cos(radians) * vehicle.speed * throttle
-        )
-
-        // Two blocks of headroom, with a one-block step up on the ground.
-        if (blocked(target)) {
-            val stepped = target.clone().add(0.0, 1.0, 0.0)
-            target = if (!blocked(stepped) && !passable(from.clone().add(0.0, -0.6, 0.0))) {
-                stepped
-            } else {
-                from.clone().add(0.0, vertical, 0.0)
+        if (target != null && delta != null && !isStill) {
+            if (movement.isMoving) {
+                smoke(vehicle, target, movement.yaw)
             }
+
+            move(parts, delta, movement.yaw)
         }
+    }
 
-        // Ground vehicles fall; flying vehicles hover.
-        if (!flying && passable(target.clone().add(0.0, -0.6, 0.0))) {
-            target.add(0.0, -GRAVITY, 0.0)
-        }
+    private fun movementOf(player: Player, vehicle: FurnitureVehicle): Movement {
+        val input = player.currentInput
+        val throttle = (if (input.isForward) 1.0 else 0.0) - if (input.isBackward) BACKWARD_FACTOR else 0.0
+        val isFlying = vehicle.flySpeed > 0
+        val vertical = if (isFlying && input.isJump) vehicle.flySpeed else 0.0
 
-        val delta = target.clone().subtract(from)
-        if (delta.lengthSquared() < 1.0E-6 && player.location.yaw == from.yaw - 180f) {
-            return
-        }
+        return Movement(
+            yaw = player.location.yaw,
+            forward = vehicle.speed * throttle,
+            vertical = vertical,
+            isFlying = isFlying,
+            isMoving = throttle != 0.0 || vertical != 0.0
+        )
+    }
 
-        val yaw = player.location.yaw
-
-        val particle = vehicle.smokeParticle
-        if (particle != null && (throttle != 0.0 || vertical != 0.0)) {
-            val (sx, sz) = FurnitureGeometry.rotate(vehicle.smokeOffset[0], vehicle.smokeOffset[2], yaw)
-            target.world?.spawnParticle(
-                particle,
-                target.clone().add(sx, vehicle.smokeOffset[1], sz),
-                vehicle.smokeAmount,
-                0.05, 0.05, 0.05,
-                0.01
-            )
-        }
-
-        // Move every entity of the furniture by the same offset; the ridden
-        // seat keeps its passenger through the teleport.
+    private fun move(parts: List<Entity>, delta: Location, yaw: Float) {
         for (entity in parts) {
             val to = entity.location.add(delta.x, delta.y, delta.z)
             if (entity is ItemDisplay) {
-                to.yaw = yaw + 180f
+                to.yaw = yaw + HALF_TURN
             }
             entity.teleportWithPassengers(to).exceptionally { error ->
                 plugin.logger.warning("Could not move vehicle part: $error")
@@ -152,46 +132,105 @@ class VehicleTicker(
         }
     }
 
+    private fun targetFor(from: Location, movement: Movement): Location {
+        val radians = Math.toRadians(movement.yaw.toDouble())
+        val ahead = from.clone().add(
+            -sin(radians) * movement.forward,
+            movement.vertical,
+            cos(radians) * movement.forward
+        )
+        val stepped = ahead.clone().add(0.0, 1.0, 0.0)
+        val target = when {
+            !blocked(ahead) -> ahead
+            !blocked(stepped) && !passable(from.clone().add(0.0, -GROUND_PROBE, 0.0)) -> stepped
+            else -> from.clone().add(0.0, movement.vertical, 0.0)
+        }
+
+        if (!movement.isFlying && passable(target.clone().add(0.0, -GROUND_PROBE, 0.0))) {
+            target.add(0.0, -GRAVITY, 0.0)
+        }
+
+        return target
+    }
+
+    private fun smoke(vehicle: FurnitureVehicle, target: Location, yaw: Float) {
+        val particle = vehicle.smokeParticle
+        val (sx, sz) = FurnitureGeometry.rotate(x = vehicle.smokeOffset[0], z = vehicle.smokeOffset[2], yaw = yaw)
+
+        if (particle != null) {
+            target.world?.spawnParticle(
+                particle,
+                target.clone().add(sx, vehicle.smokeOffset[1], sz),
+                vehicle.smokeAmount,
+                SMOKE_SPREAD,
+                SMOKE_SPREAD,
+                SMOKE_SPREAD,
+                SMOKE_SPEED
+            )
+        }
+    }
+
     private fun blocked(displayLocation: Location): Boolean =
         !passable(displayLocation) || !passable(displayLocation.clone().add(0.0, 1.0, 0.0))
 
-    // Blocks this thread can't read (a region border, on Folia) count as solid.
     private fun passable(location: Location): Boolean =
         location.isReachable() && location.block.isPassable
 
     /** True while there's fuel to burn (or none is needed). */
     private fun consumeFuel(player: Player, vehicle: FurnitureVehicle): Boolean {
-        if (!vehicle.needsFuel) {
-            return true
-        }
-
         val now = System.currentTimeMillis()
         val burningSince = fuelClock[player.uniqueId]
-        if (burningSince != null && now - burningSince < vehicle.fuelSeconds * 1000L) {
-            return true
-        }
-
-        for (stack in player.inventory.storageContents) {
-            if (stack == null || vehicle.fuelTestables().none { it.matches(stack) }) {
-                continue
+        val isBurning = !vehicle.needsFuel ||
+            burningSince != null && now - burningSince < vehicle.fuelSeconds * MILLIS_PER_SECOND
+        val fuel = if (isBurning) {
+            null
+        } else {
+            player.inventory.storageContents.firstOrNull { stack ->
+                stack != null && vehicle.fuelTestables().any { it.matches(stack) }
             }
-
-            stack.amount -= 1
-            fuelClock[player.uniqueId] = now
-            return true
         }
 
-        // Rate-limit the warning to once a second.
-        if (now - (lastFuelWarning[player.uniqueId] ?: 0) > 1000) {
-            lastFuelWarning[player.uniqueId] = now
+        if (fuel != null) {
+            fuel.amount -= 1
+            fuelClock[player.uniqueId] = now
+        } else if (!isBurning) {
+            warnNoFuel(player, now)
+        }
+
+        return isBurning || fuel != null
+    }
+
+    private fun warnNoFuel(player: Player, now: Long) {
+        var shouldWarn = false
+
+        lastFuelWarning.compute(player.uniqueId) { _, last ->
+            shouldWarn = now - (last ?: 0) > MILLIS_PER_SECOND
+            if (shouldWarn) now else last
+        }
+
+        if (shouldWarn) {
             player.asAudience().sendActionBar(
                 plugin.langYml.getString("messages.vehicle-no-fuel").formatEco().toComponent()
             )
         }
-        return false
     }
 
+    /** One tick of steering: facing, blocks forward, blocks up, whether gravity is off, and whether any key is held. */
+    private data class Movement(
+        val yaw: Float,
+        val forward: Double,
+        val vertical: Double,
+        val isFlying: Boolean,
+        val isMoving: Boolean
+    )
+
     private companion object {
+        const val GROUND_PROBE = 0.6
+        const val MIN_MOVE_SQUARED = 1.0E-6
+        const val HALF_TURN = 180f
+        const val SMOKE_SPREAD = 0.05
+        const val SMOKE_SPEED = 0.01
+        const val MILLIS_PER_SECOND = 1000L
         const val GRAVITY = 0.4
         const val BACKWARD_FACTOR = 0.4
     }

@@ -9,7 +9,5 @@ import wiki.ecohub.rules.holder.slot.SlotType
 class EcoItemFinder(private val items: EcoItemService) : ItemHolderFinder<EcoItem>() {
     override fun find(item: ItemStack): List<EcoItem> = listOfNotNull(items.itemOf(item))
 
-    override fun isValidInSlot(holder: EcoItem, slot: SlotType): Boolean {
-        return holder.slot.isOrContains(slot)
-    }
+    override fun isValidInSlot(holder: EcoItem, slot: SlotType): Boolean = holder.slot.isOrContains(slot)
 }

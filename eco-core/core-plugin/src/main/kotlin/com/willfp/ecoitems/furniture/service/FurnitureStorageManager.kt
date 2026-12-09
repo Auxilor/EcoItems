@@ -72,13 +72,15 @@ class FurnitureStorageManager(private val plugin: EcoPlugin) : Listener {
         player.world.playSound(placed.base.location, storage.openSound, SoundCategory.BLOCKS, 1.0f, 1.0f)
     }
 
+    /**
+     * The closer is still counted as a viewer during this event.
+     */
     @EventHandler
     fun onClose(event: InventoryCloseEvent) {
         val holder = event.inventory.holder as? StorageHolder ?: return
 
         persist(holder)
 
-        // The closer is still counted as a viewer during this event.
         if (event.inventory.viewers.size <= 1) {
             open.remove(holder.sessionKey)
         }
@@ -115,11 +117,15 @@ class FurnitureStorageManager(private val plugin: EcoPlugin) : Listener {
     /**
      * The stored shared contents for a broken placement, from the live
      * session when one is open. Personal/disposal contents are not dropped.
+     *
+     * Close every session belonging to this placement.
+     *
+     * On Folia a viewer in another region closes a tick later; empty the
+     * live inventory now so nothing can be taken out after it dropped.
      */
     fun takeContents(placed: PlacedFurniture): List<ItemStack> {
         val baseId = placed.base.uniqueId
 
-        // Close every session belonging to this placement.
         val sessions = open.filterKeys { it.startsWith("$baseId") }
         for ((key, inventory) in sessions) {
             (inventory.holder as? StorageHolder)?.let { persist(it, placed.base) }
@@ -129,8 +135,6 @@ class FurnitureStorageManager(private val plugin: EcoPlugin) : Listener {
 
         val stored = placed.base.persistentDataContainer.get(sharedKey, PersistentDataType.BYTE_ARRAY)
 
-        // On Folia a viewer in another region closes a tick later; empty the
-        // live inventory now so nothing can be taken out after it dropped.
         sessions.values.forEach { it.clear() }
 
         stored ?: return emptyList()

@@ -28,6 +28,9 @@ import wiki.ecohub.ui.text.formatEco
  *
  * The sorting below is redundant (eco canonicalises regardless) but keeps the
  * emitted order readable.
+ *
+ * In `jukeboxJson`: Always the inline form: a plain string would reference the
+ * server's sound_event registry, which doesn't know pack sounds.
  */
 class EcoItemsDatapack(
     private val plugin: EcoPlugin,
@@ -37,52 +40,70 @@ class EcoItemsDatapack(
 ) : DatapackContributor {
     private val gson = GsonBuilder().disableHtmlEscaping().create()
 
+    /**
+     * Paintings and jukebox songs are part of the pack; with it off, the
+     * pack is emitted empty rather than holding content nothing serves.
+     */
     override fun contribute(draft: DatapackDraft) {
-        // Paintings and jukebox songs are part of the pack; with it off, the
-        // pack is emitted empty rather than holding content nothing serves.
-        if (!packEnabled()) {
-            return
+        if (packEnabled()) {
+            contributePaintings(draft)
+            contributeSounds(draft)
         }
+    }
 
+    private fun contributePaintings(draft: DatapackDraft) {
         for (painting in paintings.all().sortedBy { it.id }) {
-            val json = paintingJson(painting) ?: continue
-            val key = key(painting.id) ?: continue
+            val json = paintingJson(painting)
+            val key = json?.let { key(painting.id) }
 
-            draft.put("painting_variant", key, json)
+            if (json != null && key != null) {
+                draft.put("painting_variant", key, json)
+            }
+        }
+    }
+
+    private fun contributeSounds(draft: DatapackDraft) {
+        val sorted = sounds.all().sortedBy { it.id }
+
+        for (sound in sorted) {
+            val jukebox = sound.jukebox
+            val key = jukebox?.let { key(sound.id) }
+
+            if (jukebox != null && key != null) {
+                draft.put("jukebox_song", key, jukeboxJson(sound, jukebox))
+            }
         }
 
-        for (sound in sounds.all().sortedBy { it.id }) {
-            val jukebox = sound.jukebox ?: continue
-            val key = key(sound.id) ?: continue
+        for (sound in sorted) {
+            val instrument = sound.instrument
+            val key = instrument?.let { key(sound.id) }
 
-            draft.put("jukebox_song", key, jukeboxJson(sound, jukebox))
-        }
-
-        for (sound in sounds.all().sortedBy { it.id }) {
-            val instrument = sound.instrument ?: continue
-            val key = key(sound.id) ?: continue
-
-            draft.put("instrument", key, instrumentJson(sound, instrument))
+            if (instrument != null && key != null) {
+                draft.put("instrument", key, instrumentJson(sound, instrument))
+            }
         }
     }
 
     private fun paintingJson(painting: Painting): String? {
         val location = PackLocation.parse(painting.texture)
+        val texturePath = location?.let { "pack/assets/${it.namespace}/textures/painting/${it.path}.png" }
+        val textureExists = texturePath?.let { plugin.dataFolder.resolve(it).exists() } == true
+        val isMissing = location != null && location.namespace != "minecraft" && !textureExists
+
         if (location == null) {
-            plugin.logger.warning("Skipping painting ${painting.id}: texture '${painting.texture}' is not a valid location")
-            return null
-        }
-
-        val textureFile = plugin.dataFolder.resolve(
-            "pack/assets/${location.namespace}/textures/painting/${location.path}.png"
-        )
-        if (!textureFile.exists() && location.namespace != "minecraft") {
             plugin.logger.warning(
-                "Skipping painting ${painting.id}: texture file pack/assets/${location.namespace}/textures/painting/${location.path}.png does not exist"
+                "Skipping painting ${painting.id}: texture '${painting.texture}' is not a valid location"
             )
-            return null
+        } else if (isMissing) {
+            plugin.logger.warning(
+                "Skipping painting ${painting.id}: texture file ${texturePath.orEmpty()} does not exist"
+            )
         }
 
+        return if (location != null && !isMissing) paintingJson(painting, location) else null
+    }
+
+    private fun paintingJson(painting: Painting, location: PackLocation): String {
         val json = JsonObject()
         json.addProperty("asset_id", location.key)
         json.addProperty("width", painting.width)
@@ -96,8 +117,6 @@ class EcoItemsDatapack(
     private fun jukeboxJson(sound: Sound, jukebox: JukeboxSong): String {
         val json = JsonObject()
 
-        // Always the inline form: a plain string would reference the
-        // server's sound_event registry, which doesn't know pack sounds.
         val event = JsonObject()
         event.addProperty("sound_id", sound.key)
         jukebox.range?.let { event.addProperty("range", it) }
@@ -144,17 +163,22 @@ class EcoItemsDatapack(
  * Eco writes to `datapacks/eco_ecoitems` instead, so the old directory has to
  * go: left in place it stays enabled and defines the same painting variant and
  * jukebox song IDs, and pack order silently decides which wins.
+ *
+ * `levelFolder`: The server only scans `<world container>/<level-name>/datapacks`.
+ * Resolving through Bukkit.getWorlds() is wrong on setups where the first
+ * world's folder is dimension-nested (world/dimensions/minecraft/overworld).
  */
 object LegacyDatapack {
     private const val NAME = "ecoitems"
 
     /**
      * Delete the legacy pack, if it's there. Idempotent.
+     *
+     * Only ours: a pack that doesn't hold ecoitems data isn't one we wrote.
      */
     fun remove(plugin: EcoPlugin) {
         val datapack = levelFolder().resolve("datapacks/$NAME")
 
-        // Only ours: a pack that doesn't hold ecoitems data isn't one we wrote.
         if (!datapack.resolve("data/ecoitems").isDirectory) {
             return
         }
@@ -169,11 +193,6 @@ object LegacyDatapack {
         }
     }
 
-    /**
-     * The server only scans `<world container>/<level-name>/datapacks`.
-     * Resolving through Bukkit.getWorlds() is wrong on setups where the first
-     * world's folder is dimension-nested (world/dimensions/minecraft/overworld).
-     */
     private fun levelFolder(): File {
         val properties = Properties()
         val serverProperties = File("server.properties")

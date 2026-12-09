@@ -14,13 +14,13 @@ object ShiftChars {
     private const val BASE = 0xF850
     private const val MAX_POWER = 10
 
-    const val MAX_SHIFT = (1 shl (MAX_POWER + 1)) - 1
+    const val MAX_SHIFT = (1 shl MAX_POWER + 1) - 1
 
     /** Codepoint -> advance in pixels. */
     val advances: Map<Int, Int> = buildMap {
         for (power in 0..MAX_POWER) {
-            put(BASE + power, 1 shl power)
-            put(BASE + MAX_POWER + 1 + power, -(1 shl power))
+            this[BASE + power] = 1 shl power
+            this[BASE + MAX_POWER + 1 + power] = -(1 shl power)
         }
     }
 

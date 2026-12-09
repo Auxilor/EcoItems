@@ -3,13 +3,57 @@ package com.willfp.ecoitems.migration.service
 import java.io.File
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.configuration.file.YamlConfiguration
+import java.util.concurrent.ConcurrentHashMap
 import wiki.ecohub.core.plugin.EcoPlugin
+
+private val CAMEL_HUMP = Regex("([a-z])([A-Z])")
+private val HANDLED_BEHAVIOURS = setOf("block", "furniture", "furniture_sit")
+
+private fun enchantmentsOf(enchants: List<String>): Map<String, Int> = enchants.mapNotNull { raw ->
+    val split = raw.split(":")
+    val key = split.dropLast(1).joinToString(":").lowercase()
+    split.lastOrNull()?.toIntOrNull()?.let { level -> (if (":" in key) key else "minecraft:$key") to level }
+}.toMap()
+
+private fun attributeModifiersOf(slots: ConfigurationSection): List<Map<String, Any>> =
+    slots.getKeys(false).flatMap { slot ->
+    slots.getConfigurationSection(slot)?.let { attributeModifiersOf(slot, it) }.orEmpty()
+    }
+
+private fun attributeModifiersOf(slot: String, attributes: ConfigurationSection): List<Map<String, Any>> =
+    attributes.getKeys(false).map { attribute ->
+            val snake = attribute.replace(CAMEL_HUMP) { match ->
+                "${match.groupValues[1]}_${match.groupValues[2].lowercase()}"
+            }.lowercase()
+            mapOf(
+                "id" to "ecoitems:${slot}_$snake",
+                "type" to "minecraft:$snake",
+                "amount" to attributes.getDouble(attribute),
+                "operation" to "add_value",
+                "slot" to slot.lowercase()
+            )
+    }
 
 /**
  * Imports an ItemsAdder setup: contents/<pack>/ config ymls, the storage
  * caches (for stable block-state ids), and the per-namespace assets. IA
  * assets keep their own namespaces, so texture/model refs inside copied
  * model jsons stay valid.
+ *
+ * In `convertItem`: Block/furniture behaviours live under behaviours: (modern IA) or
+ * specific_properties: (legacy) - accept either regardless of which
+ * top-level section exists.
+ *
+ * In `convertItem`: A custom block renders as its generated block model, so its textures
+ * belong on block.*, not as a flat item texture. Everything else (plain
+ * items, furniture) keeps the item-level texture/model.
+ *
+ * `loadCache`: IA storage caches: maps of "namespace:item" -> state id.
+ *
+ * `copyAssets`: IA assets live per-pack in several possible layouts; copy them all into
+ * pack/assets/<namespace>/ keeping the IA namespace.
+ *
+ * In `copyAssets`: Fully vanilla-structured variants copy as-is.
  */
 class ItemsAdderMigration(private val plugin: EcoPlugin) {
     private val result = MigrationResult(plugin)
@@ -18,7 +62,7 @@ class ItemsAdderMigration(private val plugin: EcoPlugin) {
         plugin.dataFolder.resolve("migrations/ItemsAdder"),
         "contents", "storage"
     )
-    private val usedIds = mutableSetOf<String>()
+    private val usedIds = ConcurrentHashMap.newKeySet<String>()
     private val recipes = ItemsAdderRecipes(result)
 
     private val noteIds = loadCache("real_blocks_note_ids_cache.yml")
@@ -26,6 +70,10 @@ class ItemsAdderMigration(private val plugin: EcoPlugin) {
     private val blocks = ItemsAdderBlocks(result, noteIds, wireIds)
     private val furniture = ItemsAdderFurniture(result)
 
+    /**
+     * Recipes first: they sit in their own section keyed by the item they make,
+     * which needn't be in the same file as that item.
+     */
     fun run(): MigrationResult {
         val contents = source.resolve("contents")
         if (!contents.isDirectory) {
@@ -35,8 +83,6 @@ class ItemsAdderMigration(private val plugin: EcoPlugin) {
 
         val packs = contents.listFiles().orEmpty().filter { it.isDirectory }
 
-        // Recipes first: they sit in their own section keyed by the item they make,
-        // which needn't be in the same file as that item.
         for (pack in packs) {
             for (file in pack.walkTopDown().filter { it.extension == "yml" }) {
                 YamlConfiguration.loadConfiguration(file)
@@ -64,7 +110,6 @@ class ItemsAdderMigration(private val plugin: EcoPlugin) {
         return result
     }
 
-    /** IA storage caches: maps of "namespace:item" -> state id. */
     private fun loadCache(name: String): Map<String, Int> {
         val file = source.resolve("storage/$name")
         if (!file.exists()) return emptyMap()
@@ -72,39 +117,45 @@ class ItemsAdderMigration(private val plugin: EcoPlugin) {
         val yaml = YamlConfiguration.loadConfiguration(file)
         return yaml.getKeys(true)
             .filter { !yaml.isConfigurationSection(it) }
-            .associate { it.replace(".", ":") to yaml.getInt(it) }
+            .associate { it.replace(oldValue = ".", newValue = ":") to yaml.getInt(it) }
     }
 
     private fun convertItem(namespace: String, rawId: String, section: ConfigurationSection) {
-        var id = rawId
-        if (!usedIds.add(id)) {
-            id = "${namespace}_$rawId"
-            result.warn("Duplicate item id $rawId - imported as $id")
-            if (!usedIds.add(id)) return
+        val id = if (usedIds.add(rawId)) {
+            rawId
+        } else {
+            "${namespace}_$rawId".also { result.warn("Duplicate item id $rawId - imported as $it") }
+                .takeIf { usedIds.add(it) }
         }
 
+        if (id != null) {
+            convertItem(IaItem(namespace, rawId, id), section)
+        }
+    }
+
+    private fun convertItem(item: IaItem, section: ConfigurationSection) {
+        val (namespace, rawId, id) = item
         val out = YamlConfiguration()
 
         val resource = section.getConfigurationSection("resource")
-        out.set("item.item", (resource?.getString("material") ?: "PAPER").lowercase())
+        out["item.item"] = (resource?.getString("material") ?: "PAPER").lowercase()
 
         (section.getString("display_name") ?: section.getString("name"))?.let {
-            out.set("item.name", it)
+            out["item.name"] = it
         }
-        if (section.isList("lore")) out.set("item.lore", section.getStringList("lore"))
+        if (section.isList("lore")) {
+            out["item.lore"] = section.getStringList("lore")
+        }
 
         recipes[rawId]?.let { recipe ->
             for ((key, value) in recipe) {
-                out.set("item.recipes.$key", value)
+                out["item.recipes.$key"] = value
             }
             result.recipes++
         }
 
         convertComponents(id, section, out)
 
-        // Block/furniture behaviours live under behaviours: (modern IA) or
-        // specific_properties: (legacy) - accept either regardless of which
-        // top-level section exists.
         val behaviours = section.getConfigurationSection("behaviours")
         val blockConfig = behaviours?.getConfigurationSection("block")
             ?: section.getConfigurationSection("specific_properties.block")
@@ -113,32 +164,33 @@ class ItemsAdderMigration(private val plugin: EcoPlugin) {
         val sitConfig = behaviours?.getConfigurationSection("furniture_sit")
             ?: section.getConfigurationSection("specific_properties.furniture_sit")
 
-        // A custom block renders as its generated block model, so its textures
-        // belong on block.*, not as a flat item texture. Everything else (plain
-        // items, furniture) keeps the item-level texture/model.
-        val madeBlock = blockConfig != null && blocks.convertBlock(namespace, rawId, id, blockConfig, resource, out)
+        val madeBlock = blockConfig != null && blocks.convertBlock(item, blockConfig, resource, out)
         if (!madeBlock) {
             applyItemResource(namespace, resource, out)
         }
 
-        furnitureConfig?.let { furniture.convertFurniture(id, it, sitConfig, out) }
+        furnitureConfig?.let { furniture.convertFurniture(id = id, furniture = it, sit = sitConfig, out = out) }
 
-        behaviours?.getKeys(false)?.forEach { unsupported ->
-            if (unsupported !in setOf("block", "furniture", "furniture_sit")) {
+        warnUnsupported(id, section, behaviours)
+
+        out["effects"] = emptyList<String>()
+        out["conditions"] = emptyList<String>()
+
+        val file = plugin.dataFolder.resolve("items/imported/itemsadder/$id.yml")
+        if (writeConverted(result, file, out)) {
+            result.items++
+        }
+    }
+
+    private fun warnUnsupported(id: String, section: ConfigurationSection, behaviours: ConfigurationSection?) {
+        for (unsupported in behaviours?.getKeys(false).orEmpty()) {
+            if (unsupported !in HANDLED_BEHAVIOURS) {
                 result.warn("Item $id: behaviour '$unsupported' is not supported and was skipped")
             }
         }
 
         if (section.contains("events")) {
             result.warn("Item $id: IA events/actions are not converted - rebuild them as libreforge effects")
-        }
-
-        out.set("effects", emptyList<String>())
-        out.set("conditions", emptyList<String>())
-
-        val file = plugin.dataFolder.resolve("items/imported/itemsadder/$id.yml")
-        if (writeConverted(result, file, out)) {
-            result.items++
         }
     }
 
@@ -147,12 +199,7 @@ class ItemsAdderMigration(private val plugin: EcoPlugin) {
 
         val enchants = section.getStringList("enchants")
         if (enchants.isNotEmpty()) {
-            components["minecraft:enchantments"] = enchants.mapNotNull { raw ->
-                val split = raw.split(":")
-                val level = split.lastOrNull()?.toIntOrNull() ?: return@mapNotNull null
-                val key = split.dropLast(1).joinToString(":").lowercase()
-                (if (":" in key) key else "minecraft:$key") to level
-            }.toMap()
+            components["minecraft:enchantments"] = enchantmentsOf(enchants)
         }
 
         if (section.contains("durability.max_durability")) {
@@ -165,24 +212,9 @@ class ItemsAdderMigration(private val plugin: EcoPlugin) {
             components["minecraft:max_stack_size"] = section.getInt("max_stack_size")
         }
 
-        section.getConfigurationSection("attribute_modifiers")?.let { slots ->
-            val list = mutableListOf<Map<String, Any>>()
-            for (slot in slots.getKeys(false)) {
-                val attributes = slots.getConfigurationSection(slot) ?: continue
-                for (attribute in attributes.getKeys(false)) {
-                    val snake = attribute.replace(Regex("([a-z])([A-Z])")) {
-                        "${it.groupValues[1]}_${it.groupValues[2].lowercase()}"
-                    }.lowercase()
-                    list += mapOf(
-                        "id" to "ecoitems:${slot}_$snake",
-                        "type" to "minecraft:$snake",
-                        "amount" to attributes.getDouble(attribute),
-                        "operation" to "add_value",
-                        "slot" to slot.lowercase()
-                    )
-                }
-            }
-            if (list.isNotEmpty()) components["minecraft:attribute_modifiers"] = list
+        val modifiers = section.getConfigurationSection("attribute_modifiers")?.let { attributeModifiersOf(it) }
+        if (!modifiers.isNullOrEmpty()) {
+            components["minecraft:attribute_modifiers"] = modifiers
         }
 
         if (section.contains("item_flags")) {
@@ -190,30 +222,28 @@ class ItemsAdderMigration(private val plugin: EcoPlugin) {
         }
 
         for ((key, value) in components) {
-            out.set("item.components.$key", value)
+            out["item.components.$key"] = value
         }
     }
 
-    /**
-     * IA assets live per-pack in several possible layouts; copy them all into
-     * pack/assets/<namespace>/ keeping the IA namespace.
-     */
     private fun copyAssets(pack: File) {
         val namespace = pack.walkTopDown()
             .filter { it.extension == "yml" }
             .mapNotNull { YamlConfiguration.loadConfiguration(it).getString("info.namespace") }
-            .firstOrNull() ?: pack.name
+            .firstOrNull()
+            ?: pack.name
 
         val target = plugin.dataFolder.resolve("pack/assets/$namespace")
 
         for (root in listOf("textures", "models", "sounds", "font")) {
-            result.assets += copyTree(pack.resolve(root), target.resolve(root))
-            result.assets += copyTree(pack.resolve("resourcepack/$root"), target.resolve(root))
-            result.assets += copyTree(pack.resolve("resourcepack/$namespace/$root"), target.resolve(root))
+            result.assets += copyTree(from = pack.resolve(root), to = target.resolve(root))
+            result.assets += copyTree(from = pack.resolve("resourcepack/$root"), to = target.resolve(root))
+            result.assets += copyTree(from = pack.resolve("resourcepack/$namespace/$root"), to = target.resolve(root))
         }
-        // Fully vanilla-structured variants copy as-is.
-        result.assets += copyTree(pack.resolve("assets"), plugin.dataFolder.resolve("pack/assets"))
-        result.assets += copyTree(pack.resolve("resourcepack/assets"), plugin.dataFolder.resolve("pack/assets"))
-
+        result.assets += copyTree(from = pack.resolve("assets"), to = plugin.dataFolder.resolve("pack/assets"))
+        result.assets += copyTree(
+            from = pack.resolve("resourcepack/assets"),
+            to = plugin.dataFolder.resolve("pack/assets")
+        )
     }
 }

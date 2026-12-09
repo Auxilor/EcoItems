@@ -20,6 +20,8 @@ data class PlacedBlock(val block: EcoBlock, val orientation: Int) {
  * The runtime block registry, rebuilt on every reload from items with a
  * `block:` section. A world block's identity is derived purely from its
  * blockstate: backing material -> variation math -> this registry.
+ *
+ * `clear`: Drops the registry, so nothing in the world reads back as custom.
  */
 class EcoBlockService(
     private val plugin: EcoPlugin,
@@ -75,7 +77,6 @@ class EcoBlockService(
         byVariation = variationMaps
     }
 
-    /** Drops the registry, so nothing in the world reads back as custom. */
     private fun clear() {
         byId = emptyMap()
         byVariation = emptyMap()
@@ -84,10 +85,9 @@ class EcoBlockService(
 
     /** The custom block at a world block, or null for vanilla blocks. */
     fun at(block: Block?): PlacedBlock? {
-        if (block == null) return null
-        val backing = BlockBacking.byMaterial(block.type) ?: return null
-        val variation = backing.variationOf(block.blockData) ?: return null
-        return lookup(backing, variation)
+        val backing = block?.let { BlockBacking.byMaterial(it.type) }
+        val variation = block?.let { backing?.variationOf(it.blockData) }
+        return variation?.let { lookup(checkNotNull(backing), it) }
     }
 
     /** The custom block a backing variation is assigned to, if any. */

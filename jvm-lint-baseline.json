@@ -2,11 +2,6 @@
   "version": 1,
   "findings": [
     {
-      "code": "U002",
-      "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/blocks/integration/WorldEditIntegration.kt",
-      "message": "Unused function `schematicSize`"
-    },
-    {
       "code": "U008",
       "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/items/model/LegacyAttribute.kt",
       "message": "Unused enum entry `BASE_ATTACK_RANGE`"
@@ -20,11 +15,6 @@
       "code": "U008",
       "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/items/model/LegacyAttribute.kt",
       "message": "Unused enum entry `BASE_DAMAGE`"
-    },
-    {
-      "code": "U002",
-      "path": "eco-core/core-plugin/src/paid/kotlin/com/willfp/ecoitems/pack/service/glyphs/GlyphText.kt",
-      "message": "Unused function `shiftString`"
     }
   ]
 }

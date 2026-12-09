@@ -10,14 +10,19 @@ import org.bukkit.configuration.file.YamlConfiguration
  * dialect gives `textures:` as a plain list instead of a keyed map.
  * Only includes parents we have confirmed real-world ordering for -
  * unlisted parents with a list-form `textures:` are left for the model
- * fallback rather than guessed at and silently mismatched.
+ * fallback rather than guessed at and silently mismatched. Nexo's
+ * cube_column list order is [top, sides].
  */
 internal val LIST_TEXTURE_KEYS = mapOf(
     "cube_all" to listOf("all"),
     "cross" to listOf("cross"),
-    "cube_column" to listOf("end", "side") // Nexo list order: [top, sides]
+    "cube_column" to listOf("end", "side")
 )
 
+private const val HEX = 16
+private const val RGB_PARTS = 3
+private const val RED_SHIFT = 16
+private const val GREEN_SHIFT = 8
 /**
  * Nexo/Oraxen key a pillar's shared top-and-bottom texture as vanilla's
  * `end` (from block/cube_column); our generated block models key faces
@@ -46,26 +51,29 @@ internal fun normalizeTextureParent(parent: String?, textures: Map<String, Strin
 
 /** Oraxen forks vary between snake_case and kebab-case keys. */
 internal fun ConfigurationSection.any(key: String): Any? =
-    get(key) ?: get(key.replace("_", "-"))
+    get(key) ?: get(key.replace(oldValue = "_", newValue = "-"))
 
 internal fun ConfigurationSection.anyString(key: String): String? = any(key)?.toString()
 
 internal fun ConfigurationSection.anySection(key: String): ConfigurationSection? =
-    (any(key) as? ConfigurationSection)
+    any(key) as? ConfigurationSection
 
 /** Parse an Oraxen color ("r, g, b" or "#rrggbb") into packed RGB. */
 internal fun parseDyeColor(raw: String): Int? {
-    val s = raw.trim()
-    if (s.startsWith("#")) return s.removePrefix("#").toIntOrNull(16)
-    val parts = s.split(",").map { it.trim().toIntOrNull() ?: return null }
-    if (parts.size != 3) return null
-    val (r, g, b) = parts
-    return (r shl 16) or (g shl 8) or b
+    val trimmed = raw.trim()
+    val parts = trimmed.split(",").mapNotNull { it.trim().toIntOrNull() }
+    val isRgb = parts.size == RGB_PARTS && trimmed.split(",").size == RGB_PARTS
+
+    return when {
+        trimmed.startsWith("#") -> trimmed.removePrefix("#").toIntOrNull(HEX)
+        isRgb -> parts[0] shl RED_SHIFT or (parts[1] shl GREEN_SHIFT) or parts[2]
+        else -> null
+    }
 }
 
 internal fun convertLoot(dialect: Dialect, loot: Map<*, *>): Map<String, Any>? {
-    val item = loot[dialect.itemRef]?.toString()?.let { "ecoitems:$it" }
-        ?: loot["minecraft_type"]?.toString()?.lowercase()
+    val item = loot[dialect.itemRef]?.let { "ecoitems:$it" }
+        ?: loot["minecraft_type"]?.run { toString().lowercase() }
         ?: return null
 
     val converted = mutableMapOf<String, Any>("item" to item)
@@ -79,10 +87,14 @@ internal fun convertBlockSounds(sounds: ConfigurationSection, out: YamlConfigura
         "place_sound" to "place", "break_sound" to "break",
         "hit_sound" to "hit", "step_sound" to "step", "fall_sound" to "fall"
     )) {
-        sounds.anyString(theirs)?.let { out.set("$root.sounds.$ours", it) }
+        sounds.anyString(theirs)?.let { out["$root.sounds.$ours"] = it }
     }
-    if (sounds.contains("volume")) out.set("$root.sounds.volume", sounds.getDouble("volume"))
-    if (sounds.contains("pitch")) out.set("$root.sounds.pitch", sounds.getDouble("pitch"))
+    if (sounds.contains("volume")) {
+        out["$root.sounds.volume"] = sounds.getDouble("volume")
+    }
+    if (sounds.contains("pitch")) {
+        out["$root.sounds.pitch"] = sounds.getDouble("pitch")
+    }
 }
 
 /**
@@ -90,22 +102,19 @@ internal fun convertBlockSounds(sounds: ConfigurationSection, out: YamlConfigura
  * pack/textures + pack/models folders); Nexo refs are already namespaced.
  */
 internal fun assetRef(raw: String): String {
-    val path = raw.removeSuffix(".png").removeSuffix(".json").replace("\\", "/")
+    val path = raw.removeSuffix(".png").removeSuffix(".json").replace(oldValue = "\\", newValue = "/")
     return if (":" in path) path else "minecraft:$path"
 }
 
-internal fun textureList(pack: ConfigurationSection, vararg keys: String): List<String> {
-    for (key in keys) {
-        if (pack.isList(key)) return pack.getStringList(key)
-        pack.getString(key)?.let { return listOf(it) }
-    }
-    return emptyList()
-}
+internal fun textureList(pack: ConfigurationSection, vararg keys: String): List<String> =
+    keys.firstNotNullOfOrNull { key ->
+        if (pack.isList(key)) pack.getStringList(key) else pack.getString(key)?.let { listOf(it) }
+    }.orEmpty()
 
 /** ConfigurationSections nested in values -> plain maps for out.set(). */
 internal fun plain(value: Any?): Any? = when (value) {
     is ConfigurationSection -> value.getKeys(false).associateWith { plain(value.get(it)) }
-    is Map<*, *> -> value.entries.associate { it.key.toString() to plain(it.value) }
+    is Map<*, *> -> value.entries.associate { (key, entry) -> key?.toString().orEmpty() to plain(entry) }
     is List<*> -> value.map { plain(it) }
     else -> value
 }

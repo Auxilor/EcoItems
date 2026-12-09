@@ -26,7 +26,12 @@ object GifTexture {
         return dataFolder.resolve("pack/assets/$namespace/textures/$path.gif")
     }
 
-    /** Frame count and speed, or null when the file isn't a usable animation. */
+    /**
+     * Frame count and speed, or null when the file isn't a usable animation.
+     *
+     * Delay comes from the first frame's GraphicControlExtension,
+     * in hundredths of a second; 0 conventionally means 10fps.
+     */
     fun meta(file: File): Meta? {
         if (!file.isFile) {
             return null
@@ -39,15 +44,13 @@ object GifTexture {
                     return@openReader null
                 }
 
-                // Delay comes from the first frame's GraphicControlExtension,
-                // in hundredths of a second; 0 conventionally means 10fps.
                 val delay = graphicControl(reader.getImageMetadata(0))
                     ?.getAttribute("delayTime")?.toIntOrNull() ?: 0
                 val fps = if (delay <= 0) 10 else (100.0 / delay).roundToInt()
 
                 Meta(
-                    frames.coerceAtMost(GlyphAnimation.MAX_FRAMES),
-                    fps.coerceIn(1, GlyphAnimation.MAX_FPS)
+                    frames = frames.coerceAtMost(GlyphAnimation.MAX_FRAMES),
+                    fps = fps.coerceIn(minimumValue = 1, maximumValue = GlyphAnimation.MAX_FPS)
                 )
             }
         }.getOrNull()

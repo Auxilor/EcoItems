@@ -34,9 +34,9 @@ class ItemTemplates(private val plugin: EcoPlugin) {
 
         var values = emptyMap<String, Any?>()
         for (name in names) {
-            values = merge(values, resolveTemplate(id, name, mutableSetOf()))
+            values = merge(base = values, over = resolveTemplate(id, name, mutableSetOf()))
         }
-        values = merge(values, config.toPlainValues())
+        values = merge(base = values, over = config.toPlainValues())
 
         return buildConfig(values - "template")
     }
@@ -56,23 +56,24 @@ class ItemTemplates(private val plugin: EcoPlugin) {
 
     private fun resolveTemplate(itemId: String, name: String, seen: MutableSet<String>): Map<String, Any?> {
         val template = templates[name]
+        val isCircular = template != null && !seen.add(name)
 
         if (template == null) {
             plugin.logger.warning("Item $itemId references unknown template '$name' (expected items/_$name.yml)")
-            return emptyMap()
-        }
-
-        if (!seen.add(name)) {
+        } else if (isCircular) {
             plugin.logger.warning("Item $itemId has a circular template reference through '$name'")
-            return emptyMap()
         }
 
+        return if (template == null || isCircular) emptyMap() else resolveTemplate(itemId, template, seen)
+    }
+
+    private fun resolveTemplate(itemId: String, template: Config, seen: MutableSet<String>): Map<String, Any?> {
         var values = emptyMap<String, Any?>()
         for (parent in templateNames(template)) {
-            values = merge(values, resolveTemplate(itemId, parent, seen))
+            values = merge(base = values, over = resolveTemplate(itemId, parent, seen))
         }
 
-        return merge(values, template.toPlainValues()) - "template"
+        return merge(base = values, over = template.toPlainValues()) - "template"
     }
 
     private fun templateNames(config: Config): List<String> {
@@ -91,7 +92,7 @@ class ItemTemplates(private val plugin: EcoPlugin) {
         for ((key, value) in over) {
             val existing = merged[key]
             merged[key] = if (existing is Map<*, *> && value is Map<*, *>) {
-                merge(existing as Map<String, Any?>, value as Map<String, Any?>)
+                merge(base = existing as Map<String, Any?>, over = value as Map<String, Any?>)
             } else {
                 value
             }

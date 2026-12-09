@@ -22,15 +22,12 @@ class GlyphPlaceholder(
 
     override fun getValue(params: String, ctx: PlaceholderContext): String? {
         val matcher = pattern.matcher(params)
-        if (!matcher.matches()) {
-            return null
-        }
+        val assigned = if (matcher.matches()) text.assignments[matcher.group(1)] else null
 
-        val assigned = text.assignments[matcher.group(1)] ?: return null
-        return if (assigned.glyph.isAnimated) {
-            text.legacyChars(assigned, restore = "§r")
-        } else {
-            text.rawChars(assigned)
+        return when {
+            assigned == null -> null
+            assigned.glyph.isAnimated -> text.legacyChars(assigned, restore = "§r")
+            else -> text.rawChars(assigned)
         }
     }
 }

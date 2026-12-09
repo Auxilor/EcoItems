@@ -8,9 +8,11 @@ import java.util.concurrent.ConcurrentHashMap
 import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.Block
+import org.bukkit.block.data.BlockData
 import org.bukkit.entity.Player
 import org.bukkit.event.block.BlockPlaceEvent
 import wiki.ecohub.core.plugin.EcoPlugin
+import wiki.ecohub.provider.protection.ExternalAntigriefService
 
 /** What every custom block, crop and furniture placement shares: the cooldown and the synthetic place event. */
 class BlockPlacements(
@@ -35,16 +37,37 @@ class BlockPlacements(
 
     fun passesPlacementCooldown(player: Player): Boolean {
         val cooldown = settings.placeCooldownMillis ?: DEFAULT_COOLDOWN_MILLIS
-        if (cooldown <= 0) {
-            return true
+        val now = System.currentTimeMillis()
+        val passes = cooldown <= 0 || now - (lastPlacement[player.uniqueId] ?: 0) >= cooldown
+
+        if (passes && cooldown > 0) {
+            lastPlacement[player.uniqueId] = now
         }
 
-        val now = System.currentTimeMillis()
-        if (now - (lastPlacement[player.uniqueId] ?: 0) < cooldown) {
-            return false
+        return passes
+    }
+
+    /**
+     * Writes [data] at the event's block and calls [placeEvent], putting the old state
+     * back if a listener refuses. Antigrief and the placement cooldown are checked first.
+     * Returns whether the block was placed.
+     */
+    fun place(placeEvent: BlockPlaceEvent, data: BlockData, blockId: String): Boolean {
+        val player = placeEvent.player
+        val target = placeEvent.block
+        val isAllowed = ExternalAntigriefService.canPlaceBlock(player, target) && passesPlacementCooldown(player)
+
+        if (isAllowed) {
+            target.setBlockData(data, false)
         }
-        lastPlacement[player.uniqueId] = now
-        return true
+
+        val isPlaced = isAllowed && callPlaceEvent(placeEvent, blockId)
+
+        if (isAllowed && !isPlaced) {
+            placeEvent.blockReplacedState.update(true, false)
+        }
+
+        return isPlaced
     }
 
     fun forget(player: Player) {

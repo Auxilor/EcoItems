@@ -16,6 +16,7 @@ import org.bukkit.event.player.PlayerQuitEvent
 import wiki.ecohub.core.plugin.EcoPlugin
 import wiki.ecohub.core.plugin.startup.Prerequisite
 
+private const val SIGN_LINES = 4
 /** The chat/sign/tab-complete surfaces; the right chat listener per platform. */
 object GlyphListeners {
     val isPaper: Boolean = Prerequisite.HAS_PAPER.isMet
@@ -56,7 +57,7 @@ class GlyphSignListener(private val text: GlyphText) : Listener {
             return
         }
 
-        for (index in 0..3) {
+        for (index in 0 until SIGN_LINES) {
             val line = event.getLine(index) ?: continue
             @Suppress("DEPRECATION")
             event.setLine(index, text.replaceLegacy(line, event.player, checkPermissions = true))

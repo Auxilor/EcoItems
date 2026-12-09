@@ -21,8 +21,8 @@ object ConditionHasEcoItem : Condition<NoCompileData>("has_ecoitem") {
 
     override val arguments = arguments {
         require(
-            "item",
-            "You must specify the item!",
+            name = "item",
+            message = "You must specify the item!",
             description = "The ID of the EcoItem to check for.",
             type = ArgType.STRING
         )

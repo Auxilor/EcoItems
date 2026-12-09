@@ -68,16 +68,12 @@ class WorldGuardFlags(private val plugin: EcoPlugin) {
         fun test(player: Player, location: Location, flag: String): Boolean {
             val stateFlag = flags[flag] ?: return true
             val localPlayer = WorldGuardPlugin.inst().wrapPlayer(player)
+            val platform = WorldGuard.getInstance().platform
 
-            if (WorldGuard.getInstance().platform.sessionManager
-                    .hasBypass(localPlayer, localPlayer.world)
-            ) {
-                return true
-            }
-
-            return WorldGuard.getInstance().platform.regionContainer
-                .createQuery()
-                .testState(BukkitAdapter.adapt(location), localPlayer, stateFlag)
+            return platform.sessionManager.hasBypass(localPlayer, localPlayer.world) ||
+                platform.regionContainer
+                    .createQuery()
+                    .testState(BukkitAdapter.adapt(location), localPlayer, stateFlag)
         }
     }
 

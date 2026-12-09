@@ -96,7 +96,7 @@ enum class StorageType {
 }
 
 class FurnitureStorage(plugin: EcoPlugin, furnitureId: String, config: Config) {
-    val rows = (config.getIntOrNull("rows") ?: 3).coerceIn(1, 6)
+    val rows = (config.getIntOrNull("rows") ?: 3).coerceIn(minimumValue = 1, maximumValue = 6)
 
     val title: String = config.getStringOrNull("title") ?: "Storage"
 

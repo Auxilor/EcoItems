@@ -21,7 +21,13 @@ class GlyphPicker(
     private val text: GlyphText
 ) {
 
-    /** Opens the book; false if the player has no usable glyphs. */
+    /**
+     * Opens the book; false if the player has no usable glyphs.
+     *
+     * The shared renderer keeps non-colorable glyphs white (book text
+     * is black by default) and animated glyphs animating; colorable
+     * glyphs get white too - there's no surrounding text to tint them.
+     */
     fun open(player: Player): Boolean {
         val usable = text.assignments.values
             .filter { it.glyph.showInPicker }
@@ -39,16 +45,16 @@ class GlyphPicker(
             val copyText = glyph.placeholders.firstOrNull() ?: text.rawChars(assigned)
 
             val hover = hoverFormat
-                .replace("%glyph%", glyph.id)
-                .replace("%placeholder%", glyph.placeholders.joinToString(" ").ifEmpty { glyph.id })
+                .replace(oldValue = "%glyph%", newValue = glyph.id)
+                .replace(
+                    oldValue = "%placeholder%",
+                    newValue = glyph.placeholders.joinToString(" ").ifEmpty { glyph.id }
+                )
                 .formatEco()
                 .split("\\n")
                 .joinToString("\n")
                 .toComponent()
 
-            // The shared renderer keeps non-colorable glyphs white (book text
-            // is black by default) and animated glyphs animating; colorable
-            // glyphs get white too - there's no surrounding text to tint them.
             text.glyphComponent(assigned)
                 .colorIfAbsent(NamedTextColor.WHITE)
                 .hoverEvent(hover)

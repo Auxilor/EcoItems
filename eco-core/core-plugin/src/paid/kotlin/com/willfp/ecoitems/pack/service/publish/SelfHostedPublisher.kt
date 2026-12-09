@@ -7,6 +7,12 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import wiki.ecohub.core.plugin.EcoPlugin
 
+private const val HTTP_OK = 200
+private const val HTTP_NOT_FOUND = 404
+private const val NO_BODY = -1L
+private const val KEPT_PACKS = 2
+private const val SERVER_THREADS = 2
+
 /**
  * Serves the pack over HTTP from the Minecraft server itself.
  *
@@ -24,31 +30,32 @@ class SelfHostedPublisher(
     private var server: HttpServer? = null
 
     override fun publish(pack: BuiltPack): PublishedPack? {
-        if (publicUrl.isBlank()) {
-            plugin.logger.severe("Self-hosted pack delivery requires delivery.self-hosted.public-url to be set in pack.yml")
-            return null
+        val isConfigured = publicUrl.isNotBlank()
+
+        if (isConfigured) {
+            remember(pack)
+        } else {
+            plugin.logger.severe(
+                "Self-hosted pack delivery requires delivery.self-hosted.public-url to be set in pack.yml"
+            )
         }
 
+        val isServing = isConfigured && (server != null || start())
+        return if (isServing) PublishedPack("$publicUrl/packs/${pack.sha1}.zip", pack) else null
+    }
+
+    private fun remember(pack: BuiltPack) {
         synchronized(history) {
-            if (!packs.containsKey(pack.sha1)) {
-                packs[pack.sha1] = pack.file.readBytes()
-                history.addLast(pack.sha1)
-            }
-            while (history.size > 2) {
+            packs.computeIfAbsent(pack.sha1) { sha1 -> pack.file.readBytes().also { history.addLast(sha1) } }
+            while (history.size > KEPT_PACKS) {
                 packs.remove(history.removeFirst())
             }
         }
-
-        if (server == null && !start()) {
-            return null
-        }
-
-        return PublishedPack("$publicUrl/packs/${pack.sha1}.zip", pack)
     }
 
     private fun start(): Boolean = try {
         val created = HttpServer.create(InetSocketAddress(bind, port), 0)
-        created.executor = Executors.newFixedThreadPool(2)
+        created.executor = Executors.newFixedThreadPool(SERVER_THREADS)
         created.createContext("/packs/") { exchange ->
             val sha1 = exchange.requestURI.path
                 .removePrefix("/packs/")
@@ -57,10 +64,10 @@ class SelfHostedPublisher(
             val bytes = packs[sha1]
             exchange.use {
                 if (bytes == null) {
-                    exchange.sendResponseHeaders(404, -1)
+                    exchange.sendResponseHeaders(HTTP_NOT_FOUND, NO_BODY)
                 } else {
                     exchange.responseHeaders.add("Content-Type", "application/zip")
-                    exchange.sendResponseHeaders(200, bytes.size.toLong())
+                    exchange.sendResponseHeaders(HTTP_OK, bytes.size.toLong())
                     exchange.responseBody.write(bytes)
                 }
             }

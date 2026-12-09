@@ -30,14 +30,14 @@ object PaperBlockUpdates {
         parse()[flag] == true
 
     private fun parse(): Map<String, Boolean> {
-        if (!file.exists()) {
-            return emptyMap()
-        }
-
-        val lines = try {
-            file.readLines()
-        } catch (e: Exception) {
-            return emptyMap()
+        val lines = if (file.exists()) {
+            try {
+                file.readLines()
+            } catch (e: Exception) {
+                emptyList()
+            }
+        } else {
+            emptyList()
         }
 
         val settings = mutableMapOf<String, Boolean>()
@@ -74,7 +74,8 @@ object PaperBlockUpdates {
             }
 
             val match = settingPattern.matchEntire(line) ?: continue
-            action(match.groupValues[1], match.groupValues[2].lowercase(), match.groupValues[3].lowercase())
+            val (settingIndent, name, value) = match.destructured
+            action(settingIndent, name.lowercase(), value.lowercase())
         }
     }
 }

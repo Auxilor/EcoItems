@@ -15,4 +15,4 @@ internal fun applyItemResource(namespace: String, resource: ConfigurationSection
 }
 
 internal fun stripAssetPath(path: String): String =
-    path.removeSuffix(".png").removeSuffix(".json").replace("\\", "/")
+    path.removeSuffix(".png").removeSuffix(".json").replace(oldValue = "\\", newValue = "/")
