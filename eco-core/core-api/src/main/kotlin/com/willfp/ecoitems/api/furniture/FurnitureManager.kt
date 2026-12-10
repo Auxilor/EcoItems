@@ -4,6 +4,7 @@ import com.willfp.ecoitems.api.item.EcoItem
 import org.bukkit.block.Block
 import org.bukkit.entity.Entity
 
+/** Looks up, places and removes furniture. */
 interface FurnitureManager {
     /** The item placed as [entity], or any of its parts; null for any other entity. */
     fun getFurniture(entity: Entity): EcoItem?

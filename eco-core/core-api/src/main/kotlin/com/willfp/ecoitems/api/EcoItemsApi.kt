@@ -31,7 +31,14 @@ interface EcoItemsApi {
     /** Glyphs, HUDs, paintings, sounds, dialogs and standalone recipes. */
     val content: EcoItemsContent
 
+    /** Access to the registered API. */
     companion object {
+        /**
+         * Gets the API from Bukkit's services manager.
+         *
+         * @return The API.
+         * @throws IllegalStateException When EcoItems is not enabled.
+         */
         @JvmStatic
         fun get(): EcoItemsApi =
             Bukkit.getServicesManager().load(EcoItemsApi::class.java) ?: error("EcoItems is not enabled")

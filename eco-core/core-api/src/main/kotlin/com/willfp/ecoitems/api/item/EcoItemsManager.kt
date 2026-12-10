@@ -2,7 +2,9 @@ package com.willfp.ecoitems.api.item
 
 import org.bukkit.inventory.ItemStack
 
+/** Looks up and creates custom items. */
 interface EcoItemsManager {
+    /** Every loaded item. */
     fun getItems(): Collection<EcoItem>
 
     /** The item with this id (without the `ecoitems:` namespace). */

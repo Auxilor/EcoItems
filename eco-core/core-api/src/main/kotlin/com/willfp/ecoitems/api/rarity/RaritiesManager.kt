@@ -2,9 +2,12 @@ package com.willfp.ecoitems.api.rarity
 
 import org.bukkit.inventory.ItemStack
 
+/** Looks up rarities and the rarity of items. */
 interface RaritiesManager {
+    /** Every loaded rarity. */
     fun getRarities(): Collection<Rarity>
 
+    /** The rarity with this id; null when none is loaded. */
     fun getRarity(id: String): Rarity?
 
     /** The rarity set as `default-rarity` in config.yml; null when unset or unknown. */

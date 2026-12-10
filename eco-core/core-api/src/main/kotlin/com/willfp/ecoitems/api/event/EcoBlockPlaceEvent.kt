@@ -13,9 +13,11 @@ import org.bukkit.event.HandlerList
  * Cancelling puts the old block back and keeps the item.
  */
 class EcoBlockPlaceEvent(
+    /** The placed block. */
     val block: Block,
     /** The EcoItems block id. */
     val blockId: String,
+    /** The player placing it. */
     val player: Player
 ) : Event(), Cancellable {
     private var cancelled = false
@@ -28,7 +30,9 @@ class EcoBlockPlaceEvent(
 
     override fun getHandlers(): HandlerList = handlerList
 
+    /** Bukkit handler list holder. */
     companion object {
+        /** The handlers for this event. */
         @JvmStatic
         val handlerList = HandlerList()
     }

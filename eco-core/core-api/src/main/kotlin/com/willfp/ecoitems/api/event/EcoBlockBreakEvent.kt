@@ -12,9 +12,11 @@ import org.bukkit.event.HandlerList
  * Cancelling cancels the break.
  */
 class EcoBlockBreakEvent(
+    /** The block being broken. */
     val block: Block,
     /** The EcoItems block id. */
     val blockId: String,
+    /** The player breaking it. */
     val player: Player
 ) : Event(), Cancellable {
     private var cancelled = false
@@ -27,7 +29,9 @@ class EcoBlockBreakEvent(
 
     override fun getHandlers(): HandlerList = handlerList
 
+    /** Bukkit handler list holder. */
     companion object {
+        /** The handlers for this event. */
         @JvmStatic
         val handlerList = HandlerList()
     }

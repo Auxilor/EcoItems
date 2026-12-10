@@ -2,9 +2,12 @@ package com.willfp.ecoitems.api.hud
 
 import org.bukkit.entity.Player
 
+/** Looks up HUDs and toggles them per player. */
 interface HudsManager {
+    /** Every loaded HUD. */
     fun getHuds(): Collection<Hud>
 
+    /** The HUD with this id; null when none is loaded. */
     fun getHud(id: String): Hud?
 
     /** The action bar HUD [player] sees; null when they chose none, or on the free version. */

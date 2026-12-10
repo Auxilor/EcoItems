@@ -2,9 +2,12 @@ package com.willfp.ecoitems.api.material
 
 import org.bukkit.inventory.ItemStack
 
+/** Looks up materials and the materials items are made from. */
 interface MaterialsManager {
+    /** Every loaded material. */
     fun getMaterials(): Collection<ItemMaterial>
 
+    /** The material with this id; null when none is loaded. */
     fun getMaterial(id: String): ItemMaterial?
 
     /** The first material whose items match [item]. */

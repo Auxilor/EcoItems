@@ -4,6 +4,7 @@ import com.willfp.ecoitems.api.rarity.Rarity
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
 
+/** A custom item loaded from the items folder. */
 interface EcoItem {
     /** The item's key, `ecoitems:<id>`. */
     val id: NamespacedKey

@@ -16,6 +16,7 @@ class FurnitureBreakEvent(
     val entity: Entity,
     /** The EcoItems item id. */
     val furnitureId: String,
+    /** The player breaking it. */
     val player: Player
 ) : Event(), Cancellable {
     private var cancelled = false
@@ -28,7 +29,9 @@ class FurnitureBreakEvent(
 
     override fun getHandlers(): HandlerList = handlerList
 
+    /** Bukkit handler list holder. */
     companion object {
+        /** The handlers for this event. */
         @JvmStatic
         val handlerList = HandlerList()
     }

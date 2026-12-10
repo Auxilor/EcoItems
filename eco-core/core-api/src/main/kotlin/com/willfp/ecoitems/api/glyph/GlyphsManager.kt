@@ -2,9 +2,12 @@ package com.willfp.ecoitems.api.glyph
 
 import org.bukkit.entity.Player
 
+/** Looks up glyphs and replaces their placeholders. */
 interface GlyphsManager {
+    /** Every loaded glyph. */
     fun getGlyphs(): Collection<Glyph>
 
+    /** The glyph with this id; null when none is loaded. */
     fun getGlyph(id: String): Glyph?
 
     /** The characters that draw [glyph], as `/ecoitems glyph` gives; null when not loaded, or on the free version. */

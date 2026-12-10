@@ -19,12 +19,17 @@ import org.bukkit.inventory.ItemStack
  * Change [items] or [xp] to change the drops. Cancelling drops nothing.
  */
 class EcoBlockDropEvent(
+    /** The broken block. */
     val block: Block,
     /** The EcoItems block id. */
     val blockId: String,
+    /** The player who broke it; null for a break with no player. */
     val player: Player?,
+    /** The tool used; null when there is none. */
     val tool: ItemStack?,
+    /** The items to drop; change it to change the drops. */
     var items: MutableList<ItemStack>,
+    /** The XP to drop; change it to change the XP. */
     var xp: Int
 ) : Event(), Cancellable {
     private var cancelled = false
@@ -37,7 +42,9 @@ class EcoBlockDropEvent(
 
     override fun getHandlers(): HandlerList = handlerList
 
+    /** Bukkit handler list holder. */
     companion object {
+        /** The handlers for this event. */
         @JvmStatic
         val handlerList = HandlerList()
     }

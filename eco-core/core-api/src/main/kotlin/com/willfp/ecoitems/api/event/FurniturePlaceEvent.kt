@@ -16,6 +16,7 @@ class FurniturePlaceEvent(
     val origin: Block,
     /** The EcoItems item id. */
     val furnitureId: String,
+    /** The player placing it. */
     val player: Player
 ) : Event(), Cancellable {
     private var cancelled = false
@@ -28,7 +29,9 @@ class FurniturePlaceEvent(
 
     override fun getHandlers(): HandlerList = handlerList
 
+    /** Bukkit handler list holder. */
     companion object {
+        /** The handlers for this event. */
         @JvmStatic
         val handlerList = HandlerList()
     }

@@ -2,6 +2,7 @@ package com.willfp.ecoitems.api.material
 
 /** A material that parts are made from, and that fills the slots of modular items. */
 interface ItemMaterial {
+    /** The material's id. */
     val id: String
 
     /** The display name, with colour codes. */
