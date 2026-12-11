@@ -48,8 +48,13 @@ object EcoItemsPackFeature : PackFeature {
 
     override fun packStatus(plugin: EcoItemsPlugin): PackStatus = when {
         !isPackEnabled(plugin) -> PackStatus.DISABLED
-        PackDelivery.current != null -> PackStatus.IN_USE
+        PackDelivery.current != null && isPackSent(plugin) -> PackStatus.IN_USE
         else -> PackStatus.ENABLED
+    }
+
+    private fun isPackSent(plugin: EcoItemsPlugin): Boolean {
+        val settings = PackSettings(packYml ?: PackYml(plugin).also { packYml = it })
+        return settings.sendOnJoin || settings.sendOnReload
     }
 
     override fun handleEnable(plugin: EcoItemsPlugin) {
