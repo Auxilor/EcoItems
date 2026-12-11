@@ -37,14 +37,14 @@ Everything goes in the item's `item.recipes` section, and the result is always t
 | `type` | Ingredient keys | Extra keys |
 | --- | --- | --- |
 | `crafting_table` *(default)* | `recipe` (9 slots) | `shapeless` |
-| `furnace` | `input` | `experience`, `cook-time` |
-| `blast_furnace` | `input` | `experience`, `cook-time` |
-| `smoker` | `input` | `experience`, `cook-time` |
+| `furnace` | `input` | `experience`, `cook-time`, `required-fuel` |
+| `blast_furnace` | `input` | `experience`, `cook-time`, `required-fuel` |
+| `smoker` | `input` | `experience`, `cook-time`, `required-fuel` |
 | `campfire` | `input` | `experience`, `cook-time` |
 | `stonecutter` | `input` | |
 | `smithing_table` | `template`, `base`, `addition` | |
 | `anvil` | `base`, `material` *(optional)* | `repair-cost` |
-| `brewing_stand` | `base`, `ingredient` | `brew-time` |
+| `brewing_stand` | `base`, `ingredient` | `brew-time`, `fuel-cost`, `required-fuel` |
 
 `give-amount` and `permission` work on every type. What each key does is covered on the [Recipes](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-recipes) page.
 
@@ -114,7 +114,11 @@ item:
     base: potion
     ingredient: ecoitems:mithril
     brew-time: 400 # Optional; in ticks, defaults to 400
+    fuel-cost: 2 # Optional; fuel used per brew
+    required-fuel: magma_cream # Optional; the only fuel this recipe brews with
 ```
+
+Custom brews use no fuel unless eco's `custom-brewing-uses-fuel` option is on, or the recipe sets `fuel-cost` or `required-fuel`. `fuel-cost` comes out of the stand's fuel level (one blaze powder gives 20). With `required-fuel`, only that item works in the fuel slot, and `fuel-cost` of them (1 by default) are used per brew. On furnaces, `required-fuel` stops the recipe smelting with any other fuel.
 
 ## Permissions
 
