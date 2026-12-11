@@ -58,6 +58,11 @@ object EcoItemsPackFeature : PackFeature {
 
     override fun handleReload(plugin: EcoItemsPlugin) {
         registerDatapack(plugin)
+
+        if (settings(plugin).enabled) {
+            HudTicker.start(plugin)
+        }
+
         rebuildPack(plugin)
     }
 
@@ -76,11 +81,10 @@ object EcoItemsPackFeature : PackFeature {
             return
         }
 
-        HudTicker.start(plugin)
-
         EcoBlocks.recommendPaperFlags(plugin)
 
-        val imports = PackImports.load(plugin, PluginPacks.read(settings))
+        val pluginPacks = PluginPacks.read(plugin, settings)
+        val imports = PackImports.load(plugin, pluginPacks)
 
         val glyphs = GlyphCodepoints.assign(plugin, Glyphs.values(), imports.fontCodepoints)
         GlyphText.reload(glyphs, settings)
@@ -95,6 +99,7 @@ object EcoItemsPackFeature : PackFeature {
         val assets = EcoItems.values().mapNotNull { ItemPackAsset.fromItem(it) } + stateAssets
         ThrownTridentModels.update(assets)
         val pack = PackBuilder.build(plugin, settings, assets, glyphs.values, Sounds.values(), Huds.values(), imports)
+        PluginPacks.markBuilt(pluginPacks)
 
         val published = resolvePublisher(plugin, settings)?.publish(pack)
         PackDelivery.update(published, settings)

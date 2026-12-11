@@ -6,6 +6,7 @@ import com.willfp.ecoitems.pack.EcoItemsPackFeature
 import com.willfp.ecoitems.pack.PackSettings
 import org.bukkit.Bukkit
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 import java.util.HexFormat
 import java.util.concurrent.ConcurrentHashMap
@@ -56,9 +57,13 @@ object PluginPacks {
         }
     }
 
-    fun read(settings: PackSettings): List<PluginPack> {
-        return sources.filter { isInstalled(it) && it.isEnabled(settings) }.mapNotNull { source ->
-            source.read()?.also { fingerprints[source.pluginName] = fingerprint(it.files) }
+    fun read(plugin: EcoItemsPlugin, settings: PackSettings): List<PluginPack> =
+        sources.filter { isInstalled(it) && it.isEnabled(settings) }.mapNotNull { read(plugin, it) }
+
+    /** Records [packs] as built, so the same files do not trigger another rebuild. */
+    fun markBuilt(packs: List<PluginPack>) {
+        for (pack in packs) {
+            fingerprints[pack.name] = fingerprint(pack.files)
         }
     }
 
@@ -76,7 +81,7 @@ object PluginPacks {
 
     private fun needsRebuild(plugin: EcoItemsPlugin, source: PluginPackSource): Boolean {
         val settings = EcoItemsPackFeature.settings(plugin)
-        val files = source.read()?.files.orEmpty()
+        val files = read(plugin, source)?.files.orEmpty()
         return settings.enabled && source.isEnabled(settings) && fingerprints[source.pluginName] != fingerprint(files)
     }
 
@@ -87,6 +92,13 @@ object PluginPacks {
             plugin.logger.info("${source.pluginName} regenerated its resource pack; rebuilding the EcoItems pack")
             EcoItemsPackFeature.rebuildPack(plugin)
         }
+    }
+
+    private fun read(plugin: EcoItemsPlugin, source: PluginPackSource): PluginPack? = try {
+        source.read()
+    } catch (e: IOException) {
+        plugin.logger.warning("Failed to read the ${source.pluginName} resource pack: $e")
+        null
     }
 
     private fun isInstalled(source: PluginPackSource): Boolean =
