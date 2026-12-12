@@ -42,11 +42,20 @@ object EcoItemsPackFeature : PackFeature {
     override fun listeners(plugin: EcoItemsPlugin): List<Listener> =
         listOf(PackListener, HudTicker.QuitListener, BlockSoundsListener) + GlyphListeners.listeners()
 
-    override fun isPackEnabled(plugin: EcoItemsPlugin): Boolean = packYml(plugin).getBool("enabled")
+    fun isPackEnabled(plugin: EcoItemsPlugin): Boolean = packYml(plugin).getBool("enabled")
 
     fun settings(plugin: EcoItemsPlugin) = PackSettings(packYml(plugin))
 
     private fun packYml(plugin: EcoItemsPlugin) = packYml ?: PackYml(plugin).also { packYml = it }
+
+    override fun packStatus(plugin: EcoItemsPlugin): PackStatus = when {
+        !isPackEnabled(plugin) -> PackStatus.DISABLED
+        PackDelivery.current != null && isPackSent(plugin) -> PackStatus.IN_USE
+        else -> PackStatus.ENABLED
+    }
+
+    private fun isPackSent(plugin: EcoItemsPlugin): Boolean =
+        settings(plugin).run { sendOnJoin || sendOnReload }
 
     override fun handleEnable(plugin: EcoItemsPlugin) {
         PlaceholderManager.addIntegration(GlyphText.GlyphPlaceholderIntegration)

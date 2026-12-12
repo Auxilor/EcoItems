@@ -7,6 +7,7 @@ import com.willfp.eco.core.blocks.provider.BlockProvider
 import com.willfp.ecoitems.EcoItemsPlugin
 import com.willfp.ecoitems.items.EcoItems
 import com.willfp.ecoitems.pack.PackFeatures
+import com.willfp.ecoitems.pack.PackStatus
 import com.willfp.ecoitems.plugin as ecoItemsPlugin
 import org.bukkit.Location
 import org.bukkit.NamespacedKey
@@ -51,7 +52,7 @@ object EcoBlocks {
         private set
 
     fun reload(plugin: EcoItemsPlugin) {
-        active = PackFeatures.instance?.isPackEnabled(plugin) == true
+        active = PackFeatures.instance?.packStatus(plugin) ?: PackStatus.DISABLED != PackStatus.DISABLED
         if (!active) {
             clear()
             return
