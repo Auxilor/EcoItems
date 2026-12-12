@@ -11,6 +11,8 @@ softdepend:
   - libreforge
   - WorldGuard
   - WorldEdit
+  - ModelEngine
+  - BetterModel
 loadbefore:
   - EcoArmor
   - Talismans

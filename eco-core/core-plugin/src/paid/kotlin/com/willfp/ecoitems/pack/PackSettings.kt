@@ -64,4 +64,6 @@ class PackSettings(config: Config) {
     // Missing keys default to enabled so existing installs keep behaving.
     val defaultAssets = config.getBoolOrNull("compatibility.default-assets") ?: true
     val glyphShaders = config.getBoolOrNull("compatibility.glyph-shaders") ?: true
+    val importModelEngine = config.getBoolOrNull("compatibility.import-modelengine") != false
+    val importBetterModel = config.getBoolOrNull("compatibility.import-bettermodel") != false
 }
