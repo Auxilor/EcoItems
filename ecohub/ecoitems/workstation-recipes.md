@@ -118,7 +118,7 @@ item:
     required-fuel: magma_cream # Optional; the only fuel this recipe brews with
 ```
 
-Custom brews use no fuel unless eco's `custom-brewing-uses-fuel` option is on, or the recipe sets `fuel-cost` or `required-fuel`. `fuel-cost` comes out of the stand's fuel level (one blaze powder gives 20). With `required-fuel`, only that item works in the fuel slot, and `fuel-cost` of them (1 by default) are used per brew. On furnaces, `required-fuel` stops the recipe smelting with any other fuel.
+Custom brews use no fuel unless eco's `custom-brewing-uses-fuel` option is on, or the recipe sets `fuel-cost` or `required-fuel`. `fuel-cost` comes out of the stand's fuel level (one blaze powder gives 20). With `required-fuel`, only that item works in the fuel slot, and `fuel-cost` of them (1 by default) are used per brew. A `fuel-cost` of 0 turns fuel off, so the recipe brews with any fuel or none, even with `required-fuel` set. On furnaces, `required-fuel` stops the recipe smelting with any other fuel.
 
 ## Permissions
 
