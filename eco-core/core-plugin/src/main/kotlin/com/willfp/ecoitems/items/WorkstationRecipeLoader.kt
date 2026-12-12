@@ -81,12 +81,15 @@ internal fun EcoItem.registerWorkstationRecipe(
     val recipe: WorkstationRecipe = when {
         smeltingType != null -> {
             val input = ingredient(recipeConfig, "input", materialItem) ?: return
+            val requiredFuel = recipeConfig.getStringOrNull("required-fuel")
+                ?.let { (ingredient(recipeConfig, "required-fuel", materialItem) ?: return).testable }
 
             SmeltingRecipe.builder(recipeKey, output, input.testable, smeltingType)
                 .inputDisplay(input.display)
                 // -1 keeps the per-workstation vanilla default.
                 .cookTime(recipeConfig.getIntOrNull("cook-time") ?: -1)
                 .experience(recipeConfig.getStringOrNull("experience")?.toFloatOrNull() ?: 0f)
+                .also { builder -> if (requiredFuel != null) builder.requiredFuel(requiredFuel) }
                 .also { builder -> permission?.let { builder.permission(it) } }
                 .build()
         }
@@ -135,9 +138,13 @@ internal fun EcoItem.registerWorkstationRecipe(
         workstation == "brewing_stand" -> {
             val base = ingredient(recipeConfig, "base", materialItem) ?: return
             val brewingIngredient = ingredient(recipeConfig, "ingredient", materialItem) ?: return
+            val requiredFuel = recipeConfig.getStringOrNull("required-fuel")
+                ?.let { (ingredient(recipeConfig, "required-fuel", materialItem) ?: return).testable }
 
             BrewingRecipe.builder(recipeKey, output, base.testable, brewingIngredient.testable)
                 .brewTime(recipeConfig.getIntOrNull("brew-time") ?: 400)
+                .fuelCost(recipeConfig.getIntOrNull("fuel-cost") ?: BrewingRecipe.DEFAULT_FUEL_COST)
+                .also { builder -> if (requiredFuel != null) builder.requiredFuel(requiredFuel) }
                 .also { builder -> permission?.let { builder.permission(it) } }
                 .build()
         }
