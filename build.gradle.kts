@@ -96,6 +96,7 @@ allprojects {
         maven("https://repo.auxilor.io/repository/maven-public/")
         maven("https://jitpack.io")
         maven("https://maven.enginehub.org/repo/")
+        maven("https://mvn.lumine.io/repository/maven-public/")
     }
 
     dependencies {
