@@ -2,29 +2,19 @@
   "version": 1,
   "findings": [
     {
-      "code": "U003",
-      "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/api/event/EcoBlockDropEvent.kt",
-      "message": "Unused property `tool`"
+      "code": "U008",
+      "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/items/model/LegacyAttribute.kt",
+      "message": "Unused enum entry `BASE_ATTACK_RANGE`"
     },
     {
-      "code": "U003",
-      "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/items/EcoItem.kt",
-      "message": "Unused property `craftingRecipe`"
+      "code": "U008",
+      "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/items/model/LegacyAttribute.kt",
+      "message": "Unused enum entry `BASE_ATTACK_SPEED`"
     },
     {
-      "code": "U003",
-      "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/items/EcoItem.kt",
-      "message": "Unused property `customItem`"
-    },
-    {
-      "code": "U002",
-      "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/util/WorldEditIntegration.kt",
-      "message": "Unused function `schematicSize`"
-    },
-    {
-      "code": "U002",
-      "path": "eco-core/core-plugin/src/paid/kotlin/com/willfp/ecoitems/pack/glyphs/GlyphText.kt",
-      "message": "Unused function `shiftString`"
+      "code": "U008",
+      "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/items/model/LegacyAttribute.kt",
+      "message": "Unused enum entry `BASE_DAMAGE`"
     }
   ]
 }

@@ -1,0 +1,74 @@
+# Turkish text for this plugin.
+#
+# Besides messages, a language file can replace text in this plugin's own configs, such as
+# GUI titles, names and lore in config.yml. Add a "configs" section, then the config file name
+# without .yml, then the same path as in that file, for example:
+#
+# configs:
+#   config:
+#     gui:
+#       title: "My title"
+#
+# A path set here always overrides the config file: change that text here, not in the config.
+# A key missing from this file falls back to english. See "How to Configure Plugin Language".
+
+messages:
+  prefix: "&#ff0000&lEcoItems&r &8» &r"
+  no-permission: "&cBunu yapmak için iznin yok!"
+  not-player: "&cBu komut yalnızca bir oyuncu tarafından kullanılabilir"
+  item-broken: "&cBu eşya kırık! Tekrar kullanmak için onar."
+  invalid-command: "&cBilinmeyen alt komut!"
+  reloaded: "%time%ms içinde yeniden yüklendi! %count% eşya yüklendi."
+  migrate-usage: "&cKullanım: /ecoitems migrate <oraxen|nexo|itemsadder> (önce eski eklenti klasörünün içeriğini migrations/<Source>/ içine koy)"
+  migrated: "Taşıma tamamlandı: %summary%"
+
+  invalid-player: "&cGeçersiz oyuncu!"
+  invalid-item: "&cGeçersiz eşya!"
+  pack-declined: "&cBu sunucuda oynamak için kaynak paketini kabul etmelisin!"
+  give-success: "&a%recipient%&r oyuncusuna verildi: &a%item%&f!"
+
+  invalid-hud: "&cBilinmeyen HUD!"
+  hud-toggled-on: "&a%hud%&r HUD'u açıldı!"
+  hud-toggled-off: "&a%hud%&r HUD'u kapatıldı!"
+  huds-require-paid: "&cHUD'lar EcoItems'ın ücretli sürümünü gerektirir!"
+
+  invalid-glyph: "&cBilinmeyen glif!"
+  glyph-message: "&a%glyph%&r: %char%"
+  glyphs-require-paid: "&cGlifler EcoItems'ın ücretli sürümünü gerektirir!"
+  premium-features-disabled: "&eYapılandırılmış bu özellikler EcoItems'ın ücretli sürümünü gerektirir ve kapatıldı: &f%features%&e. Hangi config'lerin bunları kullandığını konsolda görebilirsin."
+  no-glyphs: "&cKullanabileceğin glif yok!"
+  vehicle-no-fuel: "&cYakıt bitti!"
+  totem-played: "&a%recipient%&r için &a%item%&r totem animasyonu oynatıldı!"
+  invalid-location: "&cGeçersiz konum! Bir oyuncu adı ya da x y z dünya kullan."
+  dropped-item: "&a%item%&f yere atıldı!"
+  took-items: "&a%recipient%&f oyuncusundan &a%amount%x %item%&f alındı!"
+  must-hold-item: "&cDüzenlemek istediğin eşyayı elinde tut!"
+  rename-usage: "&cKullanım: /ecoitems rename <name>"
+  renamed: "Elindeki eşyanın adı &r%name%&f olarak değiştirildi!"
+  not-damageable: "&cElindeki eşyanın dayanıklılığı yok!"
+  repaired: "Elindeki eşya onarıldı!"
+  durability-usage: "&cKullanım: /ecoitems durability <remaining>"
+  durability-set: "Dayanıklılık &a%durability%&f/&a%max%&f olarak ayarlandı!"
+  no-furniture-nearby: "&cYakında mobilya yok!"
+  invalid-dialog: "&cBilinmeyen diyalog!"
+  dialogs-unsupported: "&cDiyaloglar için Paper 1.21.7+ sunucusu gerekir!"
+  hitbox-shown: "Mobilya bariyerleri (&ckırmızı&f) ve hitbox'lar (&esarı&f) birkaç saniye gösteriliyor."
+  glyph-picker-title: "Glifler"
+  glyph-picker-hover: "&f%glyph%\n&7%placeholder%\n&eKopyalamak için tıkla"
+
+configs:
+  config:
+    items-gui:
+      category-item:
+        lore:
+          - "&7%count% eşya"
+      root-category-name: "Diğer"
+      back-button:
+        name: "&fGeri"
+      page-change:
+        backwards:
+          name: "&fÖnceki Sayfa"
+        forwards:
+          name: "&fSonraki Sayfa"
+      close-button:
+        name: "&cKapat"

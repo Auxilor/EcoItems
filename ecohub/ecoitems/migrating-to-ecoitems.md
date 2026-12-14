@@ -64,7 +64,7 @@ Anything skipped is logged with the item ID during migration. The notable ones:
 - **Extra recipes for an item beyond the first.** An EcoItem has one recipe, so where several make the same item, the first is kept and the rest are logged. Recipes using an item **tag** as an ingredient are skipped too.
 - **`ItemFlags`, `PotionEffects`, and legacy list-style attribute modifiers.**
 - **Item frame or armor stand furniture**, which converts to display entity furniture, so check how it looks.
-- **Messages and settings.** EcoItems' own config layout differs, so reconfigure `config.yml`, `lang.yml`, and `pack.yml` manually.
+- **Messages and settings.** EcoItems' own config layout differs, so reconfigure `config.yml`, your language file, and `pack.yml` manually.
 
 <hr/>
 

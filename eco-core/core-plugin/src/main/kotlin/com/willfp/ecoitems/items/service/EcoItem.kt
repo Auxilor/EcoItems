@@ -1,0 +1,88 @@
+package com.willfp.ecoitems.items.service
+
+import com.willfp.ecoitems.api.item.EcoItem as ApiEcoItem
+import com.willfp.ecoitems.blocks.service.EcoBlock
+import com.willfp.ecoitems.crops.service.EcoCrop
+import com.willfp.ecoitems.furniture.service.Furniture
+import com.willfp.ecoitems.materials.service.ModularConfig
+import com.willfp.ecoitems.materials.service.PartConfig
+import com.willfp.ecoitems.rarity.service.Rarity
+import org.bukkit.NamespacedKey
+import org.bukkit.inventory.ItemStack
+import wiki.ecohub.config.Config
+import wiki.ecohub.core.registry.Registrable
+import wiki.ecohub.game.item.Items
+import wiki.ecohub.game.item.lookup.EmptyTestableItem
+import wiki.ecohub.game.item.lookup.TestableItem
+import wiki.ecohub.rules.condition.ConditionList
+import wiki.ecohub.rules.effect.EffectList
+import wiki.ecohub.rules.holder.Holder
+import wiki.ecohub.rules.holder.slot.SlotType
+
+/** One loaded item config: its effects, its settings and the item stack it builds. */
+class EcoItem(
+    override val id: NamespacedKey,
+    val config: Config,
+    override val effects: EffectList,
+    override val conditions: ConditionList,
+    val properties: EcoItemProperties,
+    private val template: ItemStack
+) : Holder, Registrable, ApiEcoItem {
+    val block: EcoBlock?
+        get() = properties.placement.block
+
+    val furniture: Furniture?
+        get() = properties.placement.furniture
+
+    val crop: EcoCrop?
+        get() = properties.placement.crop
+
+    override val lore: List<String>
+        get() = properties.lore
+
+    override val displayName: String?
+        get() = properties.displayName
+
+    val slot: SlotType
+        get() = properties.slot
+
+    val keepsWhenBroken: Boolean
+        get() = properties.keepsWhenBroken
+
+    val fuelBurnTicks: Int?
+        get() = properties.fuelBurnTicks
+
+    val part: PartConfig?
+        get() = properties.part
+
+    val modular: ModularConfig?
+        get() = properties.modular
+
+    val excludeFromGui: Boolean
+        get() = properties.excludeFromGui
+
+    val excludeFromCommands: Boolean
+        get() = properties.excludeFromCommands
+
+    override val rarity: Rarity?
+        get() = properties.rarity
+
+    /** The items that repair this one at an anvil, resolved on first use so they can name other EcoItems. */
+    val repairItems: List<TestableItem> by lazy {
+        config.getStrings("repair-items")
+            .map { Items.lookup(it) }
+            .filterNot { it is EmptyTestableItem }
+    }
+
+    /** A fresh copy of the item this config builds. */
+    override val itemStack: ItemStack
+        get() = template.clone()
+
+    override fun getID(): String = id.key
+
+    override fun equals(other: Any?): Boolean = other is EcoItem && other.id == id
+
+    override fun hashCode(): Int = id.hashCode()
+
+    override fun toString(): String = "EcoItem{$id}"
+}
