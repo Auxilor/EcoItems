@@ -72,9 +72,16 @@ object FurnitureConnections {
 
     /**
      * The matching neighbor at a local offset. Lateral neighbors must face
-     * the same way; perpendicular ones must face 90 degrees off (either way).
+     * the same way, or be a corner turning into this row; perpendicular ones
+     * must face 90 degrees off (either way).
      */
-    private fun neighbor(placed: PlacedFurniture, localX: Int, localZ: Int, perpendicular: Boolean): PlacedFurniture? {
+    private fun neighbor(
+        placed: PlacedFurniture,
+        localX: Int,
+        localZ: Int,
+        perpendicular: Boolean,
+        allowCorners: Boolean = true
+    ): PlacedFurniture? {
         val yaw = placementYaw(placed)
         val (x, z) = PlacedFurniture.rotate(localX.toDouble(), localZ.toDouble(), yaw)
         val block = placed.base.location.block.getRelative(x.roundToInt(), 0, z.roundToInt())
@@ -88,13 +95,38 @@ object FurnitureConnections {
                 continue
             }
 
-            val delta = abs((other.base.location.yaw - placed.base.location.yaw + 540) % 360 - 180)
-            val matches = if (perpendicular) abs(delta - 90) < 1f else delta < 1f
-            if (matches) {
+            if (facingMatches(placed, other, perpendicular, allowCorners)) {
                 return other
             }
         }
 
         return null
+    }
+
+    private fun facingMatches(
+        placed: PlacedFurniture,
+        other: PlacedFurniture,
+        perpendicular: Boolean,
+        allowCorners: Boolean
+    ): Boolean {
+        val delta = abs((other.base.location.yaw - placed.base.location.yaw + 540) % 360 - 180)
+        val isPerpendicular = abs(delta - 90) < 1f
+        return when {
+            perpendicular -> isPerpendicular
+            delta < 1f -> true
+            else -> allowCorners && isPerpendicular && cornerWithRowFacing(corner = other, piece = placed)
+        }
+    }
+
+    private fun cornerWithRowFacing(corner: PlacedFurniture, piece: PlacedFurniture): Boolean {
+        val axial = listOfNotNull(
+            neighbor(corner, 0, -1, perpendicular = true),
+            neighbor(corner, 0, 1, perpendicular = true)
+        )
+        if (axial.none { it.base.uniqueId == piece.base.uniqueId }) {
+            return false
+        }
+        return neighbor(corner, -1, 0, perpendicular = false, allowCorners = false) != null ||
+            neighbor(corner, 1, 0, perpendicular = false, allowCorners = false) != null
     }
 }
