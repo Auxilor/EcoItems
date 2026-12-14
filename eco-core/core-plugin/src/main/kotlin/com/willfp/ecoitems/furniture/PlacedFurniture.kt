@@ -348,7 +348,8 @@ class PlacedFurniture(
                 }
             }
 
-            val frontYaw = if (furniture.transform == ItemDisplay.ItemDisplayTransform.NONE) yaw + 180f else yaw
+            val quirkYaw = if (furniture.transform == ItemDisplay.ItemDisplayTransform.NONE) yaw + 180f else yaw
+            val frontYaw = quirkYaw + furniture.displayYaw.toFloat()
             val seats = furniture.seats.map { seat ->
                 val (x, z) = rotate(seat.x, seat.z, yaw)
                 world.spawn(
