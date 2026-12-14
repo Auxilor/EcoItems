@@ -160,7 +160,8 @@ class EcoItemsPlugin : EcoPlugin() {
         furniture.storage.persistAll()
         rarities.validate()
         catalog.recipes.registerAll(items.all())
-        blocks.reload((pack?.packStatus() ?: PackStatus.DISABLED) != PackStatus.DISABLED)
+        val packStatus = pack?.packStatus() ?: PackStatus.DISABLED
+        blocks.reload(packStatus != PackStatus.DISABLED)
         pack?.handleReload()
         menu.reload()
         updater.updateOnlinePlayers()

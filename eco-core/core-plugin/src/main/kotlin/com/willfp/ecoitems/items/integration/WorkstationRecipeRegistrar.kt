@@ -140,12 +140,14 @@ class WorkstationRecipeRegistrar(
         val wantsFuel = context.config.getStringOrNull("required-fuel") != null
         val requiredFuel = if (input != null && wantsFuel) ingredient(context, "required-fuel") else null
 
-        return if (input != null && (!wantsFuel || requiredFuel != null)) {
+        val hasFuel = !wantsFuel || requiredFuel != null
+
+        return if (input != null && hasFuel) {
             SmeltingRecipe.builder(context.key, context.output, input.testable, type)
                 .inputDisplay(input.display)
                 .cookTime(context.config.getIntOrNull("cook-time") ?: DEFAULT_COOK_TIME)
                 .experience(context.config.getStringOrNull("experience")?.toFloatOrNull() ?: 0f)
-                .also { builder -> requiredFuel?.let { builder.requiredFuel(it.testable) } }
+                .also { builder -> if (requiredFuel != null) builder.requiredFuel(requiredFuel.testable) }
                 .withPermission(context.permission) { permission(it) }
                 .build()
         } else {
@@ -202,7 +204,9 @@ class WorkstationRecipeRegistrar(
         val wantsFuel = context.config.getStringOrNull("required-fuel") != null
         val requiredFuel = if (brewingIngredient != null && wantsFuel) ingredient(context, "required-fuel") else null
 
-        return if (base != null && brewingIngredient != null && (!wantsFuel || requiredFuel != null)) {
+        val hasFuel = !wantsFuel || requiredFuel != null
+
+        return if (base != null && brewingIngredient != null && hasFuel) {
             BrewingRecipe.builder(
                 context.key,
                 context.output,
@@ -211,7 +215,7 @@ class WorkstationRecipeRegistrar(
             )
                 .brewTime(context.config.getIntOrNull("brew-time") ?: DEFAULT_BREW_TIME)
                 .fuelCost(context.config.getIntOrNull("fuel-cost") ?: BrewingRecipe.DEFAULT_FUEL_COST)
-                .also { builder -> requiredFuel?.let { builder.requiredFuel(it.testable) } }
+                .also { builder -> if (requiredFuel != null) builder.requiredFuel(requiredFuel.testable) }
                 .withPermission(context.permission) { permission(it) }
                 .build()
         } else {

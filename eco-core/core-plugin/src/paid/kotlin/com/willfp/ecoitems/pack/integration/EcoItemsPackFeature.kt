@@ -17,12 +17,6 @@ import com.willfp.ecoitems.pack.service.glyphs.PackGlyphRenderer
 import com.willfp.ecoitems.pack.service.glyphs.ShiftChars
 import com.willfp.ecoitems.pack.service.huds.HudState
 import com.willfp.ecoitems.pack.service.huds.HudTicker
-import com.willfp.ecoitems.pack.service.publish.ExternalPublisher
-import com.willfp.ecoitems.pack.service.publish.HostedPublisher
-import com.willfp.ecoitems.pack.service.publish.PackPublisher
-import com.willfp.ecoitems.pack.service.publish.S3Publisher
-import com.willfp.ecoitems.pack.service.publish.S3Settings
-import com.willfp.ecoitems.pack.service.publish.SelfHostedPublisher
 import com.willfp.ecoitems.pack.ui.GlyphPicker
 import org.bukkit.event.Listener
 import org.bukkit.inventory.ItemStack
@@ -34,9 +28,6 @@ import wiki.ecohub.ui.placeholder.PlaceholderManager
 private const val GUI_GLYPH_SHIFT = -9
 private const val GUI_TITLE_SHIFT = -161
 /**
- * In `resolvePublisher`: The self-hosted server is reused across reloads (unless rebound) so
- * in-flight downloads survive; everything else is stateless.
- *
  * In `registerDatapack`: Only once the replacement is installed: if the new pack fails validation, the legacy one
  * is the only copy of this content left on disk.
  */
@@ -53,8 +44,8 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
     override val glyphRenderer = PackGlyphRenderer(text, picker)
     private val builder = PackBuilder(services, text)
 
-    private var packYml: PackYml? = null
-    private var publisher: PackPublisher? = null
+    private val packYml by lazy { PackYml(plugin) }
+    private val publishers = PackPublishers(plugin)
     private var datapackRegistered = false
 
     override fun listeners(): List<Listener> = listOf(
@@ -64,17 +55,15 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
     ) + GlyphListeners.listeners(text, tabCompletions)
 
     /** Whether the pack system is enabled in pack.yml. */
-    fun isPackEnabled(): Boolean = packYml().getBool("enabled")
+    fun isPackEnabled(): Boolean = packYml.getBool("enabled")
 
     override fun packStatus(): PackStatus = when {
         !isPackEnabled() -> PackStatus.DISABLED
-        delivery.current != null && isPackSent() -> PackStatus.IN_USE
+        delivery.current != null && settings().run { sendOnJoin || sendOnReload } -> PackStatus.IN_USE
         else -> PackStatus.ENABLED
     }
 
-    private fun isPackSent(): Boolean = settings().run { sendOnJoin || sendOnReload }
-
-    private fun settings(): PackSettings = PackSettings(packYml())
+    private fun settings(): PackSettings = PackSettings(packYml)
 
     override fun handleEnable() {
         ExternalPlaceholderService.registerProvider(text.GlyphPlaceholderIntegration())
@@ -94,14 +83,13 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
         rebuildPack()
     }
 
-    /** Rebuilds and delivers the pack, without reloading anything else. */
     private fun rebuildPack() {
         val settings = settings()
 
         PackDefaults.ensure(plugin, services.jar, settings.defaultAssets)
 
         if (!settings.enabled) {
-            shutdownPublisher()
+            publishers.shutdown()
             delivery.clear()
             text.clear()
             hudTicker.stop()
@@ -130,7 +118,7 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
         val pack = builder.build(settings, assets, glyphs.values, imports)
         pluginPacks.markBuilt(packs)
 
-        val published = resolvePublisher(settings)?.publish(pack)
+        val published = publishers.resolve(settings)?.publish(pack)
         delivery.update(published, settings)
 
         if (published != null && settings.sendOnReload) {
@@ -139,7 +127,7 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
     }
 
     override fun handleDisable() {
-        shutdownPublisher()
+        publishers.shutdown()
         hudTicker.stop(shuttingDown = true)
     }
 
@@ -172,54 +160,6 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
         return result.item
     }
 
-    private fun resolvePublisher(settings: PackSettings): PackPublisher? {
-        val current = publisher
-        if (current is SelfHostedPublisher &&
-            settings.mode == DeliveryMode.SELF_HOSTED &&
-            current.bind == settings.selfHostedBind &&
-            current.port == settings.selfHostedPort &&
-            current.publicUrl == settings.selfHostedPublicUrl
-        ) {
-            return current
-        }
-
-        shutdownPublisher()
-
-        val created = when (settings.mode) {
-            DeliveryMode.HOSTED -> HostedPublisher(plugin, settings.hostedUrl)
-            DeliveryMode.SELF_HOSTED -> SelfHostedPublisher(
-                plugin,
-                settings.selfHostedBind,
-                settings.selfHostedPort,
-                settings.selfHostedPublicUrl
-            )
-            DeliveryMode.EXTERNAL -> ExternalPublisher(
-                plugin = plugin,
-                directory = settings.externalDirectory,
-                url = settings.externalUrl
-            )
-            DeliveryMode.S3 -> S3Publisher(
-                plugin = plugin,
-                settings = S3Settings(
-                    endpoint = settings.s3Endpoint,
-                    region = settings.s3Region,
-                    bucket = settings.s3Bucket,
-                    accessKey = settings.s3AccessKey,
-                    secretKey = settings.s3SecretKey,
-                    publicUrl = settings.s3PublicUrl,
-                    publicRead = settings.s3PublicRead,
-                    pathStyle = settings.s3PathStyle
-                )
-            )
-            DeliveryMode.NONE -> null
-        }
-
-        publisher = created
-        return created
-    }
-
-    private fun packYml(): PackYml = packYml ?: PackYml(plugin).also { packYml = it }
-
     /**
      * Registered on the first reload rather than on enable, so the first build already sees
      * the loaded sounds and paintings instead of writing an empty pack.
@@ -234,10 +174,5 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
             ).succeeded()) {
             LegacyDatapack.remove(plugin)
         }
-    }
-
-    private fun shutdownPublisher() {
-        publisher?.shutdown()
-        publisher = null
     }
 }

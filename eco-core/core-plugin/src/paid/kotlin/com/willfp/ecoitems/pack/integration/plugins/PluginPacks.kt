@@ -59,10 +59,8 @@ class PluginPacks(
         }
     }
 
-    /**
-     * Rebuilds the pack shortly after [source] regenerated its pack, unless the
-     * files are the same as in the last build. Safe to call from any thread.
-     */
+    // Rebuilds shortly after the source regenerated its pack, unless the files are the
+    // same as in the last build. Safe to call from any thread.
     private fun requestRebuild(source: PluginPackSource) {
         plugin.scheduler.global().run {
             if (needsRebuild(source)) {
