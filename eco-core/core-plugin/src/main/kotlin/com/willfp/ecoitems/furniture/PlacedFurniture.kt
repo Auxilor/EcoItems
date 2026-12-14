@@ -348,6 +348,7 @@ class PlacedFurniture(
                 }
             }
 
+            val frontYaw = if (furniture.transform == ItemDisplay.ItemDisplayTransform.NONE) yaw + 180f else yaw
             val seats = furniture.seats.map { seat ->
                 val (x, z) = rotate(seat.x, seat.z, yaw)
                 world.spawn(
@@ -365,7 +366,7 @@ class PlacedFurniture(
                     stand.isSilent = true
                     stand.isCollidable = false
                     stand.isPersistent = true
-                    stand.setRotation(seat.yaw ?: yaw, 0f)
+                    stand.setRotation(seat.yaw ?: frontYaw, 0f)
                     stand.persistentDataContainer.set(ID, PersistentDataType.STRING, furniture.id)
                 }
             }
