@@ -42,6 +42,24 @@ item:
 
 Model references use the same `[namespace:]path` form, relative to `models/`. Any textures your model references live at their normal vanilla paths under `pack/assets/`. You can also reference a model from another namespace directly, e.g. `model: "somepack:item/thing"`. `minecraft:`-namespaced references pass through without a file check.
 
+The texture paths inside the model JSON are read by the client, not by EcoItems, so each one must name the namespace its PNG lives in. For a model at `pack/assets/ecoitems/models/item/mithril_sword.json` with its texture at `pack/assets/ecoitems/textures/item/mithril_sword.png`:
+
+```json
+"textures": {
+  "0": "ecoitems:item/mithril_sword",
+  "particle": "ecoitems:item/mithril_sword"
+}
+```
+
+:::warning Blockbench texture paths
+Blockbench exports texture paths with no namespace, such as `"0": "mithril_sword"` or `"0": "item/mithril_sword"`. A path with no namespace is read as `minecraft:`, so the client cannot find your PNG and the item renders purple and black. EcoItems does not check these paths, so no console warning fires. Open the exported JSON and add the namespace to every texture path.
+:::
+
+:::tip Troubleshooting
+- **Purple and black item:** a texture path in the model is wrong. Check the namespace and that the PNG is at `pack/assets/<namespace>/textures/<path>.png`.
+- **Item shows its base material:** the model is not applied. Check that you run the paid version, that `pack.yml` has `enabled: true`, and that the item uses `model:`, not `texture:`.
+:::
+
 ## The pack folder
 
 `plugins/EcoItems/pack/` **is** a resource pack: the folder is structured exactly like a pack you'd distribute by hand, and everything in it is copied into the generated pack as-is. If you know vanilla resource packs, you already know this folder: you can copy files straight in from any pack.

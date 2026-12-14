@@ -135,15 +135,23 @@ class WorkstationRecipeRegistrar(
         }
     }
 
-    private fun smelting(context: RecipeContext, type: SmeltingType): WorkstationRecipe? =
-        ingredient(context, "input")?.let { input ->
+    private fun smelting(context: RecipeContext, type: SmeltingType): WorkstationRecipe? {
+        val input = ingredient(context, "input")
+        val wantsFuel = context.config.getStringOrNull("required-fuel") != null
+        val requiredFuel = if (input != null && wantsFuel) ingredient(context, "required-fuel") else null
+
+        return if (input != null && (!wantsFuel || requiredFuel != null)) {
             SmeltingRecipe.builder(context.key, context.output, input.testable, type)
                 .inputDisplay(input.display)
                 .cookTime(context.config.getIntOrNull("cook-time") ?: DEFAULT_COOK_TIME)
                 .experience(context.config.getStringOrNull("experience")?.toFloatOrNull() ?: 0f)
+                .also { builder -> requiredFuel?.let { builder.requiredFuel(it.testable) } }
                 .withPermission(context.permission) { permission(it) }
                 .build()
+        } else {
+            null
         }
+    }
 
     private fun stonecutting(context: RecipeContext): WorkstationRecipe? =
         ingredient(context, "input")?.let { input ->
@@ -191,8 +199,10 @@ class WorkstationRecipeRegistrar(
     private fun brewing(context: RecipeContext): WorkstationRecipe? {
         val base = ingredient(context, "base")
         val brewingIngredient = base?.let { ingredient(context, "ingredient") }
+        val wantsFuel = context.config.getStringOrNull("required-fuel") != null
+        val requiredFuel = if (brewingIngredient != null && wantsFuel) ingredient(context, "required-fuel") else null
 
-        return if (base != null && brewingIngredient != null) {
+        return if (base != null && brewingIngredient != null && (!wantsFuel || requiredFuel != null)) {
             BrewingRecipe.builder(
                 context.key,
                 context.output,
@@ -200,6 +210,8 @@ class WorkstationRecipeRegistrar(
                 ingredient = brewingIngredient.testable
             )
                 .brewTime(context.config.getIntOrNull("brew-time") ?: DEFAULT_BREW_TIME)
+                .fuelCost(context.config.getIntOrNull("fuel-cost") ?: BrewingRecipe.DEFAULT_FUEL_COST)
+                .also { builder -> requiredFuel?.let { builder.requiredFuel(it.testable) } }
                 .withPermission(context.permission) { permission(it) }
                 .build()
         } else {

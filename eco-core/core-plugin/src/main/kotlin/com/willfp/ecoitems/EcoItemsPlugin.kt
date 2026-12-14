@@ -43,6 +43,7 @@ import com.willfp.ecoitems.migration.service.Migrations
 import com.willfp.ecoitems.pack.service.PackFeature
 import com.willfp.ecoitems.pack.service.PackFeatureLoader
 import com.willfp.ecoitems.pack.service.PackServices
+import com.willfp.ecoitems.pack.service.PackStatus
 import com.willfp.ecoitems.paintings.integration.PaintingListener
 import com.willfp.ecoitems.rarity.integration.ArgParserRarity
 import com.willfp.ecoitems.rarity.integration.RarityLoader
@@ -159,7 +160,7 @@ class EcoItemsPlugin : EcoPlugin() {
         furniture.storage.persistAll()
         rarities.validate()
         catalog.recipes.registerAll(items.all())
-        blocks.reload(pack?.isPackEnabled() == true)
+        blocks.reload((pack?.packStatus() ?: PackStatus.DISABLED) != PackStatus.DISABLED)
         pack?.handleReload()
         menu.reload()
         updater.updateOnlinePlayers()
@@ -243,7 +244,14 @@ class EcoItemsPlugin : EcoPlugin() {
         EcoMetricsChart.SingleLine("total_recipes") { catalog.standaloneRecipes.size },
         EcoMetricsChart.SimplePie("rarity_enabled") { if (settings.rarityEnabled) "enabled" else "disabled" },
         EcoMetricsChart.SimplePie("discover_recipes") { if (settings.discoverRecipes) "enabled" else "disabled" },
-        EcoMetricsChart.SimplePie("plugin_version") { if (freeVersion) "Free" else "Premium" }
+        EcoMetricsChart.SimplePie("plugin_version") { if (freeVersion) "Free" else "Premium" },
+        EcoMetricsChart.SimplePie("resource_pack") {
+            when (pack?.packStatus() ?: PackStatus.DISABLED) {
+                PackStatus.IN_USE -> "In Use"
+                PackStatus.ENABLED -> "Enabled"
+                PackStatus.DISABLED -> "Disabled"
+            }
+        }
     )
 
     private fun <T : Any> registry(

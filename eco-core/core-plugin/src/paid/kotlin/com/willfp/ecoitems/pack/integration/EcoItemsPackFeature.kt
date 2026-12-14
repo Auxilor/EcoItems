@@ -1,8 +1,10 @@
 package com.willfp.ecoitems.pack.integration
 
 import com.willfp.ecoitems.blocks.service.BlockBacking
+import com.willfp.ecoitems.pack.integration.plugins.PluginPacks
 import com.willfp.ecoitems.pack.service.PackFeature
 import com.willfp.ecoitems.pack.service.PackServices
+import com.willfp.ecoitems.pack.service.PackStatus
 import com.willfp.ecoitems.pack.service.build.ItemPackAsset
 import com.willfp.ecoitems.pack.service.build.PackBuilder
 import com.willfp.ecoitems.pack.service.build.PackImports
@@ -44,7 +46,8 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
     private val delivery = PackDelivery(plugin)
     override val hudState = HudState(services.huds)
     private val hudTicker = HudTicker(plugin, services.huds, hudState, services.tickers)
-    private val tridents = TridentListener(plugin, services.items)
+    private val tridents = ThrownTridentModels(plugin, services.items)
+    private val pluginPacks = PluginPacks(plugin, ::settings, ::rebuildPack)
     private val tabCompletions = GlyphTabCompletions(plugin, text)
     private val picker = GlyphPicker(plugin, text)
     override val glyphRenderer = PackGlyphRenderer(text, picker)
@@ -57,22 +60,43 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
     override fun listeners(): List<Listener> = listOf(
         PackListener(plugin, delivery),
         hudTicker.QuitListener(),
-        tridents,
         BlockSoundsListener(plugin, services.blocks, services.placements, services.blockSounds)
     ) + GlyphListeners.listeners(text, tabCompletions)
 
-    override fun isPackEnabled(): Boolean = packYml().getBool("enabled")
+    /** Whether the pack system is enabled in pack.yml. */
+    fun isPackEnabled(): Boolean = packYml().getBool("enabled")
+
+    override fun packStatus(): PackStatus = when {
+        !isPackEnabled() -> PackStatus.DISABLED
+        delivery.current != null && isPackSent() -> PackStatus.IN_USE
+        else -> PackStatus.ENABLED
+    }
+
+    private fun isPackSent(): Boolean = settings().run { sendOnJoin || sendOnReload }
+
+    private fun settings(): PackSettings = PackSettings(packYml())
 
     override fun handleEnable() {
         ExternalPlaceholderService.registerProvider(text.GlyphPlaceholderIntegration())
         PlaceholderManager.registerPlaceholder(GlyphPlaceholder(plugin, text))
         PlaceholderManager.registerPlaceholder(ShiftPlaceholder(plugin))
+        tridents.register()
+        pluginPacks.register()
     }
 
     override fun handleReload() {
         registerDatapack()
 
-        val settings = PackSettings(packYml())
+        if (settings().enabled) {
+            hudTicker.start()
+        }
+
+        rebuildPack()
+    }
+
+    /** Rebuilds and delivers the pack, without reloading anything else. */
+    private fun rebuildPack() {
+        val settings = settings()
 
         PackDefaults.ensure(plugin, services.jar, settings.defaultAssets)
 
@@ -85,11 +109,10 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
             return
         }
 
-        hudTicker.start()
-
         services.paperFlags.recommend()
 
-        val imports = PackImports.load(plugin)
+        val packs = pluginPacks.read(settings)
+        val imports = PackImports.load(plugin, packs)
 
         val glyphs = GlyphCodepoints.assign(plugin, services.glyphs.all(), imports.fontCodepoints)
         text.reload(glyphs, settings)
@@ -105,6 +128,7 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
         val assets = items.mapNotNull { ItemPackAsset.fromItem(it) } + stateAssets
         tridents.update(assets)
         val pack = builder.build(settings, assets, glyphs.values, imports)
+        pluginPacks.markBuilt(packs)
 
         val published = resolvePublisher(settings)?.publish(pack)
         delivery.update(published, settings)

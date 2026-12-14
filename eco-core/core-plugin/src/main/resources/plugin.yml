@@ -10,6 +10,8 @@ depend:
 softdepend:
   - WorldGuard
   - WorldEdit
+  - ModelEngine
+  - BetterModel
 loadbefore:
   - EcoArmor
   - Talismans

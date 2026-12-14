@@ -49,6 +49,10 @@ dependencies {
     compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.3.0") {
         exclude(group = "org.spigotmc")
     }
+    compileOnly("com.ticxo.modelengine:ModelEngine:R4.0.4")
+    compileOnly("io.github.toxicity188:bettermodel-bukkit-api:2.2.0") {
+        exclude("*", "kotlin-stdlib")
+    }
 
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testImplementation("io.mockk:mockk:1.14.12")

@@ -101,5 +101,6 @@ Furnaces on older versions only accept items vanilla recognises as fuel, so base
 ## Where to go next
 
 - **Recipes:** [Workstation Recipes](workstation-recipes) to make items at furnaces and brewing stands.
+- **Fuel-only recipes:** set `required-fuel` on a furnace or brewing stand recipe so it only works with your fuel, and `fuel-cost` on a brewing recipe to use more than one brew of fuel. See [Workstation Recipes](workstation-recipes).
 - **Item types:** [Custom Foods](item-types-foods) for items that are eaten instead of burned.
 - **The base item:** [How to Make an Item](how-to-make-an-item) for the shared item, display, and recipe fields.

@@ -3,7 +3,7 @@ title: "Merging Other Packs"
 sidebar_position: 4
 ---
 
-Large servers usually have several plugins that need a resource pack, such as MythicMobs model packs, CustomNameplates, or hand-made map packs. Since a client can only comfortably use one server pack, EcoItems can **merge** them all into the pack it generates and delivers. This page covers importing packs, how merge priority works, and integrating shader-based packs.
+Large servers usually have several plugins that need a resource pack, such as MythicMobs model packs, CustomNameplates, or hand-made map packs. Since a client can only comfortably use one server pack, EcoItems can **merge** them all into the pack it generates and delivers. This page covers importing packs, automatic imports from model plugins, how merge priority works, and integrating shader-based packs.
 
 ## How to use it
 
@@ -11,9 +11,34 @@ Put resource packs in `plugins/EcoItems/pack/imports/`, as `.zip` files or plain
 
 Wrapper folders inside zips are handled automatically (a zip containing `MyPack/assets/...` works), as is a zip containing several packs. macOS and Windows junk files (`.DS_Store`, `__MACOSX`, `Thumbs.db`) are ignored.
 
+## Model plugins
+
+EcoItems imports the packs that ModelEngine and BetterModel generate by itself, so there is nothing to copy or link into `pack/imports/`. When either plugin regenerates its pack (on startup, `/meg reload` or `/bm reload`), EcoItems rebuilds its own pack and sends it to online players if `send-on-reload` is on. A reload that changes nothing in the model pack does not trigger a rebuild.
+
+| Plugin | Where the pack is read from |
+| --- | --- |
+| ModelEngine | `plugins/ModelEngine/resource pack/` (or `resource pack.zip`) |
+| BetterModel | The pack BetterModel builds, with any `pack-type`, including `none` |
+
+Turn either import off in `pack.yml`, for example when you deliver that plugin's pack another way:
+
+```yaml
+compatibility:
+  # Import the resource pack ModelEngine generates.
+  import-modelengine: true
+
+  # Import the resource pack BetterModel generates.
+  import-bettermodel: true
+```
+
+:::tip Already linked by hand
+If the model plugin's pack folder or zip is already in `pack/imports/` (for example as a symlink), EcoItems skips its automatic import so the pack is not added twice.
+:::
+
 ## Merge order and priority
 
-- Imports load **first**, as the lowest-priority layer: anything EcoItems generates (item models, fonts, HUD fonts, sounds) and anything you put in the [`pack/` folder](resource-packs#the-pack-folder) (itself a vanilla-structured pack) wins on collision.
+- Model plugin packs load first, then the packs in `pack/imports/`, so a pack you place there wins over a model plugin's pack.
+- Imports are the lowest-priority layer: anything EcoItems generates (item models, fonts, HUD fonts, sounds) and anything you put in the [`pack/` folder](resource-packs#the-pack-folder) (itself a vanilla-structured pack) wins on collision.
 - Between imports, packs load in **name order** and later packs win, so prefix names like `10_mythicmobs.zip` and `20_nameplates.zip` to control priority. Overrides are logged.
 
 Some files are **merged instead of replaced**, so packs cooperate rather than fight:
