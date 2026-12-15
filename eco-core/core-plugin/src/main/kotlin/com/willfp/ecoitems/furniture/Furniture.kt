@@ -340,11 +340,14 @@ class FurnitureStorage(furnitureId: String, config: Config) {
 
 /**
  * Row-connecting looks: pieces re-model themselves by which sides have a
- * matching neighbor (same furniture, same facing). Missing keys keep the
- * item's own look for that shape. Corner keys connect rows meeting at 90
+ * matching neighbor (same furniture or group, same facing). Missing keys keep
+ * the item's own look for that shape. Corner keys connect rows meeting at 90
  * degrees, counter-style.
  */
 class FurnitureConnectable(furnitureId: String, config: Config) {
+    /** Different furniture sharing a group connects as if it were the same. */
+    val group: String? = config.getStringOrNull("group")
+
     /** This piece is the left end of a row (neighbor only on its right). */
     val left = if (config.has("left")) FurnitureState(furnitureId, "left", config.getSubsection("left")) else null
 
@@ -360,8 +363,22 @@ class FurnitureConnectable(furnitureId: String, config: Config) {
     /** Two rows meeting at this piece, bending away from its front. */
     val outer = if (config.has("outer")) FurnitureState(furnitureId, "outer", config.getSubsection("outer")) else null
 
+    /** The inner corner turned half way round, bending away from the front; falls back to [inner]. */
+    val innerBack = if (config.has("inner-back")) {
+        FurnitureState(furnitureId, "inner_back", config.getSubsection("inner-back"))
+    } else {
+        inner
+    }
+
+    /** The outer corner turned half way round, bending away from the front; falls back to [outer]. */
+    val outerBack = if (config.has("outer-back")) {
+        FurnitureState(furnitureId, "outer_back", config.getSubsection("outer-back"))
+    } else {
+        outer
+    }
+
     val all: List<FurnitureState>
-        get() = listOfNotNull(left, right, middle, inner, outer)
+        get() = listOfNotNull(left, right, middle, inner, outer, innerBack, outerBack).distinct()
 }
 
 class FurnitureDoor(furnitureId: String, config: Config) {
