@@ -31,7 +31,7 @@ Base the item on `shield` to keep its offhand equipping and banner support, or p
 item:
   item: shield
   name: "&cRuby Shield"
-  texture: item/ruby_shield # Paid version
+  texture: item/ruby_shield # Paid version; a flat sprite, see 3D shields below for a model
   blocking-texture: item/ruby_shield_blocking # Optional; the look while raised
 
   # === The blocking behaviour, as a vanilla component ===
@@ -85,8 +85,91 @@ An entry can also be limited to certain damage types with `type`. For example, a
 
 On the paid version, `blocking-texture` or `blocking-model` changes the shield's look while it's raised; see [Item States](item-types-item-states).
 
+### 3D shields
+
+`texture` always makes a flat sprite. For a shield shaped like the vanilla one, use a model for each pose:
+
+```yaml
+item:
+  item: shield
+  model: item/ruby_shield # In hand and in GUIs.
+  blocking-model: item/ruby_shield_blocking # While raised.
+```
+
+The texture goes at `pack/assets/ecoitems/textures/item/ruby_shield.png`, with the same layout as vanilla's `textures/entity/shield_base_nopattern.png` (`textures/entity/shield/shield_base_nopattern.png` from 26.1). A larger texture, such as 128x128, works if it keeps that layout.
+
+:::warning Vanilla shield textures need a model
+A texture drawn over vanilla's shield texture is a layout for a 3D model, not a sprite. It looks scrambled if you use it as `texture`. Use it with the model below instead.
+:::
+
+Save this as `pack/assets/ecoitems/models/item/ruby_shield.json` and change the two texture paths to yours:
+
+```json
+{
+  "gui_light": "front",
+  "textures": {
+    "0": "ecoitems:item/ruby_shield",
+    "particle": "ecoitems:item/ruby_shield"
+  },
+  "elements": [
+    {
+      "name": "plate",
+      "from": [2, -3, 9],
+      "to": [14, 19, 10],
+      "faces": {
+        "north": { "uv": [3.5, 0.25, 6.5, 5.75], "texture": "#0" },
+        "east": { "uv": [3.25, 0.25, 3.5, 5.75], "texture": "#0" },
+        "south": { "uv": [0.25, 0.25, 3.25, 5.75], "texture": "#0" },
+        "west": { "uv": [0, 0.25, 0.25, 5.75], "texture": "#0" },
+        "up": { "uv": [0.25, 0, 3.25, 0.25], "texture": "#0" },
+        "down": { "uv": [3.25, 0.25, 6.25, 0], "texture": "#0" }
+      }
+    },
+    {
+      "name": "handle",
+      "from": [7, 5, 3],
+      "to": [9, 11, 9],
+      "faces": {
+        "north": { "uv": [10, 1.5, 10.5, 3], "texture": "#0" },
+        "east": { "uv": [8.5, 1.5, 10, 3], "texture": "#0" },
+        "south": { "uv": [8, 1.5, 8.5, 3], "texture": "#0" },
+        "west": { "uv": [6.5, 1.5, 8, 3], "texture": "#0" },
+        "up": { "uv": [8, 0, 8.5, 1.5], "texture": "#0" },
+        "down": { "uv": [8.5, 1.5, 9, 0], "texture": "#0" }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": { "rotation": [0, 90, 0], "translation": [2, -2, 4], "scale": [1, 1, 1] },
+    "thirdperson_lefthand": { "rotation": [0, 90, 0], "translation": [2, -2, 4], "scale": [1, 1, 1] },
+    "firstperson_righthand": { "rotation": [0, 180, 5], "translation": [-0.9096, -9.0835, 0], "scale": [1.25, 1.25, 1.25] },
+    "firstperson_lefthand": { "rotation": [0, 180, 5], "translation": [-0.8335, -9.0904, 0], "scale": [1.25, 1.25, 1.25] },
+    "gui": { "rotation": [15, -25, -5], "translation": [-0.908, 0.27, -8.0753], "scale": [0.65, 0.65, 0.65] },
+    "fixed": { "rotation": [0, 180, 0], "translation": [-0.1, 0.1, -0.6], "scale": [0.55, 0.55, 0.55] },
+    "on_shelf": { "rotation": [0, 0, 0], "translation": [-0.2, 7.3, -2.5], "scale": [1.4, 1.4, 1.4] },
+    "ground": { "rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.25, 0.25, 0.25] }
+  }
+}
+```
+
+Save this one as `ruby_shield_blocking.json` in the same folder, with `parent` set to the model above:
+
+```json
+{
+  "parent": "ecoitems:item/ruby_shield",
+  "display": {
+    "thirdperson_righthand": { "rotation": [45, 155, 0], "translation": [0.3795, -2.1744, -0.1393], "scale": [1, 1, 1] },
+    "thirdperson_lefthand": { "rotation": [45, 155, 0], "translation": [0.8786, -1.393, -0.4207], "scale": [1, 1, 1] },
+    "firstperson_righthand": { "rotation": [0, 180, -5], "translation": [-4.1665, -5.8404, -1], "scale": [1.25, 1.25, 1.25] },
+    "firstperson_lefthand": { "rotation": [0, 180, -5], "translation": [-4.0904, -5.8335, -1], "scale": [1.25, 1.25, 1.25] },
+    "gui": { "rotation": [15, -25, -5], "translation": [-0.908, 0.27, -8.0753], "scale": [0.65, 0.65, 0.65] }
+  }
+}
+```
+
 :::tip Troubleshooting
 - **Shield doesn't block?** Check the attacker is inside `horizontal_blocking_angle`, and that `block_delay_seconds` has passed since raising it.
+- **Shield is flat or scrambled?** It uses `texture` where it needs a model; see [3D shields](#3d-shields).
 - **Component rejected?** Check the console on reload; invalid fields are reported with the reason. `blocks_attacks` needs 1.21.5 or newer.
 :::
 

@@ -130,6 +130,34 @@ item:
 
 Every component can also go on a non-spear item. For example, `minecraft:attack_range` alone gives a sword extra reach, and `minecraft:attack_animation` with `type: stab` makes any weapon thrust instead of swing.
 
+### Spear textures
+
+Vanilla spears use one texture in GUIs and a longer one in hand. With only `texture` set, a custom spear shows the same sprite in both. To use two textures, add a `definition`:
+
+```yaml
+item:
+  item: iron_spear
+  texture: item/mithril_spear # In GUIs, on the ground and in item frames.
+  definition:
+    type: "minecraft:select"
+    property: "minecraft:display_context"
+    cases:
+      - when: [ gui, ground, fixed, on_shelf ]
+        model: { type: "minecraft:model", model: "ecoitems:item/mithril_spear" }
+    fallback: { type: "minecraft:model", model: "ecoitems:item/mithril_spear_in_hand" }
+```
+
+Draw the in-hand texture at 32x32, like vanilla's `textures/item/iron_spear_in_hand.png`, and save it as `pack/assets/ecoitems/textures/item/mithril_spear_in_hand.png`. Then save this model as `pack/assets/ecoitems/models/item/mithril_spear_in_hand.json`:
+
+```json
+{
+  "parent": "minecraft:item/spear_in_hand",
+  "textures": { "layer0": "ecoitems:item/mithril_spear_in_hand" }
+}
+```
+
+This needs the paid version, as all item textures do.
+
 :::tip Troubleshooting
 - **Stats not changing?** Check the console for component warnings on reload; a typo in a field name or value reports exactly what's wrong.
 - **Tooltip shows two damage lines?** Use the `minecraft:base_attack_damage` ID so your modifier replaces the base item's, instead of a new ID that adds on top.

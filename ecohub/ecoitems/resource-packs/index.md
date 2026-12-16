@@ -57,6 +57,8 @@ Blockbench exports texture paths with no namespace, such as `"0": "mithril_sword
 
 :::tip Troubleshooting
 - **Purple and black item:** a texture path in the model is wrong. Check the namespace and that the PNG is at `pack/assets/<namespace>/textures/<path>.png`.
+- **Wrong texture on the item:** a model JSON with the same path as your texture replaces the model EcoItems generates. For `texture: item/mithril_sword`, check for `models/item/mithril_sword.json` and delete it, or use it on purpose with `model:`.
+- **Trident or shield looks scrambled:** its texture is laid out for a 3D model. See [Custom tridents](item-types-item-states#custom-tridents) and [3D shields](item-types-shields#3d-shields).
 - **Item shows its base material:** the model is not applied. Check that you run the paid version, that `pack.yml` has `enabled: true`, and that the item uses `model:`, not `texture:`.
 :::
 
