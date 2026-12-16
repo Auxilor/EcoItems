@@ -102,7 +102,7 @@ class ItemPackAsset(
 
             val parsedTexture = texture?.let { PackLocation.parse(it) }
             val parsedModel = model?.let { PackLocation.parse(it) }
-            val baseItem = itemConfig.getString("item").substringBefore(' ').lowercase().removePrefix("minecraft:")
+            val baseItem = item.itemStack.type.key.key
             val textureParent = itemConfig.getStringOrNull("texture-parent") ?: "generated"
             val handTexture = hand?.let { PackLocation.parse(it) }?.let {
                 HandTexture(item.id.key, it, HandShape.forBase(baseItem), textureParent)
