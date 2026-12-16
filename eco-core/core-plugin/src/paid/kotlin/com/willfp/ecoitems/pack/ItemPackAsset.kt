@@ -36,6 +36,16 @@ class StateModel(
     }
 }
 
+private val OWN_MODEL_KEYS = listOf("texture", "model", "definition")
+
+/**
+ * Whether an item's config gives it a complete look, so none is generated from
+ * its block, crop or materials. A hand texture only does so in 3D.
+ */
+val EcoItem.hasOwnLook: Boolean
+    get() = OWN_MODEL_KEYS.any { config.getSubsection("item").has(it) } ||
+        ItemPackAsset.fromItem(this)?.handTexture?.is3D == true
+
 /**
  * The pack-facing part of an item config: the base texture/model, optional
  * state models (pulling, blocking, ...), and the raw definition escape hatch.

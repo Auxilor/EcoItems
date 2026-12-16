@@ -12,6 +12,7 @@ import com.willfp.ecoitems.blocks.StackableBlock
 import com.willfp.ecoitems.items.EcoItems
 import com.willfp.ecoitems.pack.PackLocation
 import com.willfp.ecoitems.pack.PackSettings
+import com.willfp.ecoitems.pack.hasOwnLook
 
 /**
  * Custom block pack assets: the hijacked vanilla blockstate files, generated
@@ -287,8 +288,7 @@ object BlockAssetGenerator {
     }
 
     /**
-     * Placer items without their own texture/model/definition show the block
-     * model as their icon.
+     * Placer items without their own look show the block model as their icon.
      */
     private fun generateItemDefinitions(
         blocks: Collection<EcoBlock>,
@@ -300,8 +300,7 @@ object BlockAssetGenerator {
             // Seeds show their crop's final stage; blocks show their model.
             val model = models[block]?.let { if (item.crop != null) it.last() else it.first() } ?: continue
 
-            val itemConfig = item.config.getSubsection("item")
-            if (itemConfig.has("texture") || itemConfig.has("model") || itemConfig.has("definition")) {
+            if (item.hasOwnLook) {
                 continue
             }
 
