@@ -204,6 +204,32 @@ A lone piece uses the item's own model. If your left and right models render mir
 
 Counter-style corners work too. `inner:` and `outer:` apply when a piece joins a sideways row to a perpendicular one (the neighbour facing 90° off). Place the corner piece facing the direction you want the bend, and swap the two keys if your models come out inverted.
 
+Pieces without a front, such as garlands and railings, can bend either way. Add `inner-back:` and `outer-back:` for rows that bend away from the front, and the corner looks right from both sides. `inner-back:` is the `inner:` shape turned 180°, and `outer-back:` is the `outer:` shape turned 180°. Without them, those bends use `inner:` and `outer:`.
+
+```yaml
+furniture:
+  rotation: 4-way
+  connectable:
+    inner: # Bends toward the front
+      model: furniture/garland_inner
+    outer:
+      model: furniture/garland_outer
+    inner-back: # Bends away from the front
+      model: furniture/garland_inner_back
+    outer-back:
+      model: furniture/garland_outer_back
+```
+
+By default, a piece connects only to the same furniture. To let different furniture connect, such as two colours of garland, give each one the same `group:`. Use any name you like, and shape the models so their ends line up.
+
+```yaml
+furniture:
+  connectable:
+    group: garland # Connects to any furniture with this group
+    middle:
+      model: furniture/red_garland_middle
+```
+
 ## Vehicles
 
 A `vehicle:` section makes the furniture driveable: the player in the **first seat** steers with their look direction and W/S, and passengers in the other seats ride along. Vehicles need **Paper 1.21.2+** (elsewhere they stay parked) and can't have `barriers:` or `lights:`, since blocks can't move.
