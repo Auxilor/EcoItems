@@ -13,12 +13,12 @@ class HandTexture(
     flatParent: String
 ) {
     val held: HandModel = HandModel(
-        PackLocation(namespace = "ecoitems", path = "hand/$itemId"),
+        PackLocation(namespace = "ecoitems", path = "hand/held/$itemId"),
         shape.heldParent ?: flatParent
     )
 
     val using: HandModel? = shape.usingParent?.let {
-        HandModel(PackLocation(namespace = "ecoitems", path = "hand/${itemId}_using"), it)
+        HandModel(PackLocation(namespace = "ecoitems", path = "hand/using/$itemId"), it)
     }
 
     val models: List<HandModel> = listOfNotNull(held, using)
