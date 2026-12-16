@@ -1,0 +1,90 @@
+{
+  "parent": "ecoitems:item/template_shield",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        45,
+        155,
+        0
+      ],
+      "translation": [
+        0.3795,
+        -2.1744,
+        -0.1393
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        45,
+        155,
+        0
+      ],
+      "translation": [
+        0.8786,
+        -1.393,
+        -0.4207
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        180,
+        -5
+      ],
+      "translation": [
+        -4.1665,
+        -5.8404,
+        -1
+      ],
+      "scale": [
+        1.25,
+        1.25,
+        1.25
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        180,
+        -5
+      ],
+      "translation": [
+        -4.0904,
+        -5.8335,
+        -1
+      ],
+      "scale": [
+        1.25,
+        1.25,
+        1.25
+      ]
+    },
+    "gui": {
+      "rotation": [
+        15,
+        -25,
+        -5
+      ],
+      "translation": [
+        -0.908,
+        0.27,
+        -8.0753
+      ],
+      "scale": [
+        0.65,
+        0.65,
+        0.65
+      ]
+    }
+  }
+}

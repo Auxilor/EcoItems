@@ -48,6 +48,15 @@ object ItemAssetGenerator {
             }
         }
 
+        val hand = asset.handTexture
+        if (hand != null) {
+            missingTexture(plugin, hand.texture)?.let { return "hand-texture: $it" }
+
+            for (model in hand.models) {
+                entries[model.location.entry("models", "json")] = modelJson(model.parent, hand.texture)
+            }
+        }
+
         val baseModelKey = when {
             asset.model != null -> {
                 val model = asset.model
@@ -64,6 +73,8 @@ object ItemAssetGenerator {
 
             // A raw definition needs no base model.
             asset.definition != null -> ""
+
+            hand != null -> hand.held.location.key
 
             else -> return "no texture or model"
         }
@@ -89,17 +100,20 @@ object ItemAssetGenerator {
         texture: PackLocation,
         entries: MutableMap<String, ByteArray>
     ): String? {
-        if (!texture.file(plugin, "textures", "png").exists() && texture.namespace != "minecraft") {
-            return "texture file pack/${texture.entry("textures", "png")} does not exist"
-        }
+        missingTexture(plugin, texture)?.let { return it }
 
         // An explicit model file with the same location beats the generated one.
         if (!texture.file(plugin, "models", "json").exists()) {
-            entries[texture.entry("models", "json")] = modelJson(asset, texture)
+            entries[texture.entry("models", "json")] = modelJson(asset.textureParent, texture)
         }
 
         return null
     }
+
+    private fun missingTexture(plugin: EcoItemsPlugin, texture: PackLocation): String? =
+        "texture file pack/${texture.entry("textures", "png")} does not exist".takeUnless {
+            texture.namespace == "minecraft" || texture.file(plugin, "textures", "png").exists()
+        }
 
     private fun definitionJson(model: JsonObject): ByteArray {
         val root = JsonObject()
@@ -107,13 +121,13 @@ object ItemAssetGenerator {
         return gson.toJson(root).encodeToByteArray()
     }
 
-    private fun modelJson(asset: ItemPackAsset, texture: PackLocation): ByteArray {
+    private fun modelJson(textureParent: String, texture: PackLocation): ByteArray {
         // Bare names are vanilla item models (generated, handheld, bow,
         // fishing_rod, ...); paths and namespaced refs pass through.
         val parent = when {
-            ":" in asset.textureParent -> asset.textureParent
-            "/" in asset.textureParent -> "minecraft:${asset.textureParent}"
-            else -> "minecraft:item/${asset.textureParent}"
+            ":" in textureParent -> textureParent
+            "/" in textureParent -> "minecraft:$textureParent"
+            else -> "minecraft:item/$textureParent"
         }
 
         return """

@@ -20,8 +20,6 @@ import com.willfp.ecoitems.materials.ModularItemService
  * texture, model or definition keeps that instead of a generated definition.
  */
 object MaterialAssetGenerator {
-    private val OWN_MODEL_KEYS = listOf("texture", "model", "definition")
-
     fun generate(plugin: EcoItemsPlugin, entries: MutableMap<String, ByteArray>) {
         val materials = Materials.values()
         val materialIds = materials.map { it.getID() }
@@ -42,7 +40,7 @@ object MaterialAssetGenerator {
         val shapes = PartShapes.read(plugin, items)
         PartShapes.write(entries, items, shapes, textureIds)
         val layers = LayerModels(textureIds, shapes.keys)
-        for (item in items.filterNot { item -> OWN_MODEL_KEYS.any { item.config.getSubsection("item").has(it) } }) {
+        for (item in items.filterNot { it.hasOwnLook }) {
             definition(item, layers)?.let { definition ->
                 entries["assets/ecoitems/items/${item.id.key}.json"] =
                     materialGson.toJson(jsonObject("model" to definition)).encodeToByteArray()

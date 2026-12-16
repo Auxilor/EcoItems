@@ -36,6 +36,16 @@ class StateModel(
     }
 }
 
+private val OWN_MODEL_KEYS = listOf("texture", "model", "definition")
+
+/**
+ * Whether an item's config gives it a complete look, so none is generated from
+ * its block, crop or materials. A hand texture only does so in 3D.
+ */
+val EcoItem.hasOwnLook: Boolean
+    get() = OWN_MODEL_KEYS.any { config.getSubsection("item").has(it) } ||
+        ItemPackAsset.fromItem(this)?.handTexture?.is3D == true
+
 /**
  * The pack-facing part of an item config: the base texture/model, optional
  * state models (pulling, blocking, ...), and the raw definition escape hatch.
@@ -50,10 +60,12 @@ class ItemPackAsset(
     val isCrossbow: Boolean,
     val invalid: String?,
     /** Packed RGB dye tint for the base model, from a dyed_color component. */
-    val dyeTint: Int? = null
+    val dyeTint: Int? = null,
+    val handTexture: HandTexture? = null
 ) {
-    val throwing: StateModel?
-        get() = states["throwing"]
+    /** The model shown once thrown, which a 3D trident has without asking. */
+    val throwingModelKey: String?
+        get() = states["throwing"]?.run { locations.first().key } ?: handTexture?.thrownModelKey
 
     companion object {
         // The convenience state keys and how they compose is decided by
@@ -82,12 +94,19 @@ class ItemPackAsset(
                 }
             }
 
-            if (texture == null && model == null && definition == null && states.isEmpty()) {
+            val hand = itemConfig.getStringOrNull("hand-texture")
+
+            if (states.isEmpty() && listOfNotNull(texture, model, definition, hand).isEmpty()) {
                 return null
             }
 
             val parsedTexture = texture?.let { PackLocation.parse(it) }
             val parsedModel = model?.let { PackLocation.parse(it) }
+            val baseItem = item.itemStack.type.key.key
+            val textureParent = itemConfig.getStringOrNull("texture-parent") ?: "generated"
+            val handTexture = hand?.let { PackLocation.parse(it) }?.let {
+                HandTexture(item.id.key, it, HandShape.forBase(baseItem), textureParent)
+            }
 
             val dyeTint = (itemConfig.getSubsection("components").toPlainValues().let {
                 it["minecraft:dyed_color"] ?: it["dyed_color"]
@@ -96,20 +115,23 @@ class ItemPackAsset(
             invalid = when {
                 texture != null && parsedTexture == null -> "texture '$texture' is not a valid location"
                 model != null && parsedModel == null -> "model '$model' is not a valid location"
-                texture == null && model == null && definition == null -> "state models need a base texture or model"
-                else -> invalid
+                hand != null && handTexture == null -> "hand-texture '$hand' is not a valid location"
+                texture != null || model != null || definition != null || handTexture?.is3D == true -> invalid
+                hand != null -> "hand-texture needs a base texture or model"
+                else -> "state models need a base texture or model"
             }
 
             return ItemPackAsset(
                 item.id.key,
                 parsedTexture,
-                itemConfig.getStringOrNull("texture-parent") ?: "generated",
+                textureParent,
                 parsedModel,
                 definition,
                 states,
-                itemConfig.getString("item").substringBefore(' ').equals("crossbow", ignoreCase = true),
+                baseItem == "crossbow",
                 invalid,
-                dyeTint
+                dyeTint,
+                handTexture
             )
         }
 

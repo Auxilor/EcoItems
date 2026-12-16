@@ -22,7 +22,7 @@ object ThrownTridentModels {
 
     fun update(assets: List<ItemPackAsset>) {
         throwingModelsById = assets
-            .filter { it.throwing != null }
+            .filter { it.throwingModelKey != null }
             .associate { it.id to NamespacedKey("ecoitems", "${it.id}_throwing") }
     }
 

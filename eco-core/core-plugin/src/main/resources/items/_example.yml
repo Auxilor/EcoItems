@@ -30,6 +30,7 @@ item:
   # players with the resource pack; see pack.yml for delivery options.
   # texture: item/mithril_sword
   # texture-parent: handheld # generated (default), handheld, or any model key
+  # hand-texture: item/mithril_sword_in_hand # A different texture while held. 3D for tridents and shields.
   lore: # The item lore
     - "&7Damage: &c12❤"
     - "&7Attack Speed: &c1.5"

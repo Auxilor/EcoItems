@@ -24,15 +24,14 @@ Base the item on `shield` to keep its offhand equipping and banner support, or p
 | **Item** | The base item, display, and recipe, identical to any EcoItem |
 | **`minecraft:blocks_attacks`** | How blocking works: delay, damage blocked, durability cost, and sounds |
 | **`minecraft:max_damage`** | Durability |
-| **Blocking model** | An optional different look while raised (paid version) |
+| **`hand-texture`** | The shield's 3D look (paid version) |
 
 ```yaml
 # === Item: a normal EcoItem ===
 item:
   item: shield
   name: "&cRuby Shield"
-  texture: item/ruby_shield # Paid version
-  blocking-texture: item/ruby_shield_blocking # Optional; the look while raised
+  hand-texture: item/ruby_shield # Paid version; a 3D shield
 
   # === The blocking behaviour, as a vanilla component ===
   components:
@@ -81,12 +80,15 @@ An entry can also be limited to certain damage types with `type`. For example, a
 
 `item_damage` sets how much durability a blocked hit costs: nothing below `threshold` damage, otherwise `base + factor × damage`, rounded down. Set `factor: 0` for a flat cost per block.
 
-### Blocking model
+### Textures
 
-On the paid version, `blocking-texture` or `blocking-model` changes the shield's look while it's raised; see [Item States](item-types-item-states).
+On the paid version, `hand-texture` makes a 3D shield with the vanilla shape. Draw it like vanilla's `entity/shield_base_nopattern` texture; larger sizes such as 128x128 work too. Add a `texture` for a flat icon in GUIs.
+
+For your own shape, use `model` instead. `blocking-texture` or `blocking-model` changes the shield's look while it's raised; see [Item States](item-types-item-states).
 
 :::tip Troubleshooting
 - **Shield doesn't block?** Check the attacker is inside `horizontal_blocking_angle`, and that `block_delay_seconds` has passed since raising it.
+- **Shield looks flat or scrambled?** Use `hand-texture`, not `texture`.
 - **Component rejected?** Check the console on reload; invalid fields are reported with the reason. `blocks_attacks` needs 1.21.5 or newer.
 :::
 

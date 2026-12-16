@@ -86,6 +86,7 @@ item:
   item: iron_spear
   name: "&bMithril Spear"
   texture: item/mithril_spear
+  hand-texture: item/mithril_spear_in_hand # Optional; a longer texture while held
   components:
     "minecraft:max_damage": 1200
     "minecraft:attribute_modifiers":
@@ -113,6 +114,8 @@ item:
       sound: "minecraft:item.spear.use"
       hit_sound: "minecraft:item.spear.hit"
 ```
+
+For the two textures, see [Hand textures](item-types-item-states#hand-textures).
 
 | Component | What it controls |
 | --- | --- |
