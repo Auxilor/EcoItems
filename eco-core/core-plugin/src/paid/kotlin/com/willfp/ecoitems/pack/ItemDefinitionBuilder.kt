@@ -17,6 +17,10 @@ import com.willfp.eco.core.config.toPlainValues
 object ItemDefinitionBuilder {
     private val gson = Gson()
 
+    private val HAND_CONTEXTS = listOf(
+        "firstperson_righthand", "firstperson_lefthand", "thirdperson_righthand", "thirdperson_lefthand"
+    )
+
     class Definitions(
         val main: JsonObject,
         val throwing: JsonObject?
@@ -28,7 +32,7 @@ object ItemDefinitionBuilder {
             return Definitions(gson.toJsonTree(definition.toPlainValues()).asJsonObject, throwingNode(asset))
         }
 
-        var node = leaf(baseModelKey, asset.dyeTint)
+        var node = baseNode(asset, baseModelKey)
 
         // Innermost to outermost, mirroring the vanilla trees.
         asset.states["damaged"]?.let { damaged ->
@@ -84,7 +88,31 @@ object ItemDefinitionBuilder {
     }
 
     private fun throwingNode(asset: ItemPackAsset): JsonObject? =
-        asset.throwing?.let { leaf(it.locations.first().key) }
+        asset.throwingModelKey?.let { leaf(it) }
+
+    private fun baseNode(asset: ItemPackAsset, baseModelKey: String): JsonObject {
+        val base = leaf(baseModelKey, asset.dyeTint)
+        val hand = asset.handTexture ?: return base
+
+        val held = leaf(hand.held.location.key, asset.dyeTint)
+        val inHand = hand.using?.let {
+            condition("minecraft:using_item", onFalse = held, onTrue = leaf(it.location.key, asset.dyeTint))
+        } ?: held
+
+        val handCase = JsonObject().apply {
+            add("when", gson.toJsonTree(HAND_CONTEXTS))
+            add("model", inHand)
+        }
+        val cases = JsonArray()
+        cases.add(handCase)
+
+        return JsonObject().apply {
+            addProperty("type", "minecraft:select")
+            addProperty("property", "minecraft:display_context")
+            add("cases", cases)
+            add("fallback", base)
+        }
+    }
 
     private fun leaf(modelKey: String, dyeTint: Int? = null): JsonObject = JsonObject().apply {
         addProperty("type", "minecraft:model")

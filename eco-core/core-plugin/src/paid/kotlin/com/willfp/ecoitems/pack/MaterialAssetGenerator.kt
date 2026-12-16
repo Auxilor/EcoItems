@@ -20,7 +20,7 @@ import com.willfp.ecoitems.materials.ModularItemService
  * texture, model or definition keeps that instead of a generated definition.
  */
 object MaterialAssetGenerator {
-    private val OWN_MODEL_KEYS = listOf("texture", "model", "definition")
+    private val OWN_MODEL_KEYS = listOf("texture", "model", "definition", "hand-texture")
 
     fun generate(plugin: EcoItemsPlugin, entries: MutableMap<String, ByteArray>) {
         val materials = Materials.values()

@@ -281,7 +281,7 @@ class EcoItem(
     }
 
     private fun hasTextureConfig(itemConfig: Config): Boolean =
-        listOf("texture", "model", "definition").any { itemConfig.has(it) } ||
+        listOf("texture", "model", "definition", "hand-texture").any { itemConfig.has(it) } ||
             block?.hasAssets == true ||
             crop?.run { block.hasAssets } == true
 
