@@ -75,29 +75,3 @@ tasks {
         useJUnitPlatform()
     }
 }
-
-publishing {
-    publications {
-        create<MavenPublication>("shadow") {
-            from(components["java"])
-            artifactId = if (freeVersion) {
-                "${rootProject.name}-Free"
-            } else {
-                rootProject.name
-            }
-        }
-    }
-
-    publishing {
-        repositories {
-            maven {
-                name = "Auxilor"
-                url = uri("https://repo.auxilor.io/repository/maven-releases/")
-                credentials {
-                    username = System.getenv("MAVEN_USERNAME")
-                    password = System.getenv("MAVEN_PASSWORD")
-                }
-            }
-        }
-    }
-}
