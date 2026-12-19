@@ -3,17 +3,17 @@
   "findings": [
     {
       "code": "U008",
-      "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/items/model/LegacyAttribute.kt",
+      "path": "eco-core/core-plugin/src/main/kotlin/wiki/ecohub/ecoitems/items/model/LegacyAttribute.kt",
       "message": "Unused enum entry `BASE_ATTACK_RANGE`"
     },
     {
       "code": "U008",
-      "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/items/model/LegacyAttribute.kt",
+      "path": "eco-core/core-plugin/src/main/kotlin/wiki/ecohub/ecoitems/items/model/LegacyAttribute.kt",
       "message": "Unused enum entry `BASE_ATTACK_SPEED`"
     },
     {
       "code": "U008",
-      "path": "eco-core/core-plugin/src/main/kotlin/com/willfp/ecoitems/items/model/LegacyAttribute.kt",
+      "path": "eco-core/core-plugin/src/main/kotlin/wiki/ecohub/ecoitems/items/model/LegacyAttribute.kt",
       "message": "Unused enum entry `BASE_DAMAGE`"
     }
   ]
