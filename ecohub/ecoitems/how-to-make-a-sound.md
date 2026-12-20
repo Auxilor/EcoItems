@@ -3,7 +3,7 @@ title: "How to Make a Sound"
 sidebar_position: 10
 ---
 
-A custom sound is a config in the `sounds/` folder that adds a new **sound event** from your own `.ogg` files: music, ambience, UI feedback, ability sounds, or anything else. Sounds are delivered through the [resource pack](resource-packs) and play like any vanilla sound, and can double as **music discs** or **goat horns**. This page covers adding a sound, playing it, and overriding the client's language strings.
+A custom sound is a config in the `sounds/` folder that adds a new **sound event** from your own `.ogg` files: music, ambience, UI feedback, ability sounds, or anything else. Sounds are delivered through the [resource pack](resource-packs) and play like any vanilla sound, and can double as **music discs** or **goat horns**. This page covers making one from scratch.
 
 :::info
 Custom sounds are part of the resource pack system, which requires the paid version of EcoItems.
@@ -42,35 +42,35 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 
 ```yaml
 # === Category: the volume slider ===
-category: player # Optional; defaults to master
+category: player # Optional. Defaults to master.
 
 # === Subtitle ===
-subtitle: "Battle Horn" # Optional
+subtitle: "Battle Horn" # Optional.
 
 # === Sound files: what plays ===
-sounds: # Multiple entries are picked at random, by weight
-  - sound: horns/battle_horn # pack/assets/ecoitems/sounds/horns/battle_horn.ogg
-    volume: 1.0 # Optional; defaults to 1.0
-    pitch: 1.0 # Optional; defaults to 1.0
-    weight: 2 # Optional; random-pick weight, defaults to 1
-    stream: false # Optional; stream from disk, for long sounds like music
-    attenuation-distance: 16 # Optional; audible range in blocks, defaults to 16
-    preload: false # Optional; load when the pack loads instead of on demand
+sounds: # Multiple entries are picked at random, by weight.
+  - sound: horns/battle_horn # Pack/assets/ecoitems/sounds/horns/battle_horn.ogg.
+    volume: 1.0 # Optional. Defaults to 1.0.
+    pitch: 1.0 # Optional. Defaults to 1.0.
+    weight: 2 # Optional. Random-pick weight, defaults to 1.
+    stream: false # Optional. Stream from disk, for long sounds like music.
+    attenuation-distance: 16 # Optional. Audible range in blocks, defaults to 16.
+    preload: false # Optional. Load when the pack loads instead of on demand.
   - sound: horns/battle_horn_alt
 
 # === Jukebox: optional music disc song ===
 jukebox:
-  description: "Battle Horn" # The disc tooltip and now-playing text
-  length-seconds: 10 # How long the jukebox stays busy
-  comparator-output: 3 # Redstone comparator level, 1-15
-  range: 48 # Optional; audible range in blocks
+  description: "Battle Horn" # The disc tooltip and now-playing text.
+  length-seconds: 10 # How long the jukebox stays busy.
+  comparator-output: 3 # Redstone comparator level, 1-15.
+  range: 48 # Optional. Audible range in blocks.
 
 # === Instrument: optional goat horn ===
 instrument:
-  description: "Battle Horn" # Optional; the horn tooltip text, defaults to the subtitle
-  use-duration: 7 # Optional; seconds the horn plays and stays on cooldown, defaults to 7
-  range: 256 # Optional; audible range in blocks, defaults to 256
-  durability-damage: 0 # Optional; durability lost per use, defaults to 0
+  description: "Battle Horn" # Optional. The horn tooltip text, defaults to the subtitle.
+  use-duration: 7 # Optional. Seconds the horn plays and stays on cooldown, defaults to 7.
+  range: 256 # Optional. Audible range in blocks, defaults to 256.
+  durability-damage: 0 # Optional. Durability lost per use, defaults to 0.
 ```
 
 ### Category
@@ -175,3 +175,4 @@ Values support `:glyph:` placeholders (see [How to Make a Glyph](how-to-make-a-g
 - **Effects:** the [play_sound effect](https://hub.auxilor.io/wiki/libreforge/all-effects) to play sounds from items and triggers.
 - **Blocks:** [How to Make a Block](how-to-make-a-block) to use custom sounds for placing and breaking blocks.
 - **The pack:** [Resource Packs](resource-packs) for how sounds reach players.
+- **Defaults:** the shipped sounds live [here](https://github.com/Auxilor/EcoItems/tree/master/eco-core/core-plugin/src/paid/resources/sounds).

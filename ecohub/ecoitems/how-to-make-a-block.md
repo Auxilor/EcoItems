@@ -3,7 +3,7 @@ title: "How to Make a Block"
 sidebar_position: 5
 ---
 
-A custom block is a normal EcoItem with a `block:` section: placing the item puts a real block in the world, with its own **texture**, **hardness**, **drops**, and **interaction effects**. EcoItems retextures unused vanilla blockstates, and [migrated setups](migrating-to-ecoitems) keep working because the state encoding is compatible with other custom item plugins. This page covers making a block from scratch and every option it supports.
+A custom block is a normal EcoItem with a `block:` section: placing the item puts a real block in the world, with its own **texture**, **hardness**, **drops**, and **interaction effects**. EcoItems retextures unused vanilla blockstates, and [migrated setups](migrating-to-ecoitems) keep working because the state encoding is compatible with other custom item plugins. This page covers making one from scratch.
 
 :::info
 Block textures are part of the resource pack system, which requires the paid version of EcoItems.
@@ -46,34 +46,34 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 ```yaml
 # === Item: the placer item ===
 item:
-  item: paper # A non-placeable base item
+  item: paper # A non-placeable base item.
   name: "&cRuby Block"
 
 block:
   # === Backing: which vanilla blockstates carry the block ===
-  type: noteblock # noteblock (default), stringblock, chorus, mushroom, mushroom_red, or mushroom_stem
+  type: noteblock # Noteblock (default), stringblock, chorus, mushroom, mushroom_red, or mushroom_stem.
 
   # === Look: the placed block's model ===
-  texture: block/ruby_block # pack/assets/ecoitems/textures/block/ruby_block.png
+  texture: block/ruby_block # Pack/assets/ecoitems/textures/block/ruby_block.png.
 
   # === Mining: how it breaks ===
-  hardness: 3 # Like vanilla hardness; 0 breaks instantly
-  correct-tools: [PICKAXE] # Tools that get drops
-  minimum-tier: iron # The lowest tool tier that gets drops
-  blast-resistant: false # Optional; if it survives explosions
+  hardness: 3 # Like vanilla hardness. 0 breaks instantly.
+  correct-tools: [PICKAXE] # Tools that get drops.
+  minimum-tier: iron # The lowest tool tier that gets drops.
+  blast-resistant: false # Optional. If it survives explosions.
 
   # === Drops: what breaking it gives ===
-  drops: # Optional; without it, the block drops its own item
-    silk-touch: true # Silk touch drops the block item itself
-    fortune: true # Fortune multiplies loot
+  drops: # Optional. Without it, the block drops its own item.
+    silk-touch: true # Silk touch drops the block item itself.
+    fortune: true # Fortune multiplies loot.
     items:
-      - item: ecoitems:ruby # Any eco item lookup
+      - item: ecoitems:ruby # Any eco item lookup.
         chance: 1.0
         amount: 2-4
     xp: 1-3
 
   # === Behaviour: optional extras ===
-  sounds: # Optional; defaults to wood sounds
+  sounds: # Optional. Defaults to wood sounds.
     place: block.stone.place
     break: block.stone.break
 
@@ -135,15 +135,15 @@ block:
   type: stringblock
   texture: block/pine_sapling
   sapling:
-    schematics: # Picked at random, by weight
+    schematics: # Picked at random, by weight.
       - schematic: pine.schem
         weight: 10
       - schematic: pine_large.schem
         weight: 2
-    growth-time: 600 # Seconds; 0 = bonemeal only
+    growth-time: 600 # Seconds. 0 = bonemeal only.
     bonemeal: true
     min-light: 9
-    require-space: true # Only grow when nothing solid is in the way
+    require-space: true # Only grow when nothing solid is in the way.
 ```
 
 Copy the tree with its origin at the trunk base (stand where the sapling would be when you `//copy`), because the schematic pastes with its origin at the sapling. Custom EcoItems blocks inside schematics survive the round trip, since the blockstate is the identity. Growth needs WorldEdit or FAWE installed; a blocked or dark sapling tries again later.
@@ -154,7 +154,7 @@ Stringblock blocks can also **stack** like sea pickles: right-clicking with more
 block:
   type: stringblock
   stackable:
-    textures: # One texture (or models:) per stack count
+    textures: # One texture (or models:) per stack count.
       - block/berries_1
       - block/berries_2
       - block/berries_3
@@ -184,3 +184,4 @@ EcoItems never edits `paper-global.yml` for you, because modifying server config
 - **Furniture:** [How to Make Furniture](how-to-make-furniture) for decorations with seats, storage, and collision that aren't full blocks.
 - **The pack:** [Resource Packs](resource-packs) for how textures and models reach players.
 - **Migrating:** [Migrating to EcoItems](migrating-to-ecoitems) to bring blocks over from Oraxen, Nexo, or ItemsAdder.
+- **Defaults:** the shipped example lives [here](https://github.com/Auxilor/EcoItems/blob/master/eco-core/core-plugin/src/paid/resources/items/examples/_example_block.yml).

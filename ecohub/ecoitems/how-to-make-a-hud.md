@@ -3,7 +3,7 @@ title: "How to Make a HUD"
 sidebar_position: 11
 ---
 
-HUDs are persistent **text displays**, such as balances, stats, and server info, shown in the **action bar** or a **boss bar** and refreshed automatically. Combined with [glyphs](how-to-make-a-glyph) and pixel shifts, they can look like fully custom interface elements, including image bars for mana, thirst, or cooldowns. This page covers making a HUD and every option it supports.
+HUDs are persistent **text displays**, such as balances, stats, and server info, shown in the **action bar** or a **boss bar** and refreshed automatically. Combined with [glyphs](how-to-make-a-glyph) and pixel shifts, they can look like fully custom interface elements, including image bars for mana, thirst, or cooldowns. This page covers making one from scratch.
 
 :::info
 HUDs are part of the resource pack system, which requires the paid version of EcoItems.
@@ -47,27 +47,27 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 text: "%ecoitems_shift_100%&6$%vault_eco_balance% :coin:"
 
 # === Type: where it shows ===
-type: action-bar # action-bar or boss-bar
+type: action-bar # Action-bar or boss-bar.
 
 # === Positioning: vertical offset ===
-text-ascent: -13 # Optional; vanilla is 7, lower moves down, maximum 8
+text-ascent: -13 # Optional. Vanilla is 7, lower moves down, maximum 8.
 
 # === Refresh ===
-update-ticks: 40 # Optional; defaults to 40
+update-ticks: 40 # Optional. Defaults to 40.
 
 # === Priority: only used when type is action-bar ===
-priority: 100 # Optional; defaults to 100
+priority: 100 # Optional. Defaults to 100.
 
 # === Visibility: who sees it ===
-enabled-by-default: true # If it shows for players who haven't toggled it
-permission: "" # Optional; required to see the HUD
-conditions: [] # Optional; libreforge conditions checked every update
+enabled-by-default: true # If it shows for players who haven't toggled it.
+permission: "" # Optional. Required to see the HUD.
+conditions: [] # Optional. Libreforge conditions checked every update.
 
 # === Boss bar: only used when type is boss-bar ===
 boss-bar:
-  color: white # white, pink, blue, red, green, yellow, or purple
-  style: progress # progress, notched_6, notched_10, notched_12, or notched_20
-  progress: 1.0 # How full the bar is, 0.0 to 1.0
+  color: white # White, pink, blue, red, green, yellow, or purple.
+  style: progress # Progress, notched_6, notched_10, notched_12, or notched_20.
+  progress: 1.0 # How full the bar is, 0.0 to 1.0.
 ```
 
 ### Text
@@ -105,7 +105,8 @@ Players toggle HUDs with `/ecoitems hud toggle <id>` (permission `ecoitems.comma
 # Hide underwater so the oxygen bar is readable:
 conditions:
   - id: in_water
-    inverted: true
+    args:
+      inverse: true
 
 # Only in one world:
 conditions:
@@ -119,7 +120,7 @@ conditions:
 The `boss-bar` section sets the `color`, `style`, and `progress` of a boss bar HUD, and is ignored for action bars:
 
 ```yaml
-# huds/server_info.yml
+# Huds/server_info.yml.
 text: "&fWelcome to &6Your Server&7: &f%server_online% online"
 type: boss-bar
 boss-bar:
@@ -133,15 +134,15 @@ boss-bar:
 A `frames:` section turns a HUD into a value-driven image bar. EcoItems evaluates a numeric expression per player, works out where it sits between `min` and `max`, and renders the matching frame. Each frame is a line of text, usually a single [glyph](how-to-make-a-glyph) drawn as one bar state.
 
 ```yaml
-# huds/mana_bar.yml
+# Huds/mana_bar.yml.
 type: action-bar
 enabled-by-default: true
 update-ticks: 5
 frames:
-  value: "%libreforge_points_mana%" # Any placeholder or math expression
+  value: "%libreforge_points_mana%" # Any placeholder or math expression.
   min: 0
   max: 100
-  frames: # Lowest value first
+  frames: # Lowest value first.
     - ":mana_bar_0:"
     - ":mana_bar_1:"
     - ":mana_bar_2:"
@@ -171,3 +172,4 @@ When another plugin writes to the action bar (an item pickup message, another pl
 - **Glyphs:** [How to Make a Glyph](how-to-make-a-glyph) for the icons, bar segments, and pixel shifts HUDs are built from.
 - **Commands:** [Commands and Permissions](commands-and-permissions) for the toggle command.
 - **The pack:** [Resource Packs](resource-packs) for how HUD fonts reach players.
+- **Defaults:** the shipped HUDs live [here](https://github.com/Auxilor/EcoItems/tree/master/eco-core/core-plugin/src/paid/resources/huds).

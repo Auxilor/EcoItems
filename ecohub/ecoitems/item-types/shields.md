@@ -31,28 +31,28 @@ Base the item on `shield` to keep its offhand equipping and banner support, or p
 item:
   item: shield
   name: "&cRuby Shield"
-  hand-texture: item/ruby_shield # Paid version; a 3D shield
+  hand-texture: item/ruby_shield # Paid version. A 3D shield.
 
   # === The blocking behaviour, as a vanilla component ===
   components:
-    "minecraft:max_damage": 672 # Durability; vanilla shields have 336
+    "minecraft:max_damage": 672 # Durability. Vanilla shields have 336.
 
     # Read here: https://minecraft.wiki/w/Data_component_format#blocks_attacks
     # Values shown are the vanilla shield's.
     "minecraft:blocks_attacks":
-      block_delay_seconds: 0.25 # Optional; seconds held before it blocks, defaults to 0
-      disable_cooldown_scale: 1.0 # Optional; scales how long axes disable it, defaults to 1
-      damage_reductions: # Optional; how much damage is blocked
-        - horizontal_blocking_angle: 90 # Optional; degrees from the front it blocks, defaults to 90
-          base: 0 # Damage always blocked
-          factor: 1 # Fraction of the damage blocked
-      item_damage: # Optional; durability lost when blocking
-        threshold: 3 # Hits below this much damage cost nothing
+      block_delay_seconds: 0.25 # Optional. Seconds held before it blocks, defaults to 0.
+      disable_cooldown_scale: 1.0 # Optional. Scales how long axes disable it, defaults to 1.
+      damage_reductions: # Optional. How much damage is blocked.
+        - horizontal_blocking_angle: 90 # Optional. Degrees from the front it blocks, defaults to 90.
+          base: 0 # Damage always blocked.
+          factor: 1 # Fraction of the damage blocked.
+      item_damage: # Optional. Durability lost when blocking.
+        threshold: 3 # Hits below this much damage cost nothing.
         base: 1
-        factor: 1 # Durability lost = base + factor × damage, rounded down
-      bypassed_by: "#minecraft:bypasses_shield" # Optional; damage types it can't block
-      block_sound: "minecraft:item.shield.block" # Optional
-      disabled_sound: "minecraft:item.shield.break" # Optional; played when an axe disables it
+        factor: 1 # Durability lost = base + factor × damage, rounded down.
+      bypassed_by: "#minecraft:bypasses_shield" # Optional. Damage types it can't block.
+      block_sound: "minecraft:item.shield.block" # Optional.
+      disabled_sound: "minecraft:item.shield.break" # Optional. Played when an axe disables it.
 ```
 
 ### Item

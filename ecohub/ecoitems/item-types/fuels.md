@@ -29,25 +29,25 @@ The `cooking_fuel`, `brewing_fuel`, and `compostable` components need a **26.3**
 ```yaml
 # === Item: a normal EcoItem ===
 item:
-  item: paper # Any base item works
+  item: paper # Any base item works.
   name: "&eStar Coal"
-  texture: item/star_coal # Paid version
+  texture: item/star_coal # Paid version.
 
   # === The fuel behaviour, as vanilla components ===
   components:
     # Read here: https://minecraft.wiki/w/Data_component_format#cooking_fuel
     "minecraft:cooking_fuel":
-      burn_time: 3200 # Ticks the furnace stays lit; coal is 1600
-      speed_multiplier: 2.0 # Cooking speed while it burns; 2.0 halves cook time
+      burn_time: 3200 # Ticks the furnace stays lit. Coal is 1600.
+      speed_multiplier: 2.0 # Cooking speed while it burns. 2.0 halves cook time.
 
     # Read here: https://minecraft.wiki/w/Data_component_format#brewing_fuel
     "minecraft:brewing_fuel":
-      uses: 40 # Brews per item; blaze powder is 20
-      speed_multiplier: 1.5 # Brewing speed; 1.5 turns the 20-second brew into about 13
+      uses: 40 # Brews per item. Blaze powder is 20.
+      speed_multiplier: 1.5 # Brewing speed. 1.5 turns the 20-second brew into about 13.
 
     # Read here: https://minecraft.wiki/w/Data_component_format#compostable
     "minecraft:compostable":
-      layers: 1 # Layers added to a composter per item
+      layers: 1 # Layers added to a composter per item.
 ```
 
 ### Item
@@ -62,8 +62,8 @@ Each field takes a plain number, or the ID of one of vanilla's built-in number p
 
 ```yaml
 "minecraft:cooking_fuel":
-  burn_time: "minecraft:cooking/time_coal" # 1600 ticks, or 800 in fast furnaces
-  speed_multiplier: "minecraft:cooking/speed_default" # 1.0, or 2.0 in fast furnaces
+  burn_time: "minecraft:cooking/time_coal" # 1600 ticks, or 800 in fast furnaces.
+  speed_multiplier: "minecraft:cooking/speed_default" # 1.0, or 2.0 in fast furnaces.
 ```
 
 Vanilla ships providers for its own fuels, such as `minecraft:cooking/time_blaze_rod`, `minecraft:cooking/time_coal_block`, and `minecraft:cooking/time_lava_bucket`.
@@ -82,11 +82,11 @@ On older versions, an item based on a vanilla fuel can override how long it burn
 
 ```yaml
 item:
-  item: coal # Must be a vanilla fuel
+  item: coal # Must be a vanilla fuel.
   name: "&eStar Coal"
 
 fuel:
-  burn-ticks: 3200 # 0 stops the item from being usable as fuel at all
+  burn-ticks: 3200 # 0 stops the item from being usable as fuel at all.
 ```
 
 Furnaces on older versions only accept items vanilla recognises as fuel, so base the item on one (`coal`, `blaze_rod`, ...). The option still works on 26.3, and if an item has both, `burn-ticks` sets the burn time.

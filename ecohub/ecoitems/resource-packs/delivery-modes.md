@@ -3,7 +3,7 @@ title: "Delivery Modes"
 sidebar_position: 3
 ---
 
-Once EcoItems builds the resource pack, it has to reach players. `delivery.mode` in `pack.yml` controls how: EcoItems can **upload** the pack to a host, **serve** it itself, **export** it for you to host, or deliver nothing. This page covers each mode and how the pack is sent.
+Once EcoItems builds the resource pack, it has to reach players. `delivery.mode` in `pack.yml` controls how: EcoItems can **upload** the pack to a host, **serve** it itself, **export** it for you to host, **upload** it to S3-compatible storage, or deliver nothing. This page covers each mode and how the pack is sent.
 
 ## Choosing a mode
 

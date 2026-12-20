@@ -3,7 +3,7 @@ title: "How to Make a Glyph"
 sidebar_position: 9
 ---
 
-Glyphs are **custom characters** added to Minecraft's font through the resource pack: emojis, chat tags, icons, and even GUI backgrounds. Players type **placeholders** like `:heart:` in chat, and glyphs work in any config text too, including item lore, GUI titles, and other eco plugins. Combined with **shifts**, they're the building blocks for custom interfaces. This page covers making a glyph, where glyphs work, and animating them.
+Glyphs are **custom characters** added to Minecraft's font through the resource pack: emojis, chat tags, icons, and even GUI backgrounds. Players type **placeholders** like `:heart:` in chat, and glyphs work in any config text too, including item lore, GUI titles, and other eco plugins. Combined with **shifts**, they're the building blocks for custom interfaces. This page covers making one from scratch.
 
 :::info
 Glyphs are delivered through the [resource pack](resource-packs), which requires the paid version of EcoItems.
@@ -50,24 +50,24 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 
 ```yaml
 # === Texture: the image ===
-texture: glyph/coin # pack/assets/ecoitems/textures/glyph/coin.png
+texture: glyph/coin # Pack/assets/ecoitems/textures/glyph/coin.png.
 
 # === Size: in pixels ===
-ascent: 8 # How far above the text baseline it sits; must not exceed height
-height: 8 # The rendered height
+ascent: 8 # How far above the text baseline it sits. Must not exceed height.
+height: 8 # The rendered height.
 
 # === Placeholders: what inserts it ===
-placeholders: # Optional
+placeholders: # Optional.
   - ":coin:"
 
 # === Access: who can use it ===
-permission: "" # Optional; required in chat and on signs, empty = everyone
-tab-complete: true # Optional; offer the placeholders as chat completions
-show-in-picker: true # Optional; offer it in the /ecoitems glyphs book
+permission: "" # Optional. Required in chat and on signs, empty = everyone.
+tab-complete: true # Optional. Offer the placeholders as chat completions. Defaults to false.
+show-in-picker: true # Optional. Offer it in the /ecoitems glyphs book.
 
 # === Rendering ===
-colorable: false # Optional; false renders it white, true lets text colour tint it
-# char: "ꐐ" # Optional; a fixed character instead of an automatic one
+colorable: false # Optional. False renders it white, true lets text colour tint it.
+# Char: "ꐐ" # Optional. A fixed character instead of an automatic one.
 
 # === Animation: optional ===
 # animation:
@@ -82,12 +82,12 @@ colorable: false # Optional; false renders it white, true lets text colour tint 
 When you have many small glyphs, keep them in one png and give each glyph a `bitmap:` section pointing at its cell instead of a `texture`. Glyphs sharing a sheet become a single font provider:
 
 ```yaml
-# glyphs/emoji/heart_gold.yml
+# Glyphs/emoji/heart_gold.yml.
 bitmap:
-  texture: glyph/hearts_sheet # The shared png
-  rows: 2 # How the sheet is divided
+  texture: glyph/hearts_sheet # The shared png.
+  rows: 2 # How the sheet is divided.
   columns: 2
-  row: 0 # This glyph's cell, zero-indexed
+  row: 0 # This glyph's cell, zero-indexed.
   column: 1
 ascent: 8
 height: 8
@@ -106,7 +106,7 @@ Each entry in `placeholders` inserts the glyph wherever it's typed, such as `:co
 
 ### Access
 
-`permission` gates using the glyph in chat and on signs; empty means everyone. It doesn't apply to config-authored text. `tab-complete` offers the placeholders as chat completions, and `show-in-picker: false` hides the glyph from the [glyph picker](#the-glyph-picker), which suits oversized glyphs like GUI backgrounds.
+`permission` gates using the glyph in chat and on signs; empty means everyone. It doesn't apply to config-authored text. `tab-complete` offers the placeholders as chat completions (off unless set to `true`), and `show-in-picker: false` hides the glyph from the [glyph picker](#the-glyph-picker), which suits oversized glyphs like GUI backgrounds.
 
 ### Rendering
 
@@ -130,7 +130,7 @@ Chat, sign, and tab-complete formatting can each be toggled under `glyphs:` in [
 Shifts move text horizontally by an exact number of pixels, which makes them the building block for custom GUI titles and [HUDs](how-to-make-a-hud). Use the placeholder form anywhere:
 
 ```yaml
-# 20px right, then a glyph, then 8px back left
+# 20px right, then a glyph, then 8px back left.
 title: "%ecoitems_shift_20%%ecoitems_glyph_coin%%ecoitems_shift_-8%"
 ```
 
@@ -152,17 +152,17 @@ Glyphs can **animate** from a sprite sheet or a **GIF**. Animation is fully clie
 4. Type the glyph's placeholder in chat to confirm it animates.
 
 ```yaml
-# glyphs/spinner.yml
-texture: glyph/spinner # pack/assets/ecoitems/textures/glyph/spinner.png, e.g. 8x128 = 16 frames of 8x8
+# Glyphs/spinner.yml.
+texture: glyph/spinner # Pack/assets/ecoitems/textures/glyph/spinner.png, e.g. 8x128 = 16 frames of 8x8.
 ascent: 6
 height: 7
 placeholders:
   - ":spinner:"
 animation:
-  frames: 16 # Frames in the sheet (max 16)
-  fps: 16 # Playback speed (1-127)
-  loop: true # false plays once, synced to world time
-  offset: 0 # Optional; extra pixels to advance after the glyph
+  frames: 16 # Frames in the sheet (max 16).
+  fps: 16 # Playback speed (1-127).
+  loop: true # False plays once, synced to world time.
+  offset: 0 # Optional. Extra pixels to advance after the glyph.
 ```
 
 ### Straight from a GIF
@@ -185,3 +185,4 @@ Every frame gets its own font character. The frames are stacked at the same posi
 - **HUDs:** [How to Make a HUD](how-to-make-a-hud) to build interface elements from glyphs and shifts.
 - **Merging packs:** [Merging Other Packs](resource-packs-merging-packs) for using animated glyphs alongside shader-based packs.
 - **The pack:** [Resource Packs](resource-packs) for how glyph textures are delivered.
+- **Defaults:** the shipped glyphs live [here](https://github.com/Auxilor/EcoItems/tree/master/eco-core/core-plugin/src/paid/resources/glyphs).

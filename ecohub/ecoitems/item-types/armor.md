@@ -35,25 +35,25 @@ The shipped `ruby_wolf_armor`, `ruby_horse_armor`, `ruby_llama_carpet`, `ruby_sa
 ```yaml
 # === Item: a normal EcoItem ===
 item:
-  item: paper # Any base material works
+  item: paper # Any base material works.
   name: "<g:#89E59D>Emerald Helmet</g:#37C6BA>"
-  texture: item/default/armors/emerald_helmet # The inventory icon
+  texture: item/default/armors/emerald_helmet # The inventory icon.
 
   # === The wearable behaviour, as vanilla components ===
   components:
     "minecraft:max_stack_size": 1
-    "minecraft:max_damage": 437 # Durability
+    "minecraft:max_damage": 437 # Durability.
     "minecraft:equippable":
-      slot: "head" # head, chest, legs, or feet
-      asset_id: "ecoitems:emerald" # pack/assets/ecoitems/equipment/emerald.json
+      slot: "head" # Head, chest, legs, or feet.
+      asset_id: "ecoitems:emerald" # Pack/assets/ecoitems/equipment/emerald.json.
     "minecraft:attribute_modifiers":
       - type: "minecraft:armor"
         id: "ecoitems:emerald_helmet_armor"
-        amount: 3 # Armor points
+        amount: 3 # Armor points.
         operation: "add_value"
         slot: "head"
 
-slot: helmet # The libreforge slot, for effects
+slot: helmet # The libreforge slot, for effects.
 ```
 
 ### Item

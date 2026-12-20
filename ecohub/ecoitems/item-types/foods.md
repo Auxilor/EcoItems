@@ -37,27 +37,27 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 ```yaml
 # === Item: a normal EcoItem ===
 item:
-  item: cooked_beef glint item_name:"Enchanted Steak" # The base item
-  lore: [] # The item lore
+  item: cooked_beef glint item_name:"Enchanted Steak" # The base item.
+  lore: [] # The item lore.
 
   # === The eating behaviour, as vanilla components ===
   components:
     # Read here: https://minecraft.wiki/w/Data_component_format#food
     "minecraft:food":
       nutrition: 12 # Hunger restored: https://minecraft.wiki/w/Hunger
-      saturation: 2 # Saturation restored
-      can_always_eat: false # Optional; if it can be eaten on a full hunger bar
+      saturation: 2 # Saturation restored.
+      can_always_eat: false # Optional. If it can be eaten on a full hunger bar.
 
     # Read here: https://minecraft.wiki/w/Data_component_format#consumable
     "minecraft:consumable":
-      consume_seconds: 1 # Time in seconds it takes to eat
-      on_consume_effects: # Optional; effects applied on eating
+      consume_seconds: 1 # Time in seconds it takes to eat.
+      on_consume_effects: # Optional. Effects applied on eating.
         - type: "minecraft:apply_effects"
           effects:
-            - id: "minecraft:regeneration" # The potion effect ID
-              duration: 40 # Duration in ticks
-              amplifier: 0 # The effect level, starting at 0
-          probability: 1.0 # Chance the effects are applied, 0.0 to 1.0
+            - id: "minecraft:regeneration" # The potion effect ID.
+              duration: 40 # Duration in ticks.
+              amplifier: 0 # The effect level, starting at 0.
+          probability: 1.0 # Chance the effects are applied, 0.0 to 1.0.
 
   recipes:
     recipe:

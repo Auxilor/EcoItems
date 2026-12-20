@@ -3,7 +3,7 @@ title: "How to Make a Crop"
 sidebar_position: 6
 ---
 
-A custom crop is a normal EcoItem with a `crop:` section, which turns the item into a **seed**: right-click farmland to plant a staged crop that **grows over time**, can be bonemealed, and **drops loot** when harvested fully grown. This page covers making a crop from scratch and how growth works.
+A custom crop is a normal EcoItem with a `crop:` section, which turns the item into a **seed**: right-click farmland to plant a staged crop that **grows over time**, can be bonemealed, and **drops loot** when harvested fully grown. This page covers making one from scratch.
 
 :::info
 Crop stage textures are part of the resource pack system, which requires the paid version of EcoItems.
@@ -44,34 +44,34 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 item:
   item: wheat_seeds
   name: "&6Golden Wheat Seeds"
-  texture: item/golden_wheat_seeds # The seed icon
+  texture: item/golden_wheat_seeds # The seed icon.
 
 crop:
   # === Stages: lowest to highest ===
-  stages: # Each stage needs a texture (or model)
+  stages: # Each stage needs a texture (or model).
     - texture: crop/golden_wheat_0
     - texture: crop/golden_wheat_1
     - texture: crop/golden_wheat_2
     - texture: crop/golden_wheat_3
 
   # === Growth: timing and planting rules ===
-  growth-time: 1200 # Average seconds from planted to fully grown
-  requires-farmland: true # false = plants on any solid block
-  min-light: 9 # Growth pauses below this light level
-  bonemeal: true # If bonemeal advances one stage
-  rain-multiplier: 1.5 # Optional; growth speed while raining (1 = neutral, above 1 = faster)
-  thunder-multiplier: 2.0 # Optional; growth speed during thunderstorms
-  snow-multiplier: 0.5 # Optional; applies instead of rain in cold biomes
+  growth-time: 1200 # Average seconds from planted to fully grown.
+  requires-farmland: true # False = plants on any solid block.
+  min-light: 9 # Growth pauses below this light level.
+  bonemeal: true # If bonemeal advances one stage.
+  rain-multiplier: 1.5 # Optional. Growth speed while raining (1 = neutral, above 1 = faster).
+  thunder-multiplier: 2.0 # Optional. Growth speed during thunderstorms.
+  snow-multiplier: 0.5 # Optional. Applies instead of rain in cold biomes.
 
   # === Drops: loot from breaking it ===
-  drops: # Broken fully grown; without this, drops the seed
+  drops: # Broken fully grown. Without this, drops the seed.
     items:
       - item: ecoitems:golden_wheat
         amount: 1-3
-      - item: ecoitems:golden_wheat_seeds # Seeds back
+      - item: ecoitems:golden_wheat_seeds # Seeds back.
         amount: 1-2
     xp: 0-2
-  immature-drops: # Broken early; defaults to the seed item
+  immature-drops: # Broken early. Defaults to the seed item.
     items:
       - item: ecoitems:golden_wheat
         chance: 0.1
@@ -107,3 +107,4 @@ Breaking uses the same drop pipeline as [custom blocks](how-to-make-a-block): th
 - **Blocks:** [How to Make a Block](how-to-make-a-block) for the block system crops are built on.
 - **Loot:** [Loot Injection](loot-injection) to drop your seeds from vanilla blocks, mobs, or fishing.
 - **The base item:** [How to Make an Item](how-to-make-an-item) for the seed's display and recipe fields.
+- **Defaults:** the shipped example lives [here](https://github.com/Auxilor/EcoItems/blob/master/eco-core/core-plugin/src/paid/resources/items/examples/_example_crop.yml).
