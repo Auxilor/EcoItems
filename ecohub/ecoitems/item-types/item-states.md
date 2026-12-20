@@ -37,15 +37,36 @@ item:
 
 The generated trees match the vanilla items exactly (same thresholds and properties), so custom bows feel identical to vanilla ones.
 
-## Custom tridents
+## Hand textures
 
-Any trident-material item is throwable. Give it a `throwing-model` (or `-texture`) and a thrown trident shows that model in flight and while stuck in the ground. Picking it up gives back the normal item:
+`hand-texture` gives an item a different look while it's held. `texture` is still used everywhere else:
 
 ```yaml
 # items/my_trident.yml
 item:
   item: trident
-  texture: item/my_trident # In hand and in GUIs.
+  texture: item/my_trident # In GUIs, on the ground and in item frames.
+  hand-texture: item/my_trident_3d # In hand and thrown.
+```
+
+| Base item | What you get | How to draw it |
+| --- | --- | --- |
+| `trident` | A 3D trident, also while throwing and once thrown | Like vanilla's `entity/trident` texture |
+| `shield` | A 3D shield, also while blocking | Like vanilla's `entity/shield_base_nopattern` texture |
+| Any spear | A long, flat sprite | Like vanilla's `item/iron_spear_in_hand` texture, 32x32 |
+| Anything else | A flat sprite | Like any item texture |
+
+Tridents and shields can leave out `texture` to be 3D in GUIs too, like the vanilla shield.
+
+## Custom tridents
+
+Any trident-material item is throwable. The easiest way to make one is with a [hand texture](#hand-textures), which also covers the thrown trident. To use your own model instead, set a `throwing-model` (or `-texture`), and a thrown trident shows that model in flight and while stuck in the ground. Picking it up gives back the normal item:
+
+```yaml
+# items/my_trident.yml
+item:
+  item: trident
+  texture: item/my_trident # A flat sprite, in hand and in GUIs.
   throwing-model: item/my_trident_3d # Once thrown.
 ```
 

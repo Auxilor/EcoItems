@@ -288,8 +288,7 @@ object BlockAssetGenerator {
     }
 
     /**
-     * Placer items without their own texture/model/definition show the block
-     * model as their icon.
+     * Placer items without their own look show the block model as their icon.
      */
     private fun generateItemDefinitions(
         items: Collection<EcoItem>,
@@ -301,8 +300,7 @@ object BlockAssetGenerator {
             // Seeds show their crop's final stage; blocks show their model.
             val model = models[block]?.let { if (item.crop != null) it.last() else it.first() } ?: continue
 
-            val itemConfig = item.config.getSubsection("item")
-            if (itemConfig.has("texture") || itemConfig.has("model") || itemConfig.has("definition")) {
+            if (item.hasOwnLook) {
                 continue
             }
 

@@ -3,7 +3,7 @@ title: "Item Rarity"
 sidebar_position: 3
 ---
 
-A rarity is a category you attach to items to show how good or rare they are: each rarity adds a **lore** tag, has a **weight** that breaks ties, and can claim a list of **items**. This page covers creating a rarity and turning the system on.
+A rarity is a category you attach to items to show how good or rare they are: each rarity adds a **lore** tag, has a **weight** that breaks ties, and can claim a list of **items**. This page covers making one from scratch.
 
 ## Quick start
 
@@ -20,7 +20,7 @@ A rarity is a category you attach to items to show how good or rare they are: ea
 
 ## Naming and IDs
 
-The file name without `.yml` is the rarity's ID. That ID is what you put in an item's `rarity:` field and in the [Item Lookup System](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system), so `legendary.yml` has the ID `legendary`.
+The file name without `.yml` is the rarity's ID. That ID is what you put in an item's `rarity:` field and in the [Item Lookup System](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system), so `legendary.yml` has the ID `legendary`. In an item lookup, `rarity:<id>` sets the rarity, e.g. `diamond_sword rarity:legendary`.
 
 :::warning ID rules
 IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). No spaces, capitals, or hyphens, or the rarity will not load.
@@ -37,13 +37,13 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 ```yaml
 # === Lore: the tag shown on the item ===
 lore:
-  - "&a&lCOMMON" # One lore line per entry, added to the item
+  - "&a&lCOMMON" # One lore line per entry, added to the item.
 
 # === Weight: tie-breaking ===
-weight: 1 # Higher weight wins when an item matches multiple rarities
+weight: 1 # Higher weight wins when an item matches multiple rarities.
 
 # === Items: what gets this rarity ===
-items: # Items from the Item Lookup System; EcoItems should set rarity in their own config instead
+items: # Items from the Item Lookup System. EcoItems should set rarity in their own config instead.
   - diamond
 ```
 
@@ -53,7 +53,7 @@ The `lore` list is the tag appended to every item of this rarity. Each entry is 
 
 ```yaml
 lore:
-  - "&a&lCOMMON" # One lore line per entry, added to the item
+  - "&a&lCOMMON" # One lore line per entry, added to the item.
 ```
 
 :::tip
@@ -65,7 +65,7 @@ Lore supports MiniMessage, including sprites such as `<sprite:items:item/diamond
 An item can match more than one rarity. `weight` decides which one is shown: the highest weight wins.
 
 ```yaml
-weight: 1 # Higher weight wins when an item matches multiple rarities
+weight: 1 # Higher weight wins when an item matches multiple rarities.
 ```
 
 ### Items
@@ -73,7 +73,7 @@ weight: 1 # Higher weight wins when an item matches multiple rarities
 The `items` list assigns this rarity to vanilla or other looked-up items. EcoItems should set their rarity in their own config with the `rarity:` field rather than being listed here.
 
 ```yaml
-items: # Items from the Item Lookup System
+items: # Items from the Item Lookup System.
   - diamond
 ```
 
@@ -94,3 +94,4 @@ eco skips its item display for items with no item meta. A vanilla item that has 
 
 - **Plugin settings:** [Plugin Config](plugin-config) for the global rarity options like the default rarity.
 - **Make an item:** [How to Make an Item](how-to-make-an-item) to set a `rarity:` on your own items.
+- **Defaults:** the shipped rarities live [here](https://github.com/Auxilor/EcoItems/tree/master/eco-core/core-plugin/src/main/resources/rarities).

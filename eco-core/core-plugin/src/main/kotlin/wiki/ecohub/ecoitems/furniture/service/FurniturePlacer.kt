@@ -55,6 +55,9 @@ class FurniturePlacer(private val service: FurnitureService) {
             origin.getRelative(x.roundToInt(), light.y, z.roundToInt()) to light.level
         }
 
+        val quirkYaw = if (furniture.transform == ItemDisplay.ItemDisplayTransform.NONE) yaw + 180f else yaw
+        val frontYaw = quirkYaw + furniture.displayYaw.toFloat()
+
         val base = world.spawn(displayLocation, ItemDisplay::class.java) { display ->
             display.setItemStack(item.itemStack)
             display.itemDisplayTransform = furniture.transform
@@ -62,8 +65,7 @@ class FurniturePlacer(private val service: FurnitureService) {
             furniture.brightness?.let { display.brightness = Display.Brightness(it, 15) }
             furniture.viewRange?.let { display.viewRange = it.toFloat() }
             display.isPersistent = true
-            val quirkYaw = if (furniture.transform == ItemDisplay.ItemDisplayTransform.NONE) yaw + 180f else yaw
-            display.setRotation(quirkYaw + furniture.displayYaw.toFloat(), pitch)
+            display.setRotation(frontYaw, pitch)
 
             if (furniture.scale != null || furniture.translation != null) {
                 val scale = furniture.scale ?: Triple(1.0, 1.0, 1.0)
@@ -113,7 +115,7 @@ class FurniturePlacer(private val service: FurnitureService) {
                 stand.isSilent = true
                 stand.isCollidable = false
                 stand.isPersistent = true
-                stand.setRotation(seat.yaw ?: yaw, 0f)
+                stand.setRotation(seat.yaw ?: frontYaw, 0f)
                 stand.persistentDataContainer.set(ItemKeys.furniture, PersistentDataType.STRING, furniture.id)
             }
         }

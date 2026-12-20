@@ -152,7 +152,7 @@ class EcoItemStackFactory(
     }
 
     private fun hasTextureConfig(spec: ItemStackSpec, itemConfig: Config): Boolean =
-        listOf("texture", "model", "definition").any { itemConfig.has(it) } ||
+        listOf("texture", "model", "definition", "hand-texture").any { itemConfig.has(it) } ||
             spec.placement.block?.hasAssets == true ||
             spec.placement.crop?.run { block.hasAssets } == true
 

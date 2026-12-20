@@ -32,18 +32,18 @@ item:
 
   # === Durability and repair, as vanilla components ===
   components:
-    "minecraft:max_stack_size": 1 # Items with durability can't stack
-    "minecraft:max_damage": 1200 # Total durability
+    "minecraft:max_stack_size": 1 # Items with durability can't stack.
+    "minecraft:max_damage": 1200 # Total durability.
 
     # Read here: https://minecraft.wiki/w/Data_component_format#repairable
     "minecraft:repairable":
-      items: "#minecraft:diamond_tool_materials" # An item, a list of items, or a #tag
+      items: "#minecraft:diamond_tool_materials" # An item, a list of items, or a #tag.
 
     # Read here: https://minecraft.wiki/w/Data_component_format#enchantable
     "minecraft:enchantable":
-      value: 10 # Enchantability; iron is 14, diamond is 10, gold is 22
+      value: 10 # Enchantability. Iron is 14, diamond is 10, gold is 22.
 
-    "minecraft:repair_cost": 0 # Optional; extra anvil levels, grows with each use
+    "minecraft:repair_cost": 0 # Optional. Extra anvil levels, grows with each use.
 ```
 
 ### Item

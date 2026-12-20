@@ -3,7 +3,7 @@ title: "How to Make a Painting"
 sidebar_position: 8
 ---
 
-A custom painting is a config in the `paintings/` folder that adds a new **painting variant**: the **artwork** ships in the resource pack, and the variant registers through a datapack EcoItems generates in your main world. Players place it like any vanilla painting. This page covers adding a painting and giving players an item that places it.
+A custom painting is a config in the `paintings/` folder that adds a new **painting variant**: the **artwork** ships in the resource pack, and the variant registers through a datapack EcoItems generates in your main world. Players place it like any vanilla painting. This page covers making one from scratch.
 
 :::info
 Paintings are part of the resource pack system, which requires the paid version of EcoItems.
@@ -40,15 +40,15 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 
 ```yaml
 # === Artwork: the texture ===
-texture: starlight # Optional; defaults to the painting's ID
+texture: starlight # Optional. Defaults to the painting's ID.
 
 # === Size: in blocks ===
-width: 2 # 1 to 16
-height: 2 # 1 to 16
+width: 2 # 1 to 16.
+height: 2 # 1 to 16.
 
 # === Tooltip: shown on the painting item ===
-title: "Starlight" # Optional
-author: "EcoItems" # Optional
+title: "Starlight" # Optional.
+author: "EcoItems" # Optional.
 ```
 
 ### Artwork
@@ -90,3 +90,4 @@ Breaking a placed custom painting drops the item configured with that variant or
 
 - **The item:** [How to Make an Item](how-to-make-an-item) for the painting item's display, recipe, and components.
 - **The pack:** [Resource Packs](resource-packs) for how artwork reaches players.
+- **Defaults:** the shipped paintings live [here](https://github.com/Auxilor/EcoItems/tree/master/eco-core/core-plugin/src/paid/resources/paintings).

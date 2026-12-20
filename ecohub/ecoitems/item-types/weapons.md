@@ -30,31 +30,31 @@ Base the item on the vanilla weapon closest to what you want (`iron_sword`, `dia
 ```yaml
 # === Item: a normal EcoItem ===
 item:
-  item: iron_sword # The closest vanilla weapon
+  item: iron_sword # The closest vanilla weapon.
   name: "&bMithril Sword"
   texture: item/mithril_sword
 
   # === The combat behaviour, as vanilla components ===
   components:
-    "minecraft:max_damage": 1200 # Durability
+    "minecraft:max_damage": 1200 # Durability.
 
     # Read here: https://minecraft.wiki/w/Data_component_format#attribute_modifiers
     "minecraft:attribute_modifiers":
       - type: "minecraft:attack_damage"
-        id: "minecraft:base_attack_damage" # The base ID shows it as the weapon's own stat
-        amount: 7 # Added to the player's base 1, so 8 damage
+        id: "minecraft:base_attack_damage" # The base ID shows it as the weapon's own stat.
+        amount: 7 # Added to the player's base 1, so 8 damage.
         operation: "add_value"
         slot: "mainhand"
       - type: "minecraft:attack_speed"
         id: "minecraft:base_attack_speed"
-        amount: -2.4 # Added to the player's base 4, so 1.6 attacks per second
+        amount: -2.4 # Added to the player's base 4, so 1.6 attacks per second.
         operation: "add_value"
         slot: "mainhand"
 
     # Read here: https://minecraft.wiki/w/Data_component_format#weapon
     "minecraft:weapon":
-      item_damage_per_attack: 1 # Optional; durability lost per hit, defaults to 1
-      disable_blocking_for_seconds: 0 # Optional; how long a hit disables shields, defaults to 0
+      item_damage_per_attack: 1 # Optional. Durability lost per hit, defaults to 1.
+      disable_blocking_for_seconds: 0 # Optional. How long a hit disables shields, defaults to 0.
 ```
 
 ### Item
@@ -86,33 +86,36 @@ item:
   item: iron_spear
   name: "&bMithril Spear"
   texture: item/mithril_spear
+  hand-texture: item/mithril_spear_in_hand # Optional. A longer texture while held.
   components:
     "minecraft:max_damage": 1200
     "minecraft:attribute_modifiers":
       - type: "minecraft:attack_damage"
         id: "minecraft:base_attack_damage"
-        amount: 4 # Iron spear: 2
+        amount: 4 # Iron spear: 2.
         operation: "add_value"
         slot: "mainhand"
 
     # The charged attack. Values shown are the iron spear's.
     "minecraft:kinetic_weapon":
-      delay_ticks: 12 # Ticks before the charge starts
-      contact_cooldown_ticks: 10 # Ticks before the same target can be hit again
-      damage_conditions: # When the charge deals damage
+      delay_ticks: 12 # Ticks before the charge starts.
+      contact_cooldown_ticks: 10 # Ticks before the same target can be hit again.
+      damage_conditions: # When the charge deals damage.
         max_duration_ticks: 225
         min_relative_speed: 4.6
-      knockback_conditions: # When it knocks back
+      knockback_conditions: # When it knocks back.
         max_duration_ticks: 135
         min_speed: 5.1
-      dismount_conditions: # When it dismounts the target
+      dismount_conditions: # When it dismounts the target.
         max_duration_ticks: 50
         min_speed: 11.0
-      forward_movement: 0.38 # Iron spear: 0.38
-      damage_multiplier: 1.2 # Charge damage = the base attack damage + relative speed × this; iron spear: 0.95
+      forward_movement: 0.38 # Iron spear: 0.38.
+      damage_multiplier: 1.2 # Charge damage = the base attack damage + relative speed × this. Iron spear: 0.95.
       sound: "minecraft:item.spear.use"
       hit_sound: "minecraft:item.spear.hit"
 ```
+
+For the two textures, see [Hand textures](item-types-item-states#hand-textures).
 
 | Component | What it controls |
 | --- | --- |
