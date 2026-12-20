@@ -140,7 +140,7 @@ Give the item a custom texture with `item.texture`, pointing at a `.png` under `
 
 ```yaml
 item:
-  texture: item/mithril_sword # Pack/assets/ecoitems/textures/item/mithril_sword.png.
+  texture: item/mithril_sword # pack/assets/ecoitems/textures/item/mithril_sword.png
 ```
 
 ### Slot and rarity
@@ -152,7 +152,7 @@ item:
 Items that share most of their config can extend a template instead of repeating it. Any `_`-prefixed file under `items/` is a template: it never loads as an item, and other items reference it by its file name without the underscore:
 
 ```yaml
-# Items/_sword_base.yml.
+# items/_sword_base.yml
 item:
   item: netherite_sword unbreaking:3 hide_enchants
   lore:
@@ -162,7 +162,7 @@ rarity: rare
 ```
 
 ```yaml
-# Items/reaper.yml.
+# items/reaper.yml
 template: sword_base
 item:
   name: "&cReaper"

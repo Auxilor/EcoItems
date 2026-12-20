@@ -17,7 +17,7 @@ The paid version ships example content with its textures and models in the `pack
 ```yaml
 item:
   item: iron_sword hide_attributes
-  texture: item/mithril_sword # Pack/assets/ecoitems/textures/item/mithril_sword.png.
+  texture: item/mithril_sword # pack/assets/ecoitems/textures/item/mithril_sword.png
 ```
 
 3. Run `/ecoitems reload`. The pack is rebuilt and re-sent to online players.
@@ -37,7 +37,7 @@ If you have a full model JSON (from Blockbench or similar), use `model` instead 
 
 ```yaml
 item:
-  model: item/mithril_sword # Pack/assets/ecoitems/models/item/mithril_sword.json.
+  model: item/mithril_sword # pack/assets/ecoitems/models/item/mithril_sword.json
 ```
 
 Model references use the same `[namespace:]path` form, relative to `models/`. Any textures your model references live at their normal vanilla paths under `pack/assets/`. You can also reference a model from another namespace directly, e.g. `model: "somepack:item/thing"`. `minecraft:`-namespaced references pass through without a file check.

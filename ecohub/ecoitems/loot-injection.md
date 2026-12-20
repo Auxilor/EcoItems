@@ -37,7 +37,7 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 
 ```yaml
 # === Type: what triggers the roll ===
-type: block # Block, mob, or fishing.
+type: block # block, mob, or fishing.
 
 # === Targets: which blocks or mobs ===
 targets: # Not used by fishing.

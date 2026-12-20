@@ -74,7 +74,7 @@ Paintings live in a data-driven registry that Minecraft only loads at startup. A
 To give players a placeable painting, make a custom item with the `painting/variant` component:
 
 ```yaml
-# Items/starlight_painting.yml.
+# items/starlight_painting.yml
 item:
   item: painting
   name: "&9Starlight Painting"

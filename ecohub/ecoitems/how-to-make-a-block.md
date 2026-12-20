@@ -54,7 +54,7 @@ block:
   type: noteblock # Noteblock (default), stringblock, chorus, mushroom, mushroom_red, or mushroom_stem.
 
   # === Look: the placed block's model ===
-  texture: block/ruby_block # Pack/assets/ecoitems/textures/block/ruby_block.png.
+  texture: block/ruby_block # pack/assets/ecoitems/textures/block/ruby_block.png
 
   # === Mining: how it breaks ===
   hardness: 3 # Like vanilla hardness. 0 breaks instantly.

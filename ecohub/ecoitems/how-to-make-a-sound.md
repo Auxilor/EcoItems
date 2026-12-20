@@ -49,7 +49,7 @@ subtitle: "Battle Horn" # Optional.
 
 # === Sound files: what plays ===
 sounds: # Multiple entries are picked at random, by weight.
-  - sound: horns/battle_horn # Pack/assets/ecoitems/sounds/horns/battle_horn.ogg.
+  - sound: horns/battle_horn # pack/assets/ecoitems/sounds/horns/battle_horn.ogg
     volume: 1.0 # Optional. Defaults to 1.0.
     pitch: 1.0 # Optional. Defaults to 1.0.
     weight: 2 # Optional. Random-pick weight, defaults to 1.

@@ -78,7 +78,7 @@ furniture:
   # === Display: the display entity ===
   display:
     scale: 1.0 # Or "x,y,z".
-    billboard: fixed # Fixed, vertical, horizontal, or center.
+    billboard: fixed # fixed, vertical, horizontal, or center.
 
   # === Effects: run on interaction ===
   effects:
@@ -173,7 +173,7 @@ furniture:
   storage:
     rows: 3
     title: "&8Crate"
-    type: storage # Storage, personal, or disposal.
+    type: storage # storage, personal, or disposal.
     open-sound: block.chest.open # Defaults shown.
     close-sound: block.chest.close
 ```

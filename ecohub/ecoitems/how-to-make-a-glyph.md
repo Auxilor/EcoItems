@@ -50,7 +50,7 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 
 ```yaml
 # === Texture: the image ===
-texture: glyph/coin # Pack/assets/ecoitems/textures/glyph/coin.png.
+texture: glyph/coin # pack/assets/ecoitems/textures/glyph/coin.png
 
 # === Size: in pixels ===
 ascent: 8 # How far above the text baseline it sits. Must not exceed height.
@@ -82,7 +82,7 @@ colorable: false # Optional. False renders it white, true lets text colour tint 
 When you have many small glyphs, keep them in one png and give each glyph a `bitmap:` section pointing at its cell instead of a `texture`. Glyphs sharing a sheet become a single font provider:
 
 ```yaml
-# Glyphs/emoji/heart_gold.yml.
+# glyphs/emoji/heart_gold.yml
 bitmap:
   texture: glyph/hearts_sheet # The shared png.
   rows: 2 # How the sheet is divided.
@@ -152,8 +152,8 @@ Glyphs can **animate** from a sprite sheet or a **GIF**. Animation is fully clie
 4. Type the glyph's placeholder in chat to confirm it animates.
 
 ```yaml
-# Glyphs/spinner.yml.
-texture: glyph/spinner # Pack/assets/ecoitems/textures/glyph/spinner.png, e.g. 8x128 = 16 frames of 8x8.
+# glyphs/spinner.yml
+texture: glyph/spinner # pack/assets/ecoitems/textures/glyph/spinner.png, e.g. 8x128 = 16 frames of 8x8.
 ascent: 6
 height: 7
 placeholders:

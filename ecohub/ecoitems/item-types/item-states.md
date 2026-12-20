@@ -25,7 +25,7 @@ Every key goes under `item:`, next to your base `texture` or `model`. Each state
 | `throwing-model` / `-texture` | The model once thrown | Tridents (see below) |
 
 ```yaml
-# Items/my_bow.yml.
+# items/my_bow.yml
 item:
   item: bow
   model: item/my_bow
@@ -42,7 +42,7 @@ The generated trees match the vanilla items exactly (same thresholds and propert
 `hand-texture` gives an item a different look while it's held. `texture` is still used everywhere else:
 
 ```yaml
-# Items/my_trident.yml.
+# items/my_trident.yml
 item:
   item: trident
   texture: item/my_trident # In GUIs, on the ground and in item frames.
@@ -63,7 +63,7 @@ Tridents and shields can leave out `texture` to be 3D in GUIs too, like the vani
 Any trident-material item is throwable. The easiest way to make one is with a [hand texture](#hand-textures), which also covers the thrown trident. To use your own model instead, set a `throwing-model` (or `-texture`), and a thrown trident shows that model in flight and while stuck in the ground. Picking it up gives back the normal item:
 
 ```yaml
-# Items/my_trident.yml.
+# items/my_trident.yml
 item:
   item: trident
   texture: item/my_trident # A flat sprite, in hand and in GUIs.

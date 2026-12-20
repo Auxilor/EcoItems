@@ -44,8 +44,8 @@ item:
     "minecraft:max_stack_size": 1
     "minecraft:max_damage": 437 # Durability.
     "minecraft:equippable":
-      slot: "head" # Head, chest, legs, or feet.
-      asset_id: "ecoitems:emerald" # Pack/assets/ecoitems/equipment/emerald.json.
+      slot: "head" # head, chest, legs, or feet.
+      asset_id: "ecoitems:emerald" # pack/assets/ecoitems/equipment/emerald.json
     "minecraft:attribute_modifiers":
       - type: "minecraft:armor"
         id: "ecoitems:emerald_helmet_armor"
