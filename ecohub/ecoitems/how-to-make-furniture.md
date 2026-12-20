@@ -3,7 +3,7 @@ title: "How to Make Furniture"
 sidebar_position: 7
 ---
 
-Furniture is a normal EcoItem with a `furniture:` section: placing the item puts it in the world as a **display entity**, with optional **collision**, **seats**, **lights**, and interactive features like states, doors, storage, and vehicles. This page covers making furniture from scratch and every feature it supports.
+Furniture is a normal EcoItem with a `furniture:` section: placing the item puts it in the world as a **display entity**, with optional **collision**, **seats**, **lights**, and interactive features like states, doors, storage, and vehicles. This page covers making one from scratch.
 
 :::info
 Furniture models are part of the resource pack system, which requires the paid version of EcoItems.
@@ -45,29 +45,29 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 ```yaml
 # === Item: what the furniture shows ===
 item:
-  item: paper # A non-placeable base item
+  item: paper # A non-placeable base item.
   name: "&6Park Bench"
   model: furniture/park_bench
 
 furniture:
   # === Placement: rotation and surfaces ===
-  rotation: 4-way # 8-way (default), 4-way, or none
-  placement: # Default: floor only
+  rotation: 4-way # 8-way (default), 4-way, or none.
+  placement: # Default: floor only.
     floor: true
     wall: false
     ceiling: false
 
   # === Collision and hitboxes ===
-  barriers: # Solid cells relative to the placed block
-    - "0..1,0,0" # The origin cell and one east
+  barriers: # Solid cells relative to the placed block.
+    - "0..1,0,0" # The origin cell and one east.
 
   # === Seats and lights ===
-  seats: # "x,y,z", optional yaw
+  seats: # "x,y,z", optional yaw.
     - "0,0,0"
     - "1,0,0"
 
   # === Drops and sounds ===
-  drops: # Optional; same format as blocks; without it, drops the item
+  drops: # Optional. Same format as blocks. Without it, drops the item.
     items:
       - item: ecoitems:park_bench
         chance: 1.0
@@ -77,8 +77,8 @@ furniture:
 
   # === Display: the display entity ===
   display:
-    scale: 1.0 # Or "x,y,z"
-    billboard: fixed # fixed, vertical, horizontal, or center
+    scale: 1.0 # Or "x,y,z".
+    billboard: fixed # fixed, vertical, horizontal, or center.
 
   # === Effects: run on interaction ===
   effects:
@@ -126,11 +126,11 @@ A `states:` map gives the furniture named looks that players cycle through by ri
 ```yaml
 furniture:
   states:
-    off: {} # The item's own look
+    off: {} # The item's own look.
     on:
       model: furniture/lamp_on
-  default-state: off # Optional; the first state otherwise
-  cycle-states-on-click: true # Default
+  default-state: off # Optional. The first state otherwise.
+  cycle-states-on-click: true # Default.
 ```
 
 The current state is saved with the placement. To drive states from effects instead of clicks, set `cycle-states-on-click: false`, or combine states with `toggleable-lights` for lamp-style furniture.
@@ -159,8 +159,8 @@ furniture:
   barriers: ["0,0,0", "0,1,0"]
   door:
     open:
-      model: furniture/gate_open # Optional; omit to keep the closed look
-    open-sound: block.wooden_door.open # Defaults shown
+      model: furniture/gate_open # Optional. Omit to keep the closed look.
+    open-sound: block.wooden_door.open # Defaults shown.
     close-sound: block.wooden_door.close
 ```
 
@@ -173,8 +173,8 @@ furniture:
   storage:
     rows: 3
     title: "&8Crate"
-    type: storage # storage, personal, or disposal
-    open-sound: block.chest.open # Defaults shown
+    type: storage # storage, personal, or disposal.
+    open-sound: block.chest.open # Defaults shown.
     close-sound: block.chest.close
 ```
 
@@ -192,7 +192,7 @@ A `connectable:` section makes pieces placed in a row re-model themselves as end
 furniture:
   rotation: 4-way
   connectable:
-    left: # Left end of a row
+    left: # Left end of a row.
       model: furniture/bench_left
     right:
       model: furniture/bench_right
@@ -210,11 +210,11 @@ Pieces without a front, such as garlands and railings, can bend either way. Add 
 furniture:
   rotation: 4-way
   connectable:
-    inner: # Bends toward the front
+    inner: # Bends toward the front.
       model: furniture/garland_inner
     outer:
       model: furniture/garland_outer
-    inner-back: # Bends away from the front
+    inner-back: # Bends away from the front.
       model: furniture/garland_inner_back
     outer-back:
       model: furniture/garland_outer_back
@@ -225,7 +225,7 @@ By default, a piece connects only to the same furniture. To let different furnit
 ```yaml
 furniture:
   connectable:
-    group: garland # Connects to any furniture with this group
+    group: garland # Connects to any furniture with this group.
     middle:
       model: furniture/red_garland_middle
 ```
@@ -237,19 +237,19 @@ A `vehicle:` section makes the furniture driveable: the player in the **first se
 ```yaml
 furniture:
   seats:
-    - "0,0,0" # The driver's seat
-    - "0,0,-0.8" # Extra seats ride along
+    - "0,0,0" # The driver's seat.
+    - "0,0,-0.8" # Extra seats ride along.
   vehicle:
-    speed: 0.3 # Horizontal blocks per tick at full throttle
-    fly-speed: 0.0 # Above 0, holding jump ascends and the vehicle hovers
-    fuel: # Optional; without it, drives for free
+    speed: 0.3 # Horizontal blocks per tick at full throttle.
+    fly-speed: 0.0 # Above 0, holding jump ascends and the vehicle hovers.
+    fuel: # Optional. Without it, drives for free.
       items:
         - coal
       per-item-seconds: 120
-    smoke: # Optional exhaust while driving
+    smoke: # Optional exhaust while driving.
       particle: campfire_cosy_smoke
       amount: 3
-      offset: "0,0.5,-1" # Local position; rotates with the vehicle
+      offset: "0,0.5,-1" # Local position. Rotates with the vehicle.
 ```
 
 Ground vehicles fall off edges and step up single blocks; flying vehicles (a `fly-speed` above 0) hover and climb while jump is held. Fuel burns one matching item from the driver's inventory per `per-item-seconds` of driving, and with an empty tank the vehicle refuses to move and warns in the action bar. Sneak to dismount, and punch the vehicle to break it like any furniture.
@@ -270,3 +270,4 @@ Furniture entities are real persistent entities. Don't run `/kill @e`: it strips
 - **Dialogs:** [How to Make a Dialog](how-to-make-a-dialog) to open a screen from a furniture effect.
 - **The pack:** [Resource Packs](resource-packs) for adding your own models.
 - **Migrating:** [Migrating to EcoItems](migrating-to-ecoitems) to bring furniture over from Oraxen, Nexo, or ItemsAdder.
+- **Defaults:** the shipped examples live [here](https://github.com/Auxilor/EcoItems/tree/master/eco-core/core-plugin/src/paid/resources/items/examples).

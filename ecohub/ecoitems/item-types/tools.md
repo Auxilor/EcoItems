@@ -36,19 +36,19 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 ```yaml
 # === Item: a normal EcoItem ===
 item:
-  item: netherite_pickaxe glint max_damage:4096 item_name:"Hardened Netherite Pickaxe" # The base item
-  lore: [] # The item lore
+  item: netherite_pickaxe glint max_damage:4096 item_name:"Hardened Netherite Pickaxe" # The base item.
+  lore: [] # The item lore.
 
   # === The mining behaviour, as a vanilla component ===
   components:
     # Read here: https://minecraft.wiki/w/Data_component_format#tool
     "minecraft:tool":
-      default_mining_speed: 1.0 # Mining speed used when no rule matches
-      damage_per_block: 1 # Durability removed each time a block is mined
-      rules: # Optional; per-block overrides, first match wins
-        - blocks: "#minecraft:mineable/pickaxe" # A block, list of blocks, or #tag
-          speed: 45.8 # Mining speed for these blocks
-          correct_for_drops: true # If these blocks drop items with this tool
+      default_mining_speed: 1.0 # Mining speed used when no rule matches.
+      damage_per_block: 1 # Durability removed each time a block is mined.
+      rules: # Optional. Per-block overrides, first match wins.
+        - blocks: "#minecraft:mineable/pickaxe" # A block, list of blocks, or #tag.
+          speed: 45.8 # Mining speed for these blocks.
+          correct_for_drops: true # If these blocks drop items with this tool.
         - blocks: "#minecraft:incorrect_for_netherite_tool"
           speed: 1.0
           correct_for_drops: false

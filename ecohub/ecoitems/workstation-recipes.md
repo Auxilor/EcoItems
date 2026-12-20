@@ -49,14 +49,14 @@ Everything goes in the item's `item.recipes` section, and the result is always t
 `give-amount` and `permission` work on every type. What each key does is covered on the [Recipes](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-recipes) page.
 
 ```yaml
-# Crafting table: the default, so type can be left out
+# Crafting table: the default, so type can be left out.
 item:
   recipes:
     type: crafting_table
-    shapeless: false # Optional; defaults to false
-    permission: ecoitems.craft.mithril_sword # Optional
-    give-amount: 1 # Optional; defaults to 1
-    recipe: # Read left to right, top to bottom; "" is an empty slot
+    shapeless: false # Optional. Defaults to false.
+    permission: ecoitems.craft.mithril_sword # Optional.
+    give-amount: 1 # Optional. Defaults to 1.
+    recipe: # Read left to right, top to bottom; "" is an empty slot.
       - ""
       - ecoitems:mithril 2
       - ""
@@ -69,17 +69,17 @@ item:
 ```
 
 ```yaml
-# Furnace, blast furnace, smoker, or campfire
+# Furnace, blast furnace, smoker, or campfire.
 item:
   recipes:
     type: blast_furnace
     input: raw_iron
-    experience: 0.7 # Optional; XP dropped, defaults to 0
-    cook-time: 100 # Optional; in ticks, defaults to the vanilla speed
+    experience: 0.7 # Optional. XP dropped, defaults to 0.
+    cook-time: 100 # Optional. In ticks, defaults to the vanilla speed.
 ```
 
 ```yaml
-# Stonecutter
+# Stonecutter.
 item:
   recipes:
     type: stonecutter
@@ -87,7 +87,7 @@ item:
 ```
 
 ```yaml
-# Smithing table: all three slots are required
+# Smithing table: all three slots are required.
 item:
   recipes:
     type: smithing_table
@@ -97,25 +97,25 @@ item:
 ```
 
 ```yaml
-# Anvil: material is optional
+# Anvil: material is optional.
 item:
   recipes:
     type: anvil
     base: diamond_sword
-    material: ecoitems:mithril # Optional
-    repair-cost: 5 # Optional; in levels, defaults to 1
+    material: ecoitems:mithril # Optional.
+    repair-cost: 5 # Optional. In levels, defaults to 1.
 ```
 
 ```yaml
-# Brewing stand
+# Brewing stand.
 item:
   recipes:
     type: brewing_stand
     base: potion
     ingredient: ecoitems:mithril
-    brew-time: 400 # Optional; in ticks, defaults to 400
-    fuel-cost: 2 # Optional; fuel used per brew
-    required-fuel: magma_cream # Optional; the only fuel this recipe brews with
+    brew-time: 400 # Optional. In ticks, defaults to 400.
+    fuel-cost: 2 # Optional. Fuel used per brew.
+    required-fuel: magma_cream # Optional. The only fuel this recipe brews with.
 ```
 
 Custom brews use no fuel unless eco's `custom-brewing-uses-fuel` option is on, or the recipe sets `fuel-cost` or `required-fuel`. `fuel-cost` comes out of the stand's fuel level (one blaze powder gives 20). With `required-fuel`, only that item works in the fuel slot, and `fuel-cost` of them (1 by default) are used per brew. A `fuel-cost` of 0 turns fuel off, so the recipe brews with any fuel or none, even with `required-fuel` set. On furnaces, `required-fuel` stops the recipe smelting with any other fuel.

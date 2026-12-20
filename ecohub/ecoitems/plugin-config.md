@@ -10,7 +10,7 @@ The paid resource-pack system has its own config at `/plugins/EcoItems/pack.yml`
 ## Default config.yml
 
 ```yaml
-discover-recipes: true # If all EcoItems recipes should be automatically unlocked for players
+discover-recipes: true # If all EcoItems recipes should be automatically unlocked for players.
 
 # If items already in circulation should be rebuilt from their current configs
 # on join, on pickup, and after a reload. Durability, anvil renames, extra
@@ -18,10 +18,10 @@ discover-recipes: true # If all EcoItems recipes should be automatically unlocke
 auto-update-items: true
 
 blocks:
-  place-cooldown-ms: 200 # Milliseconds between custom block/furniture placements
-  worlds: # Worlds where custom blocks/crops can be placed ("*", "world_*", "!creative_world")
+  place-cooldown-ms: 200 # Milliseconds between custom block/furniture placements.
+  worlds: # Worlds where custom blocks/crops can be placed ("*", "world_*", "!creative_world").
     - "*"
-  tool-speeds: # Mining speed per tool tier (hand = 1), used for custom block hardness
+  tool-speeds: # Mining speed per tool tier (hand = 1), used for custom block hardness.
     wooden: 2
     stone: 4
     iron: 6
@@ -30,10 +30,10 @@ blocks:
     golden: 12
 
 rarity:
-  enabled: false # If the rarity system should be enabled
-  blank-lore-line: true # If a blank lore line should separate the rarity tag from the item lore
-  default: common # The rarity given to items with no rarity specified
-  display-default: true # If items with no rarity should be shown with the default rarity
+  enabled: false # If the rarity system should be enabled.
+  blank-lore-line: true # If a blank lore line should separate the rarity tag from the item lore.
+  default: common # The rarity given to items with no rarity specified.
+  display-default: true # If items with no rarity should be shown with the default rarity.
 ```
 
 ## Admin item GUI
@@ -64,8 +64,8 @@ items-gui:
     model: ecoitems:back
     name: "&fBack"
     row: 6
-    column: 1
-    locations: [ ] # Optional list of row/column slots; if set, the button shows in each of them instead of row/column
+    column: 2
+    locations: [ ] # Optional list of row/column slots. If set, the button shows in each of them instead of row/column.
 
   background:
     enabled: true
@@ -92,18 +92,18 @@ items-gui:
     backwards:
       item: arrow name:"&fPrevious Page"
       model: ecoitems:previous
-      # Shown when there's no previous page; remove to hide the button instead.
+      # Shown when there's no previous page. Remove to hide the button instead.
       locked-model: ecoitems:previous_locked
       row: 6
       column: 4
-      locations: [ ] # Optional list of row/column slots; if set, the button shows in each of them instead of row/column
+      locations: [ ] # Optional list of row/column slots. If set, the button shows in each of them instead of row/column.
     forwards:
       item: arrow name:"&fNext Page"
       model: ecoitems:next
       locked-model: ecoitems:next_locked
       row: 6
       column: 6
-      locations: [ ] # Optional list of row/column slots; if set, the button shows in each of them instead of row/column
+      locations: [ ] # Optional list of row/column slots. If set, the button shows in each of them instead of row/column.
 
   close-button:
     enabled: true
@@ -113,7 +113,7 @@ items-gui:
     lore: []
     row: 6
     column: 5
-    locations: [ ] # Optional list of row/column slots; if set, the button shows in each of them instead of row/column
+    locations: [ ] # Optional list of row/column slots. If set, the button shows in each of them instead of row/column.
 
   item-area:
     width: 7

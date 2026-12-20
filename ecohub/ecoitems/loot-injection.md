@@ -3,7 +3,7 @@ title: "Loot Injection"
 sidebar_position: 15
 ---
 
-Loot configs drop custom items from **vanilla** gameplay: **breaking blocks**, **killing mobs**, and **fishing**, without touching datapacks. Each config in the `loots/` folder is one loot entry with its own chance, items, and filters. This page covers making a loot entry and how each type behaves.
+Loot configs drop custom items from **vanilla** gameplay: **breaking blocks**, **killing mobs**, and **fishing**, without touching datapacks. Each config in the `loots/` folder is one loot entry with its own chance, items, and filters. This page covers making one from scratch.
 
 ## Quick start
 
@@ -37,26 +37,26 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 
 ```yaml
 # === Type: what triggers the roll ===
-type: block # block, mob, or fishing
+type: block # block, mob, or fishing.
 
 # === Targets: which blocks or mobs ===
-targets: # Not used by fishing
+targets: # Not used by fishing.
   - stone
   - deepslate
 
 # === Rolls: what it drops ===
-chance: 0.02 # Chance for the loot to roll at all, 0-1
-fortune: true # Fortune on the tool multiplies amounts (block only)
+chance: 0.02 # Chance for the loot to roll at all, 0-1.
+fortune: true # Fortune on the tool multiplies amounts (block only).
 items:
-  - item: ecoitems:ruby # Any eco item lookup
-    chance: 1.0 # Per-item chance within a successful roll
-    amount: 1 # Or a range like 1-3
-xp: 1-3 # Bonus XP
+  - item: ecoitems:ruby # Any eco item lookup.
+    chance: 1.0 # Per-item chance within a successful roll.
+    amount: 1 # Or a range like 1-3.
+xp: 1-3 # Bonus XP.
 
 # === Filters: where and for whom ===
-biomes: [] # Optional; empty = everywhere
-worlds: [] # Optional; empty = everywhere
-conditions: [] # Optional; libreforge conditions checked on the player
+biomes: [] # Optional. Empty = everywhere.
+worlds: [] # Optional. Empty = everywhere.
+conditions: [] # Optional. Libreforge conditions checked on the player.
 ```
 
 ### Type
@@ -99,3 +99,4 @@ Block loot doesn't distinguish naturally generated blocks from player-placed one
 
 - **Make an item:** [How to Make an Item](how-to-make-an-item) to create the items your loot drops.
 - **Conditions:** [libreforge conditions](https://hub.auxilor.io/wiki/libreforge/configuring-a-condition) to gate loot on the player.
+- **Defaults:** the shipped loot configs live [here](https://github.com/Auxilor/EcoItems/tree/master/eco-core/core-plugin/src/main/resources/loots).

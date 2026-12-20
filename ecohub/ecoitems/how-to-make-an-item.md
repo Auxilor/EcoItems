@@ -3,7 +3,7 @@ title: "How to Make an Item"
 sidebar_position: 1
 ---
 
-An EcoItem is a custom item defined in its own config file: you set its **display**, its **components**, its **recipe**, and the **effects** it runs while held or worn. This page takes you from an empty file to a working item you can give yourself in-game.
+An EcoItem is a custom item defined in its own config file: you set its **display**, its **components**, its **recipe**, and the **effects** it runs while held or worn. This page covers making one from scratch.
 
 ## Quick start
 
@@ -38,25 +38,25 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 # === Item: what the player gets ===
 item:
   item: iron_sword hide_attributes # The base item: https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system
-  name: "<g:#f953c6>Mithril Sword</g:#b91d73>" # The item name (the item_name component)
-  lore: # The item lore, one entry per line
+  name: "<g:#f953c6>Mithril Sword</g:#b91d73>" # The item name (the item_name component).
+  lore: # The item lore, one entry per line.
     - "&7Damage: &c12❤"
     - "&7Attack Speed: &c1.5"
     - ""
     - "<g:#f953c6>MITHRIL BONUS</g:#b91d73>"
     - "&8» &#f953c6Deal 50% more damage in the nether"
-  components: # Optional; vanilla item components: https://minecraft.wiki/w/Data_component_format
+  components: # Optional. Vanilla item components: https://minecraft.wiki/w/Data_component_format
     "minecraft:attribute_modifiers":
       - type: "minecraft:attack_damage"
         id: "ecoitems:damage"
         amount: 11
         operation: "add_value"
         slot: "mainhand"
-  recipes: # How the item is made
-    type: crafting_table # Optional; where it's made, defaults to crafting_table
-    permission: ecoitems.craft.custom_item # Optional; permission required to craft the item
-    shapeless: false # Optional; whether the recipe is shapeless, defaults to false
-    give-amount: 1 # Optional; how many items the recipe gives, defaults to 1
+  recipes: # How the item is made.
+    type: crafting_table # Optional. Where it's made, defaults to crafting_table.
+    permission: ecoitems.craft.custom_item # Optional. Permission required to craft the item.
+    shapeless: false # Optional. Whether the recipe is shapeless, defaults to false.
+    give-amount: 1 # Optional. How many items the recipe gives, defaults to 1.
     recipe: # The recipe: https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system/recipes
       - ""
       - ecoitems:mithril 2
@@ -69,21 +69,21 @@ item:
       - ""
 
 # === Behaviour: where it works ===
-slot: mainhand # The slot the item must be in to activate; defaults to mainhand
-rarity: rare # Optional; the item rarity from the rarities folder
-repair-items: # Optional; items that repair it at an anvil, custom items included
+slot: mainhand # The slot the item must be in to activate. Defaults to mainhand.
+rarity: rare # Optional. The item rarity from the rarities folder.
+repair-items: # Optional. Items that repair it at an anvil, custom items included.
   - ecoitems:mithril
-keep-when-broken: false # Optional, paid version; stays broken at 1 durability instead of breaking
+keep-when-broken: false # Optional, paid version. Stays broken at 1 durability instead of breaking.
 
 # === Effects: what it does ===
 effects:
-  - id: damage_multiplier # The effect to run
+  - id: damage_multiplier # The effect to run.
     args:
       multiplier: 1.5
     triggers:
-      - melee_attack # When the effect fires
+      - melee_attack # When the effect fires.
 conditions:
-  - id: in_world # A condition that must hold for the effects to run
+  - id: in_world # A condition that must hold for the effects to run.
     args:
       world: world_the_nether
 ```
@@ -117,7 +117,7 @@ item:
     attribute_modifiers:
       - type: "minecraft:attack_damage"
         id: "ecoitems:damage"
-        amount: 11 # On top of the player's base 1 damage, so 12 total
+        amount: 11 # On top of the player's base 1 damage, so 12 total.
         operation: "add_value"
         slot: "mainhand"
 ```
@@ -131,7 +131,7 @@ Component keys without a namespace are treated as `minecraft:` components, so no
 :::
 
 :::info Migrating from older versions
-The old `base-damage`, `base-attack-speed`, and `base-attack-range` options have been replaced by `minecraft:attribute_modifiers` (as above). They still work (they're converted into the matching modifiers, with a deprecation warning in the console), but the component is the format to write new items in. `effective-durability` has been replaced by `max_damage:<amount>` on the base item lookup. The old `food:` and `tool:` sections are now the `minecraft:food`, `minecraft:consumable`, and `minecraft:tool` components; see [Custom Foods](item-types-foods) and [Custom Tools](item-types-tools).
+The old `base-damage`, `base-attack-speed`, and `base-attack-range` options have been replaced by `minecraft:attribute_modifiers` (as above). They still work (they're converted into the matching modifiers, with a deprecation warning in the console), but the component is the format to write new items in. `effective-durability` has been replaced by `max_damage:<amount>` on the base item lookup. The old `food:` and `tool:` sections are now the `minecraft:food`, `minecraft:consumable`, and `minecraft:tool` components; see [Custom Foods](item-types-foods) and [Custom Tools](item-types-tools). Older configs may also have a crafting recipe directly under `item:`, with `item.recipe`, `item.crafting-permission`, `item.shapeless` and `item.recipe-give-amount`. This still works for crafting tables when there is no `item.recipes` section, and `item.craftable: false` still turns either recipe off.
 :::
 
 ### Texture (paid version)
@@ -189,7 +189,7 @@ On 26.3 and newer, the `minecraft:cooking_fuel` and `minecraft:brewing_fuel` com
 
 ```yaml
 fuel:
-  burn-ticks: 3200 # 0 stops the item from being usable as fuel at all
+  burn-ticks: 3200 # 0 stops the item from being usable as fuel at all.
 ```
 
 Furnaces on older versions only consume items vanilla recognises as fuel, so base the item on one (`coal`, `blaze_rod`, ...) and tune from there.
@@ -200,13 +200,13 @@ The `effects:` and `conditions:` sections are where the item gets its functional
 
 ```yaml
 effects:
-  - id: damage_multiplier # The effect to run
+  - id: damage_multiplier # The effect to run.
     args:
       multiplier: 1.5
     triggers:
-      - melee_attack # When the effect fires
+      - melee_attack # When the effect fires.
 conditions:
-  - id: in_world # A condition that must hold for the effects to run
+  - id: in_world # A condition that must hold for the effects to run.
     args:
       world: world_the_nether
 ```
@@ -234,4 +234,4 @@ Effects and conditions are a shared eco system with their own documentation. To 
 - **Workstations:** [Workstation Recipes](workstation-recipes) to craft the item at a furnace, anvil, stonecutter, and more.
 - **Rarities:** [Item Rarity](item-rarity) for the rarity tags used by `rarity:`.
 - **Textures:** [Resource Packs](resource-packs) for custom item textures and models (paid).
-- **Default configs:** the shipped items live [here](https://github.com/Auxilor/EcoItems/blob/master/eco-core/core-plugin/src/main/resources/items/), and you can find community items on [lrcdb](https://lrcdb.auxilor.io/).
+- **Defaults:** the shipped items live [here](https://github.com/Auxilor/EcoItems/tree/master/eco-core/core-plugin/src/main/resources/items).

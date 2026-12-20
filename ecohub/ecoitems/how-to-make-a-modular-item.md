@@ -3,7 +3,7 @@ title: "How to Make a Modular Item"
 sidebar_position: 14
 ---
 
-A modular item is built from **parts**, one in each of its **slots**, and each part is made from a [material](how-to-make-a-material). The item remembers the material in every slot, so **one item config covers every combination**: three slots and 20 materials is 8,000 different items from one file. This page covers making parts and a modular item from scratch.
+A modular item is built from **parts**, one in each of its **slots**, and each part is made from a [material](how-to-make-a-material). The item remembers the material in every slot, so **one item config covers every combination**: three slots and 20 materials is 8,000 different items from one file. This page covers making one from scratch.
 
 :::info
 Parts and modular items require the paid version of EcoItems. On the free version, items with a `part:` or `modular:` section load as plain items with their base look, and the console lists them at startup and whenever the list changes.
@@ -73,7 +73,7 @@ A part can be drawn in 3D in a modular item, such as a strap behind a shield. Se
 ```yaml
 part:
   texture: ecoitems:item/part/shield_strap # The part's own icon, and the texture the model's faces use.
-  model: ecoitems:item/part/shield_strap_3d # Read from pack/assets/ecoitems/models/item/part/shield_strap_3d.json
+  model: ecoitems:item/part/shield_strap_3d # Read from pack/assets/ecoitems/models/item/part/shield_strap_3d.json.
 ```
 
 The model is written again for each material with the recoloured texture as `#layer0`, and is held the same way as the rest of the item. The part's own icon stays flat. A model with no `elements` is skipped with a warning, and the part is drawn flat.

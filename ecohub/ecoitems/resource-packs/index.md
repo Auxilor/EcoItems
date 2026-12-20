@@ -28,7 +28,7 @@ Flat textures render like a vanilla item. For handheld items (swords, tools) tha
 
 ```yaml
   texture: item/mithril_sword
-  texture-parent: handheld # generated (default), handheld, or any model key
+  texture-parent: handheld # Generated (default), handheld, or any model key.
 ```
 
 ## Using your own models
@@ -66,7 +66,7 @@ Blockbench exports texture paths with no namespace, such as `"0": "mithril_sword
 
 | Path | Purpose |
 | --- | --- |
-| `pack/assets/ecoitems/textures/` | Textures - items under `textures/item/`, [glyphs](how-to-make-a-glyph) under `textures/glyph/` |
+| `pack/assets/ecoitems/textures/` | Textures: items under `textures/item/`, [glyphs](how-to-make-a-glyph) under `textures/glyph/` |
 | `pack/assets/ecoitems/models/` | Custom item models (`.json`), referenced by `model:` |
 | `pack/assets/ecoitems/sounds/` | [Custom sound](how-to-make-a-sound) files (`.ogg`) |
 | `pack/assets/...` | Fonts, lang files, equipment assets, shaders, vanilla overrides - anything, at its natural vanilla path |

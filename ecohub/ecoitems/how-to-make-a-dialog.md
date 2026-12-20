@@ -3,7 +3,7 @@ title: "How to Make a Dialog"
 sidebar_position: 12
 ---
 
-Dialogs are real client **GUI screens**, using the same native system vanilla uses for server links. Each dialog is one config with a **title**, **body text**, and **buttons** that run commands. This page covers making a dialog and the ways to open one.
+Dialogs are real client **GUI screens**, using the same native system vanilla uses for server links. Each dialog is one config with a **title**, **body text**, and **buttons** that run commands. This page covers making one from scratch.
 
 :::info
 Dialogs use the native Minecraft dialog system: they need a **Paper 1.21.6+** server, and every player sees them with no resource pack involved.
@@ -41,21 +41,21 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 ```yaml
 # === Text: title and body ===
 title: "&6Choose a Kit"
-body: # Lines of body text
+body: # Lines of body text.
   - "&fWelcome to the server."
   - "&7Pick a kit to get started."
 
 # === Closing ===
-can-close-with-escape: true # Defaults to true
+can-close-with-escape: true # Defaults to true.
 
 # === Buttons: what players can click ===
-buttons: # Optional; without any, the dialog is a notice with an OK button
+buttons: # Optional. Without any, the dialog is a notice with an OK button.
   - label: "&aWarrior"
-    tooltip: "&7Sword and shield" # Optional
-    commands: # Run as the player
+    tooltip: "&7Sword and shield" # Optional.
+    commands: # Run as the player.
       - "kit warrior"
   - label: "&bArcher"
-    console-commands: # Run from the console
+    console-commands: # Run from the console.
       - "give %player% bow"
 ```
 
@@ -83,3 +83,4 @@ Each button has a `label`, an optional `tooltip`, and the commands it runs: `com
 
 - **Furniture:** [How to Make Furniture](how-to-make-furniture) to open a dialog when players interact with a placed object.
 - **Commands:** [Commands and Permissions](commands-and-permissions) for the `/ecoitems dialog` command.
+- **Defaults:** the shipped dialogs live [here](https://github.com/Auxilor/EcoItems/tree/master/eco-core/core-plugin/src/main/resources/dialogs).

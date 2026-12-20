@@ -27,7 +27,7 @@ A custom totem is a normal EcoItem with the vanilla **death_protection** compone
 item:
   item: totem_of_undying
   name: "&6Totem of Rebirth"
-  texture: item/totem_of_rebirth # Paid version; also shown in the use animation
+  texture: item/totem_of_rebirth # Paid version. Also shown in the use animation.
 
   # === The death protection, as a vanilla component ===
   components:
@@ -35,20 +35,20 @@ item:
 
     # Read here: https://minecraft.wiki/w/Data_component_format#death_protection
     "minecraft:death_protection":
-      death_effects: # Optional; applied in order when it saves the player
-        - type: "minecraft:clear_all_effects" # Removes every effect first
+      death_effects: # Optional. Applied in order when it saves the player.
+        - type: "minecraft:clear_all_effects" # Removes every effect first.
         - type: "minecraft:apply_effects"
           effects:
-            - id: "minecraft:regeneration" # The potion effect ID
-              duration: 900 # Duration in ticks
-              amplifier: 2 # The effect level, starting at 0
+            - id: "minecraft:regeneration" # The potion effect ID.
+              duration: 900 # Duration in ticks.
+              amplifier: 2 # The effect level, starting at 0.
             - id: "minecraft:absorption"
               duration: 200
               amplifier: 3
             - id: "minecraft:fire_resistance"
               duration: 800
               amplifier: 0
-          probability: 1.0 # Optional; chance the effects are applied, 0.0 to 1.0
+          probability: 1.0 # Optional. Chance the effects are applied, 0.0 to 1.0.
 ```
 
 ### Item
