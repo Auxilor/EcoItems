@@ -21,7 +21,7 @@ object ItemListener : Listener {
             return
         }
 
-        if (event.itemInHand.type.isBlock) {
+        if (event.itemInHand.type.isBlock || ecoItem.hasCustomBlockBase) {
             event.isCancelled = true
         }
     }
@@ -39,6 +39,25 @@ object ItemListener : Listener {
 
         if (event.action == Action.RIGHT_CLICK_BLOCK) {
             event.setUseItemInHand(Event.Result.DENY)
+            event.player.updateInventory()
+        }
+    }
+
+    /**
+     * Stops ItemsAdder placing its own block from an item that uses it as a base, as its place event hides the item.
+     *
+     * Runs at HIGH: after effect triggers that skip cancelled clicks, before ItemsAdder places.
+     */
+    @EventHandler(priority = EventPriority.HIGH)
+    fun preventCustomBlockBasePlace(event: PlayerInteractEvent) {
+        val clickedBlock = event.clickedBlock ?: return
+
+        if (event.action != Action.RIGHT_CLICK_BLOCK || event.item.ecoItem?.hasCustomBlockBase != true) {
+            return
+        }
+
+        if (event.player.isSneaking || !clickedBlock.type.isInteractable) {
+            event.isCancelled = true
             event.player.updateInventory()
         }
     }
