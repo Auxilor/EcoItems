@@ -24,7 +24,7 @@ Every EcoItems command and permission node, for reloading, giving and taking ite
 | `/ecoitems dialog <id> [player]` | Open a [dialog](how-to-make-a-dialog) screen. | `ecoitems.command.dialog` (operators) |
 | `/ecoitems migrate <oraxen\|nexo\|itemsadder>` | Convert another plugin's items into EcoItems configs. See [Migrating to EcoItems](migrating-to-ecoitems). | `ecoitems.command.migrate` (operators) |
 
-`ecoitems.command.*` grants every command permission except `ecoitems.command.migrate`, which must be granted on its own. `ecoitems.*` grants every EcoItems permission.
+`ecoitems.command.*` grants every command permission. `ecoitems.*` grants every EcoItems permission.
 
 `ecoitems.premiumnotice` defaults to operators. On the free version, players with it are told on join and after `/ecoitems reload` when configs use features that need the paid version; the console lists each feature and the configs that use it.
 
