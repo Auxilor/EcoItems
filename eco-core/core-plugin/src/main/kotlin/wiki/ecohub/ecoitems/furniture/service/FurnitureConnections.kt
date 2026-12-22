@@ -145,7 +145,8 @@ class FurnitureConnections(private val furniture: FurnitureService) {
         if (axial.none { it.base.uniqueId == piece.base.uniqueId }) {
             return false
         }
-        return neighbor(placed = corner, localX = -1, localZ = 0, perpendicular = false, allowCorners = false) != null ||
-            neighbor(placed = corner, localX = 1, localZ = 0, perpendicular = false, allowCorners = false) != null
+        return listOf(-1, 1).any { localX ->
+            neighbor(placed = corner, localX = localX, localZ = 0, perpendicular = false, allowCorners = false) != null
+        }
     }
 }
