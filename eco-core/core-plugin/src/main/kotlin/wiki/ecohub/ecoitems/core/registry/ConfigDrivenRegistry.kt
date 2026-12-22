@@ -31,9 +31,6 @@ class ConfigDrivenRegistry<T : Any>(
     override val legacyLocation: LegacyLocation?
         get() = options.legacyLocation
 
-    override val supportsSharing: Boolean
-        get() = options.supportsSharing
-
     override fun beforeReload(plugin: EcoPlugin) {
         options.onBeforeReload()
     }

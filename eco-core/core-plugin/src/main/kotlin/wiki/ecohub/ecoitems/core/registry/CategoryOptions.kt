@@ -9,8 +9,6 @@ import wiki.ecohub.config.LegacyLocation
 class CategoryOptions(
     /** The single-file layout this folder replaced, still read so old installs keep loading. */
     val legacyLocation: LegacyLocation? = null,
-    /** If the folder's configs can be shared through lrcdb. */
-    val supportsSharing: Boolean = true,
     /** Runs before this folder reloads, before its old entries are cleared. */
     val onBeforeReload: () -> Unit = {}
 )
