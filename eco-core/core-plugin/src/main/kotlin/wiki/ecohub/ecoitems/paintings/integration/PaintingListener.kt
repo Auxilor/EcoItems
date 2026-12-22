@@ -45,9 +45,9 @@ class PaintingListener(
     private fun itemFor(variant: NamespacedKey): ItemStack {
         for (item in items.all()) {
             val components = item.config.getSubsection("item").getSubsection("components")
-            val matches = components.getKeys(false).any {
-                it.removePrefix("minecraft:") == "painting/variant" &&
-                    components.getStringOrNull(it) == variant.toString()
+            val matches = components.getKeys(false).any { component ->
+                component.removePrefix("minecraft:") == "painting/variant" &&
+                    components.getStringOrNull(component) == variant.toString()
             }
             if (matches) {
                 return item.itemStack

@@ -99,13 +99,11 @@ class EcoItemLoader(
 
     private fun placement(id: String, config: Config): ItemPlacement {
         val block = if (config.has("block")) EcoBlock(plugin, id, config.getSubsection("block")) else null
-        val crop = when {
-            !config.has("crop") -> null
-            block != null -> {
-                plugin.logger.warning("Item $id has both block: and crop: sections; ignoring crop")
-                null
-            }
-            else -> EcoCrop(plugin, id, config.getSubsection("crop"))
+        val hasCrop = config.has("crop")
+        val crop = if (hasCrop && block == null) EcoCrop(plugin, id, config.getSubsection("crop")) else null
+
+        if (hasCrop && block != null) {
+            plugin.logger.warning("Item $id has both block: and crop: sections; ignoring crop")
         }
 
         return ItemPlacement(

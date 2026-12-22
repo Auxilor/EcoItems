@@ -38,7 +38,7 @@ class EcoBlockRegistrations(
     fun customBlock(block: EcoBlock): CustomBlock =
         CustomBlock(
             plugin.namespacedKeyFactory.create(block.id),
-            { test -> blocks.at(test)?.let { it.block.id == block.id } == true },
+            { test -> blocks.blockAt(test)?.let { it.block.id == block.id } == true },
             { location -> blocks.place(block, location) },
             block.hardness.toFloat()
         ) { worldBlock, tool -> dropsFor(worldBlock, tool) }

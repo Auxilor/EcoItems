@@ -60,10 +60,9 @@ class MaterialsListener(
     }
 
     private fun applySwap(event: PrepareAnvilEvent) {
-        val swap = modularItems.swap(
-            item = event.inventory.getItem(0),
-            part = event.inventory.getItem(1)
-        ) ?: return
+        val swap = event.inventory.getItem(0)?.let { item ->
+            modularItems.swap(item = item, part = event.inventory.getItem(1))
+        } ?: return
         event.result = swap.result
         swap.returnedPart?.let { swappedOutParts[event.view.player.uniqueId] = it }
         (event.view as? AnvilView)?.let { view ->

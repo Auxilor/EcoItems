@@ -18,6 +18,9 @@ private fun convertJukebox(jukebox: ConfigurationSection, out: YamlConfiguration
     }
 }
 
+private val SOUND_ENTRY_KEYS = listOf("sound", "sounds", "replace", "jukebox")
+private val UNSAFE_ID_CHARACTERS = Regex("[^a-z0-9_]")
+
 /**
  * Converts Oraxen/Nexo glyphs and sounds.
  *
@@ -81,7 +84,7 @@ internal class OraxenGlyphsAndSounds(session: OraxenSession) {
         }
 
         if (bitmapRef != null && sheet == null) {
-            result.warn("Glyph $id: bitmap sheet '${bitmapRef.getString("id")}' not found in fonts.yml")
+            result.warn("Glyph $id: bitmap sheet '${bitmapRef.getString("id").orEmpty()}' not found in fonts.yml")
         }
 
         glyph.getString("char")?.let { out["char"] = it }
@@ -126,7 +129,9 @@ internal class OraxenGlyphsAndSounds(session: OraxenSession) {
             val id = entry["id"]?.toString() ?: continue
             val section = YamlConfiguration()
             for ((key, value) in entry) {
-                section[key.toString()] = value
+                if (key != null) {
+                    section[key.toString()] = value
+                }
             }
             convertSound(id, section)
         }
@@ -139,31 +144,27 @@ internal class OraxenGlyphsAndSounds(session: OraxenSession) {
             val child = section.getConfigurationSection(key) ?: continue
             val childPath = if (path.isEmpty()) key else "$path.$key"
 
-            val isEntry = child.contains("sound") || child.contains("sounds") ||
-                child.contains("replace") || child.contains("jukebox")
-            if (!isEntry) {
-                if (childPath != "settings") {
-                    walkSounds(child, childPath)
-                }
-                continue
+            if (SOUND_ENTRY_KEYS.any { child.contains(it) }) {
+                convertSound(child.getString("id") ?: childPath, child)
+            } else if (childPath != "settings") {
+                walkSounds(child, childPath)
             }
-
-            convertSound(child.getString("id") ?: childPath, child)
         }
     }
 
     private fun convertSound(rawId: String, sound: ConfigurationSection) {
         val plainId = rawId.substringAfter(":")
         val isRemapEntry = plainId.startsWith("block.") || plainId.startsWith("required.")
-        val files = when {
-            sound.isList("sounds") -> sound.getStringList("sounds")
-            else -> listOfNotNull(sound.getString("sound") ?: sound.getString("sounds"))
+        val files = if (sound.isList("sounds")) {
+            sound.getStringList("sounds")
+        } else {
+            listOfNotNull(sound.getString("sound") ?: sound.getString("sounds"))
         }
 
         when {
             isRemapEntry -> warnRemapEntries()
             files.isEmpty() -> result.warn("Sound $rawId has no sound files; skipped")
-            else -> writeSound(rawId, plainId.replace(Regex("[^a-z0-9_]"), "_").lowercase(), sound, files)
+            else -> writeSound(rawId, plainId.replace(UNSAFE_ID_CHARACTERS, "_").lowercase(), sound, files)
         }
     }
 

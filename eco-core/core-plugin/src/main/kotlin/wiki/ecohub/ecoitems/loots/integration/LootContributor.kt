@@ -33,14 +33,14 @@ class LootContributor(private val loots: LootService) : DropContributor {
         val player = context.player
         val canLoot = player != null && player.gameMode != GameMode.CREATIVE && player.gameMode != GameMode.SPECTATOR
 
-        return if (canLoot) roll(cause, context, location, player) else DropContribution.EMPTY
+        return if (canLoot) roll(cause, context, player) else DropContribution.EMPTY
     }
 
-    private fun roll(cause: DropCause, context: DropContext, location: Location, player: Player): DropContribution {
+    private fun roll(cause: DropCause, context: DropContext, player: Player): DropContribution {
         val items = mutableListOf<ItemStack>()
         var xp = 0
 
-        for (loot in loots.all().filter { it.rolls(cause, context, location, player) }) {
+        for (loot in loots.all().filter { it.rolls(cause, context, player) }) {
             val fortune = if (loot.fortune && cause == DropCause.BLOCK) {
                 context.tool?.getEnchantmentLevel(Enchantment.FORTUNE) ?: 0
             } else {
@@ -59,7 +59,6 @@ class LootContributor(private val loots: LootService) : DropContributor {
     private fun Loot.rolls(
         cause: DropCause,
         context: DropContext,
-        location: Location,
         player: Player
     ): Boolean = when {
         cause == DropCause.BLOCK -> context.block?.let { rollsForBlock(it, player) } == true

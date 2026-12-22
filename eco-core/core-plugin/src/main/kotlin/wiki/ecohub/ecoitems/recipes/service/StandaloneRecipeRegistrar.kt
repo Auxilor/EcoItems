@@ -17,28 +17,28 @@ class StandaloneRecipeRegistrar(private val plugin: EcoPlugin) {
     /**
      * Recipe registration touches the server's recipe manager, which on
      * Folia belongs to the global region.
+     *
+     * The give amount is a legacy option.
      */
     fun register(recipe: StandaloneRecipe) {
         registeredIds.add(recipe.id)
         val item = Items.lookup(recipe.result).getItem().clone()
 
         if (recipe.giveAmount != null) {
-            item.amount = recipe.giveAmount // Legacy
+            item.amount = recipe.giveAmount
         }
 
         plugin.scheduler.global().run {
-            if (recipe.recipe.isEmpty() || item.type.isAir) {
-                return@run
+            if (recipe.recipe.isNotEmpty() && !item.type.isAir) {
+                Recipes.createAndRegisterRecipe(
+                    plugin,
+                    recipe.id,
+                    item,
+                    recipe.recipe,
+                    recipe.permission,
+                    recipe.shapeless
+                )
             }
-
-            Recipes.createAndRegisterRecipe(
-                plugin,
-                recipe.id,
-                item,
-                recipe.recipe,
-                recipe.permission,
-                recipe.shapeless
-            )
         }
     }
 

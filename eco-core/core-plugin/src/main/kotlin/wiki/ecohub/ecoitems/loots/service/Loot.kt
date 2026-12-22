@@ -73,9 +73,9 @@ class Loot(
                 ?: warnUnknownTarget(target = target, kind = "block")
         }
 
-        return compiled.also {
-            if (it.size == targets.size) {
-                cachedTargetBlocks = it
+        return compiled.also { resolved ->
+            if (resolved.size == targets.size) {
+                cachedTargetBlocks = resolved
             }
         }
     }
@@ -88,9 +88,9 @@ class Loot(
                 ?: warnUnknownTarget(target = target, kind = "entity")
         }
 
-        return compiled.also {
-            if (it.size == targets.size) {
-                cachedTargetEntities = it
+        return compiled.also { resolved ->
+            if (resolved.size == targets.size) {
+                cachedTargetEntities = resolved
             }
         }
     }
@@ -173,16 +173,11 @@ class Loot(
     }
 
     private fun rolls(world: World, biome: Biome, player: Player): Boolean {
-        if (worlds.isNotEmpty() && world.name.lowercase() !in worlds) {
-            return false
-        }
-        if (biomes.isNotEmpty() && keyOf(biome).key !in biomes) {
-            return false
-        }
-        if (!conditions.areMet(player.toDispatcher(), EmptyProvidedHolder)) {
-            return false
-        }
-        return Random.nextDouble() < chance
+        val isInWorld = worlds.isEmpty() || world.name.lowercase() in worlds
+        val isInBiome = biomes.isEmpty() || keyOf(biome).key in biomes
+
+        return isInWorld && isInBiome && conditions.areMet(player.toDispatcher(), EmptyProvidedHolder) &&
+            Random.nextDouble() < chance
     }
 
     override fun equals(other: Any?): Boolean {

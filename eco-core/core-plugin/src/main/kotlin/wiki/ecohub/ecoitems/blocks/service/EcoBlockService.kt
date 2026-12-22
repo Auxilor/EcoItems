@@ -33,10 +33,10 @@ class EcoBlockService(
     private var byVariation = emptyMap<BlockBacking, Map<Int, PlacedBlock>>()
 
     @Volatile
-    private var byId = mapOf<String, EcoBlock>()
+    private var byId = emptyMap<String, EcoBlock>()
 
     @Volatile
-    private var assignments = mapOf<String, List<Int>>()
+    private var assignments = emptyMap<String, List<Int>>()
 
     /**
      * Custom blocks exist only when the resource pack does: their textures
@@ -84,7 +84,7 @@ class EcoBlockService(
     }
 
     /** The custom block at a world block, or null for vanilla blocks. */
-    fun at(block: Block?): PlacedBlock? {
+    fun blockAt(block: Block?): PlacedBlock? {
         val backing = block?.let { BlockBacking.byMaterial(it.type) }
         val variation = block?.let { backing?.variationOf(it.blockData) }
         return variation?.let { lookup(checkNotNull(backing), it) }
@@ -114,7 +114,7 @@ class EcoBlockService(
 
     override fun getBlock(id: String): EcoBlock? = byId[id]
 
-    override fun getBlockAt(block: Block): EcoBlock? = at(block)?.block
+    override fun getBlockAt(block: Block): EcoBlock? = blockAt(block)?.block
 
     override fun placeBlock(block: ApiEcoBlock, location: Location): Block? =
         getBlock(block.id)?.let { place(it, location) }

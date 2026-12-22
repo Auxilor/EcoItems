@@ -45,9 +45,9 @@ class FurnitureVehicle(plugin: EcoPlugin, furnitureId: String, config: Config) {
             .map { Items.lookup(it) }
             .filterNot { it is EmptyTestableItem }
 
-        return compiled.also {
-            if (it.size == fuelItems.size) {
-                cachedFuelTestables = it
+        return compiled.also { testables ->
+            if (testables.size == fuelItems.size) {
+                cachedFuelTestables = testables
             }
         }
     }
@@ -112,6 +112,13 @@ class FurnitureStorage(plugin: EcoPlugin, furnitureId: String, config: Config) {
     val closeSound = config.getStringOrNull("close-sound") ?: "minecraft:block.chest.close"
 }
 
+private fun stateOrNull(furnitureId: String, config: Config, key: String): FurnitureState? =
+    if (config.has(key)) {
+        FurnitureState(furnitureId, key.replace(oldChar = '-', newChar = '_'), config.getSubsection(key))
+    } else {
+        null
+    }
+
 /**
  * Row-connecting looks: pieces re-model themselves by which sides have a
  * matching neighbor (same furniture or group, same facing). Missing keys keep
@@ -123,33 +130,25 @@ class FurnitureConnectable(furnitureId: String, config: Config) {
     val group: String? = config.getStringOrNull("group")
 
     /** This piece is the left end of a row (neighbor only on its right). */
-    val left = if (config.has("left")) FurnitureState(furnitureId, "left", config.getSubsection("left")) else null
+    val left = stateOrNull(furnitureId, config, "left")
 
     /** This piece is the right end of a row (neighbor only on its left). */
-    val right = if (config.has("right")) FurnitureState(furnitureId, "right", config.getSubsection("right")) else null
+    val right = stateOrNull(furnitureId, config, "right")
 
     /** Neighbors on both sides. */
-    val middle = if (config.has("middle")) FurnitureState(furnitureId, "middle", config.getSubsection("middle")) else null
+    val middle = stateOrNull(furnitureId, config, "middle")
 
     /** Two rows meeting at this piece, bending toward its front. */
-    val inner = if (config.has("inner")) FurnitureState(furnitureId, "inner", config.getSubsection("inner")) else null
+    val inner = stateOrNull(furnitureId, config, "inner")
 
     /** Two rows meeting at this piece, bending away from its front. */
-    val outer = if (config.has("outer")) FurnitureState(furnitureId, "outer", config.getSubsection("outer")) else null
+    val outer = stateOrNull(furnitureId, config, "outer")
 
     /** The inner corner turned half way round, bending away from the front; falls back to [inner]. */
-    val innerBack = if (config.has("inner-back")) {
-        FurnitureState(furnitureId, "inner_back", config.getSubsection("inner-back"))
-    } else {
-        inner
-    }
+    val innerBack = stateOrNull(furnitureId, config, "inner-back") ?: inner
 
     /** The outer corner turned half way round, bending away from the front; falls back to [outer]. */
-    val outerBack = if (config.has("outer-back")) {
-        FurnitureState(furnitureId, "outer_back", config.getSubsection("outer-back"))
-    } else {
-        outer
-    }
+    val outerBack = stateOrNull(furnitureId, config, "outer-back") ?: outer
 
     val all: List<FurnitureState>
         get() = listOfNotNull(left, right, middle, inner, outer, innerBack, outerBack).distinct()

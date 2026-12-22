@@ -42,11 +42,7 @@ class ShiftPlaceholder(private val owner: EcoPlugin) : RegistrablePlaceholder {
 
     override fun getValue(params: String, ctx: PlaceholderContext): String? {
         val matcher = pattern.matcher(params)
-        if (!matcher.matches()) {
-            return null
-        }
-
-        val pixels = matcher.group(1).toIntOrNull() ?: return null
-        return ShiftChars.shift(pixels)
+        val pixels = if (matcher.matches()) matcher.group(1).toIntOrNull() else null
+        return pixels?.let { ShiftChars.shift(it) }
     }
 }

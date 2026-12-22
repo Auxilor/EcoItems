@@ -5,12 +5,12 @@ import wiki.ecohub.ecoitems.core.world.center
 import wiki.ecohub.ecoitems.core.persistence.ItemKeys
 import wiki.ecohub.ecoitems.furniture.model.FurnitureGeometry
 import wiki.ecohub.ecoitems.items.service.EcoItem
-import kotlin.math.roundToInt
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.data.type.Light as LightData
 import org.bukkit.entity.ArmorStand
 import org.bukkit.entity.Display
+import org.bukkit.entity.Entity
 import org.bukkit.entity.Interaction
 import org.bukkit.entity.ItemDisplay
 import org.bukkit.persistence.PersistentDataType
@@ -42,56 +42,53 @@ class FurniturePlacer(private val service: FurnitureService) {
      * Back-references need the base uuid, which only exists after spawn.
      */
     fun place(item: EcoItem, furniture: Furniture, origin: Block, yaw: Float, pitch: Float): PlacedFurniture {
-        val world = origin.world
-        val center = origin.bottomCenter
-        val displayLocation = origin.center
-
-        val barrierCells = furniture.barriers.map { cell ->
-            val (x, z) = FurnitureGeometry.rotate(x = cell.x.toDouble(), z = cell.z.toDouble(), yaw = yaw)
-            origin.getRelative(x.roundToInt(), cell.y, z.roundToInt())
-        }
-        val lightCells = furniture.lights.map { light ->
-            val (x, z) = FurnitureGeometry.rotate(x = light.x.toDouble(), z = light.z.toDouble(), yaw = yaw)
-            origin.getRelative(x.roundToInt(), light.y, z.roundToInt()) to light.level
-        }
-
+        val cells = PlacedCells(origin, furniture, yaw)
         val quirkYaw = if (furniture.transform == ItemDisplay.ItemDisplayTransform.NONE) yaw + 180f else yaw
         val frontYaw = quirkYaw + furniture.displayYaw.toFloat()
 
-        val base = world.spawn(displayLocation, ItemDisplay::class.java) { display ->
+        val base = origin.world.spawn(origin.center, ItemDisplay::class.java) { display ->
             display.setItemStack(item.itemStack)
-            display.itemDisplayTransform = furniture.transform
-            display.billboard = furniture.billboard
-            furniture.brightness?.let { display.brightness = Display.Brightness(it, 15) }
-            furniture.viewRange?.let { display.viewRange = it.toFloat() }
-            display.isPersistent = true
             display.setRotation(frontYaw, pitch)
+            display.applyLook(furniture)
+            cells.saveTo(display)
+        }
+        val interactions = spawnInteractions(furniture, origin, yaw)
+        val seats = spawnSeats(furniture, origin, yaw, frontYaw)
 
-            if (furniture.scale != null || furniture.translation != null) {
-                val scale = furniture.scale ?: Triple(1.0, 1.0, 1.0)
-                val translation = furniture.translation ?: Triple(0.0, 0.0, 0.0)
-                display.transformation = Transformation(
-                    Vector3f(translation.first.toFloat(), translation.second.toFloat(), translation.third.toFloat()),
-                    Quaternionf(),
-                    Vector3f(scale.first.toFloat(), scale.second.toFloat(), scale.third.toFloat()),
-                    Quaternionf()
-                )
-            }
+        link(base, interactions, seats)
+        cells.fill()
 
-            val pdc = display.persistentDataContainer
-            pdc.set(ItemKeys.furniture, PersistentDataType.STRING, furniture.id)
-            pdc.set(ItemKeys.furnitureBarriers, PersistentDataType.STRING, barrierCells.joinToString(";") {
-                "${it.x - origin.x},${it.y - origin.y},${it.z - origin.z}"
-            })
-            pdc.set(ItemKeys.furnitureLights, PersistentDataType.STRING, lightCells.joinToString(";") {
-                "${it.first.x - origin.x},${it.first.y - origin.y},${it.first.z - origin.z}"
-            })
+        val placed = PlacedFurniture(base, furniture.id, service)
+        furniture.defaultState?.let { placed.setState(it) }
+        return placed
+    }
+
+    private fun ItemDisplay.applyLook(furniture: Furniture) {
+        itemDisplayTransform = furniture.transform
+        billboard = furniture.billboard
+        furniture.brightness?.let { brightness = Display.Brightness(it, FULL_SKY_LIGHT) }
+        furniture.viewRange?.let { viewRange = it.toFloat() }
+        isPersistent = true
+
+        if (furniture.scale != null || furniture.translation != null) {
+            val scale = furniture.scale ?: Triple(1.0, 1.0, 1.0)
+            val translation = furniture.translation ?: Triple(0.0, 0.0, 0.0)
+            transformation = Transformation(
+                Vector3f(translation.first.toFloat(), translation.second.toFloat(), translation.third.toFloat()),
+                Quaternionf(),
+                Vector3f(scale.first.toFloat(), scale.second.toFloat(), scale.third.toFloat()),
+                Quaternionf()
+            )
         }
 
-        val interactions = furniture.hitboxes.map { hitbox ->
+        persistentDataContainer.set(ItemKeys.furniture, PersistentDataType.STRING, furniture.id)
+    }
+
+    private fun spawnInteractions(furniture: Furniture, origin: Block, yaw: Float): List<Interaction> =
+        furniture.hitboxes.map { hitbox ->
             val (x, z) = FurnitureGeometry.rotate(x = hitbox.x, z = hitbox.z, yaw = yaw)
-            world.spawn(
-                center.clone().add(x, hitbox.y, z),
+            origin.world.spawn(
+                origin.bottomCenter.add(x, hitbox.y, z),
                 Interaction::class.java
             ) { interaction ->
                 interaction.interactionWidth = hitbox.width.toFloat()
@@ -101,10 +98,11 @@ class FurniturePlacer(private val service: FurnitureService) {
             }
         }
 
-        val seats = furniture.seats.map { seat ->
+    private fun spawnSeats(furniture: Furniture, origin: Block, yaw: Float, frontYaw: Float): List<ArmorStand> =
+        furniture.seats.map { seat ->
             val (x, z) = FurnitureGeometry.rotate(x = seat.x, z = seat.z, yaw = yaw)
-            world.spawn(
-                center.clone().add(x, seat.y + SIT_HEIGHT, z),
+            origin.world.spawn(
+                origin.bottomCenter.add(x, seat.y + SIT_HEIGHT, z),
                 ArmorStand::class.java
             ) { stand ->
                 stand.isMarker = true
@@ -120,6 +118,7 @@ class FurniturePlacer(private val service: FurnitureService) {
             }
         }
 
+    private fun link(base: ItemDisplay, interactions: List<Entity>, seats: List<Entity>) {
         (interactions + seats).forEach {
             it.persistentDataContainer.set(ItemKeys.furnitureBase, PersistentDataType.STRING, base.uniqueId.toString())
         }
@@ -131,17 +130,6 @@ class FurniturePlacer(private val service: FurnitureService) {
             ItemKeys.furnitureSeats, PersistentDataType.STRING,
             seats.joinToString(";") { it.uniqueId.toString() }
         )
-
-        for (cell in barrierCells) {
-            cell.type = Material.BARRIER
-        }
-        for ((cell, level) in lightCells) {
-            placeLight(cell, level)
-        }
-
-        val placed = PlacedFurniture(base, furniture.id, service)
-        furniture.defaultState?.let { placed.setState(it) }
-        return placed
     }
 
     companion object {
@@ -149,6 +137,7 @@ class FurniturePlacer(private val service: FurnitureService) {
         // the natural sitting height on a chair-height cushion (~0.6 above
         // the block bottom), so imported seat vectors work verbatim.
         private const val SIT_HEIGHT = 0.6
+        private const val FULL_SKY_LIGHT = 15
 
         fun placeLight(block: Block, level: Int) {
             if (!block.type.isAir && block.type != Material.LIGHT) {

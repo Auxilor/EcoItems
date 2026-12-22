@@ -21,61 +21,25 @@ object PaperBlockUpdates {
     private val file = File("config/paper-global.yml")
 
     private val settingPattern = Regex(
-        "^(\\s*)($NOTEBLOCK_FLAG|$TRIPWIRE_FLAG|$CHORUS_FLAG|$MUSHROOM_FLAG):\\s*(true|false)\\b.*$",
+        "^\\s*($NOTEBLOCK_FLAG|$TRIPWIRE_FLAG|$CHORUS_FLAG|$MUSHROOM_FLAG):\\s*(true|false)\\b.*$",
         RegexOption.IGNORE_CASE
     )
 
     /** Whether a flag is currently set to true in paper-global.yml. */
-    fun isEnabled(flag: String): Boolean =
-        parse()[flag] == true
+    fun isEnabled(flag: String): Boolean = blockUpdateSettings()[flag] == true
 
-    private fun parse(): Map<String, Boolean> {
-        val lines = if (file.exists()) {
-            try {
-                file.readLines()
-            } catch (e: Exception) {
-                emptyList()
-            }
-        } else {
-            emptyList()
-        }
+    private fun blockUpdateSettings(): Map<String, Boolean> {
+        val lines = if (file.exists()) runCatching { file.readLines() }.getOrDefault(emptyList()) else emptyList()
+        val header = lines.indexOfFirst { it.trim().startsWith("block-updates:") }
+        val sectionIndent = lines.getOrNull(header)?.indentWidth() ?: 0
 
-        val settings = mutableMapOf<String, Boolean>()
-        forEachSettingLine(lines) { _, name, value ->
-            settings[name] = value == "true"
-        }
-        return settings
+        return lines.asSequence()
+            .drop(header + 1)
+            .filterNot { it.isBlank() || it.trim().startsWith("#") }
+            .takeWhile { header >= 0 && it.indentWidth() > sectionIndent }
+            .mapNotNull { settingPattern.matchEntire(it)?.destructured }
+            .associate { (name, value) -> name.lowercase() to value.equals("true", ignoreCase = true) }
     }
 
-    private inline fun forEachSettingLine(
-        lines: List<String>,
-        action: (indent: String, name: String, value: String) -> Unit
-    ) {
-        var inSection = false
-        var sectionIndent = -1
-
-        for (line in lines) {
-            val trimmed = line.trim()
-
-            if (trimmed.startsWith("block-updates:")) {
-                inSection = true
-                sectionIndent = line.indexOfFirst { !it.isWhitespace() }
-                continue
-            }
-
-            if (!inSection || trimmed.isEmpty() || trimmed.startsWith("#")) {
-                continue
-            }
-
-            val indent = line.indexOfFirst { !it.isWhitespace() }
-            if (indent <= sectionIndent) {
-                inSection = false
-                continue
-            }
-
-            val match = settingPattern.matchEntire(line) ?: continue
-            val (settingIndent, name, value) = match.destructured
-            action(settingIndent, name.lowercase(), value.lowercase())
-        }
-    }
+    private fun String.indentWidth(): Int = indexOfFirst { !it.isWhitespace() }
 }

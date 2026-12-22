@@ -89,8 +89,9 @@ class EcoItemStackFactory(
             }
             persistentDataContainer.set(ItemKeys.baseLore, PersistentDataType.STRING, lore.joinToString(LORE_SEPARATOR))
             persistentDataContainer.set(ItemKeys.baseLoreComponents, PersistentDataType.STRING, loreComponents)
-            if (this is ArmorMeta) {
-                trim?.let { persistentDataContainer.set(ItemKeys.baseTrim, PersistentDataType.STRING, it.encoded()) }
+            val armorTrim = (this as? ArmorMeta)?.trim
+            if (armorTrim != null) {
+                persistentDataContainer.set(ItemKeys.baseTrim, PersistentDataType.STRING, armorTrim.encoded())
             }
         }
 
@@ -118,7 +119,7 @@ class EcoItemStackFactory(
                         "option(s); use the minecraft:attribute_modifiers component instead"
             )
 
-            val configured = components["minecraft:attribute_modifiers"] as? List<*> ?: emptyList<Any?>()
+            val configured = (components["minecraft:attribute_modifiers"] as? List<*>).orEmpty()
             components["minecraft:attribute_modifiers"] = legacy.map { it.modifier } + configured
         }
 

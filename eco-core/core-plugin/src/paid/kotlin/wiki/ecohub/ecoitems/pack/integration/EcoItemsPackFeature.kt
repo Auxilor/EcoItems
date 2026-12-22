@@ -27,7 +27,11 @@ import wiki.ecohub.ui.placeholder.PlaceholderManager
 
 private const val GUI_GLYPH_SHIFT = -9
 private const val GUI_TITLE_SHIFT = -161
+
 /**
+ * In `registerDatapack`: Registered on the first reload rather than on enable, so the first build already sees
+ * the loaded sounds and paintings instead of writing an empty pack.
+ *
  * In `registerDatapack`: Only once the replacement is installed: if the new pack fails validation, the legacy one
  * is the only copy of this content left on disk.
  */
@@ -160,10 +164,6 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
         return result.item
     }
 
-    /**
-     * Registered on the first reload rather than on enable, so the first build already sees
-     * the loaded sounds and paintings instead of writing an empty pack.
-     */
     private fun registerDatapack() {
         if (datapackRegistered) return
         datapackRegistered = true

@@ -52,10 +52,10 @@ class PlacedFurniture(
     val item: EcoItem? get() = service.item(id)
     val furniture: Furniture? get() = item?.furniture
 
-    fun barrierBlocks(): List<Block> = base.cells(ItemKeys.furnitureBarriers)
-    fun lightBlocks(): List<Block> = base.cells(ItemKeys.furnitureLights)
-    fun seatEntities(): List<ArmorStand> = base.entities(ItemKeys.furnitureSeats).filterIsInstance<ArmorStand>()
-    fun interactionEntities(): List<Entity> = base.entities(ItemKeys.furnitureInteractions)
+    val barrierBlocks: List<Block> get() = base.cells(ItemKeys.furnitureBarriers)
+    val lightBlocks: List<Block> get() = base.cells(ItemKeys.furnitureLights)
+    val seatEntities: List<ArmorStand> get() = base.entities(ItemKeys.furnitureSeats).filterIsInstance<ArmorStand>()
+    val interactionEntities: List<Entity> get() = base.entities(ItemKeys.furnitureInteractions)
 
     /**
      * Removes the furniture and everything it placed.
@@ -74,23 +74,23 @@ class PlacedFurniture(
 
         service.clearStateTimer(base)
 
-        for (barrier in barrierBlocks()) {
+        for (barrier in barrierBlocks) {
             if (barrier.type == Material.BARRIER) {
                 barrier.type = Material.AIR
             }
         }
 
-        for (light in lightBlocks()) {
+        for (light in lightBlocks) {
             if (light.type == Material.LIGHT) {
                 light.type = Material.AIR
             }
         }
 
-        for (seat in seatEntities()) {
+        for (seat in seatEntities) {
             seat.passengers.forEach(seat::removePassenger)
             seat.remove()
         }
-        interactionEntities().forEach(Entity::remove)
+        interactionEntities.forEach(Entity::remove)
 
         val location = base.location
         base.remove()
@@ -111,14 +111,14 @@ class PlacedFurniture(
      */
     fun toggleLights() {
         val furniture = this.furniture ?: return
-        val lit = lightBlocks().any { it.type == Material.LIGHT }
+        val lit = lightBlocks.any { it.type == Material.LIGHT }
 
         if (lit) {
-            lightBlocks().forEach { if (it.type == Material.LIGHT) it.type = Material.AIR }
+            lightBlocks.forEach { if (it.type == Material.LIGHT) it.type = Material.AIR }
             return
         }
 
-        for ((block, light) in lightBlocks().zip(furniture.lights)) {
+        for ((block, light) in lightBlocks.zip(furniture.lights)) {
             FurniturePlacer.placeLight(block, light.level)
         }
     }
@@ -181,7 +181,7 @@ class PlacedFurniture(
         val open = !isDoorOpen()
         base.persistentDataContainer.set(ItemKeys.furnitureDoorOpen, PersistentDataType.BYTE, if (open) 1 else 0)
 
-        for (barrier in barrierBlocks()) {
+        for (barrier in barrierBlocks) {
             if (open) {
                 if (barrier.type == Material.BARRIER) {
                     barrier.type = Material.AIR
@@ -208,7 +208,7 @@ class PlacedFurniture(
      * Mounting mid-interact-packet desyncs the client; next tick is safe.
      */
     fun sit(player: Player): Boolean {
-        val seat = seatEntities()
+        val seat = seatEntities
             .filter { it.passengers.isEmpty() }
             .minByOrNull { it.location.distanceSquared(player.location) }
             ?: return false

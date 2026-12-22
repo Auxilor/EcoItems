@@ -159,15 +159,19 @@ internal class ItemsAdderBlocks(
         val textures = rawTextures.orEmpty().map { "$namespace:${stripAssetPath(it)}" }
 
         when {
-            modelPath != null -> out["block.model"] = "$namespace:${stripAssetPath(modelPath)}"
+            modelPath != null -> {
+                out["block.model"] = "$namespace:${stripAssetPath(modelPath)}"
+            }
 
-            textures.isEmpty() -> Unit
+            textures.size == 1 -> {
+                out["block.texture"] = textures[0]
+            }
 
-            textures.size == 1 -> out["block.texture"] = textures[0]
+            textures.size == FACES -> {
+                applyFaceTextures(textures, out)
+            }
 
-            textures.size == FACES -> applyFaceTextures(textures, out)
-
-            else -> {
+            textures.isNotEmpty() -> {
                 out["block.texture"] = textures[0]
                 result.warn(
                     "Item ${item.id}: block has ${textures.size} textures (expected 1 or 6) - " +

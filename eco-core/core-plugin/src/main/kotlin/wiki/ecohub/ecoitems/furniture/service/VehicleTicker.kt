@@ -30,6 +30,8 @@ import wiki.ecohub.ui.text.toComponent
  *
  * In `drive`: Only the first seat drives.
  *
+ * In `consumeFuel`: True while there's fuel to burn (or none is needed).
+ *
  * In `steer`: The whole stack moves together or not at all; on Folia a piece
  * straddling a region border can't be moved from this thread. Every entity of
  * the furniture moves by the same offset; the ridden seat keeps its passenger
@@ -78,7 +80,7 @@ class VehicleTicker(
 
         val placed = stand?.let { furnitureService.fromEntity(it) }
         val vehicle = placed?.furniture?.vehicle
-        val isDriver = placed != null && placed.seatEntities().firstOrNull()?.uniqueId == stand.uniqueId
+        val isDriver = placed != null && placed.seatEntities.firstOrNull()?.uniqueId == stand.uniqueId
         val canDrive = isDriver && worldGuard.test(player, placed.base.location, WorldGuardFlags.VEHICLE)
 
         if (placed != null && vehicle != null && canDrive) {
@@ -88,7 +90,7 @@ class VehicleTicker(
 
     private fun steer(player: Player, placed: PlacedFurniture, vehicle: FurnitureVehicle) {
         val movement = movementOf(player, vehicle)
-        val parts = listOf(placed.base) + placed.seatEntities() + placed.interactionEntities()
+        val parts = listOf(placed.base) + placed.seatEntities + placed.interactionEntities
         val canMove = parts.all { it.isReachable() } && (!movement.isMoving || consumeFuel(player, vehicle))
         val from = placed.base.location
         val target = if (canMove) targetFor(from, movement) else null
@@ -176,7 +178,6 @@ class VehicleTicker(
     private fun passable(location: Location): Boolean =
         location.isReachable() && location.block.isPassable
 
-    /** True while there's fuel to burn (or none is needed). */
     private fun consumeFuel(player: Player, vehicle: FurnitureVehicle): Boolean {
         val now = System.currentTimeMillis()
         val burningSince = fuelClock[player.uniqueId]

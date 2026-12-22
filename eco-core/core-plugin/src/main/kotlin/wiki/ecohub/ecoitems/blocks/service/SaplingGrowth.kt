@@ -101,7 +101,7 @@ class SaplingGrowth(
     @EventHandler(priority = EventPriority.HIGH)
     fun onBonemeal(event: PlayerInteractEvent) {
         val use = event.boneMealUse()
-        val placed = use?.let { blocks.at(it.block) }
+        val placed = use?.let { blocks.blockAt(it.block) }
         val sapling = placed?.run { block.sapling }
 
         if (use != null && placed != null && sapling != null) {
@@ -118,7 +118,7 @@ class SaplingGrowth(
     /** Player breaks go through the block path; just forget the sapling. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onBreak(event: BlockBreakEvent) {
-        val placed = blocks.at(event.block) ?: return
+        val placed = blocks.blockAt(event.block) ?: return
         if (placed.block.sapling != null) {
             remove(event.block)
         }
@@ -126,7 +126,7 @@ class SaplingGrowth(
 
     private fun tickEntry(entry: TimedEntry): String? {
         val worldBlock = entry.block
-        val placed = blocks.at(worldBlock)
+        val placed = blocks.blockAt(worldBlock)
         val sapling = placed?.run { block.sapling }
 
         return when {

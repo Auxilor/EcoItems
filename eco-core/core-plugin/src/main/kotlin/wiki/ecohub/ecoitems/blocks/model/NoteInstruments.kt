@@ -12,21 +12,6 @@ object NoteInstruments {
         "DRAGON_HEAD", "PIGLIN_HEAD", "PLAYER_HEAD"
     ).mapNotNull { Material.getMaterial(it) }.toSet()
 
-    /**
-     * SoundGroup wrappers don't guarantee equals; compare by place sound.
-     */
-    fun instrumentFor(below: Block): Instrument {
-        MATERIAL_INSTRUMENTS[below.type]?.let { return it }
-
-        return when (below.blockData.soundGroup.placeSound) {
-            wood -> Instrument.BASS_GUITAR
-            stone -> Instrument.BASS_DRUM
-            sand -> Instrument.SNARE_DRUM
-            glass -> Instrument.STICKS
-            else -> Instrument.PIANO
-        }
-    }
-
     private val wood = Material.OAK_PLANKS.createBlockData().soundGroup.placeSound
     private val stone = Material.STONE.createBlockData().soundGroup.placeSound
     private val sand = Material.SAND.createBlockData().soundGroup.placeSound
@@ -67,4 +52,19 @@ object NoteInstruments {
         Material.HAY_BLOCK to Instrument.BANJO,
         Material.GLOWSTONE to Instrument.PLING
     ) + Material.entries.filter { it.name.endsWith("_WOOL") }.associateWith { Instrument.GUITAR }
+
+    /**
+     * SoundGroup wrappers don't guarantee equals; compare by place sound.
+     */
+    fun instrumentFor(below: Block): Instrument {
+        MATERIAL_INSTRUMENTS[below.type]?.let { return it }
+
+        return when (below.blockData.soundGroup.placeSound) {
+            wood -> Instrument.BASS_GUITAR
+            stone -> Instrument.BASS_DRUM
+            sand -> Instrument.SNARE_DRUM
+            glass -> Instrument.STICKS
+            else -> Instrument.PIANO
+        }
+    }
 }

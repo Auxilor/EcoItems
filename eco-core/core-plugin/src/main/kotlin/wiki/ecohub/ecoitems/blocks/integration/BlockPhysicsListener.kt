@@ -63,7 +63,7 @@ class BlockPhysicsListener(
     fun onPhysics(event: BlockPhysicsEvent) {
         val block = event.block
 
-        if (blocks.at(block) == null) {
+        if (blocks.blockAt(block) == null) {
             return
         }
 
@@ -77,7 +77,7 @@ class BlockPhysicsListener(
     private fun reapplyAbove(block: Block) {
         var current = block
         while (current.type == Material.NOTE_BLOCK) {
-            val placed = blocks.at(current)
+            val placed = blocks.blockAt(current)
             val data = placed?.let { blocks.blockData(it.block, it.orientation) }
             current.setBlockData(data ?: current.blockData, false)
             current = current.getRelative(BlockFace.UP)
@@ -95,7 +95,7 @@ class BlockPhysicsListener(
      */
     @EventHandler(ignoreCancelled = true)
     fun onNotePlay(event: NotePlayEvent) {
-        if (blocks.at(event.block) != null) {
+        if (blocks.blockAt(event.block) != null) {
             event.isCancelled = true
             return
         }
@@ -116,12 +116,12 @@ class BlockPhysicsListener(
     @EventHandler(ignoreCancelled = true)
     fun onNoteBlockTuned(event: GenericGameEvent) {
         val block = event.location.block
-        val placed = if (event.event == GameEvent.NOTE_BLOCK_PLAY) blocks.at(block) else null
+        val placed = if (event.event == GameEvent.NOTE_BLOCK_PLAY) blocks.blockAt(block) else null
         val data = placed?.let { blocks.blockData(it.block, it.orientation) }
 
         if (placed != null && data != null) {
             plugin.scheduler.atLocation(block.location).run {
-                if (block.type == placed.block.backing.material && blocks.at(block)?.block == placed.block) {
+                if (block.type == placed.block.backing.material && blocks.blockAt(block)?.block == placed.block) {
                     block.setBlockData(data, false)
                 }
             }
@@ -131,7 +131,7 @@ class BlockPhysicsListener(
     /** String/chorus blocks break with drops instead of washing away. */
     @EventHandler(ignoreCancelled = true)
     fun onWaterFlow(event: BlockFromToEvent) {
-        val placed = blocks.at(event.toBlock) ?: return
+        val placed = blocks.blockAt(event.toBlock) ?: return
         if (placed.block.backing.solid) {
             return
         }
@@ -169,7 +169,7 @@ class BlockPhysicsListener(
      * @return Always true, which takes the block out of the explosion.
      */
     fun explode(block: Block): Boolean {
-        val placed = blocks.at(block) ?: return true
+        val placed = blocks.blockAt(block) ?: return true
 
         if (!placed.block.blastResistant) {
             block.type = Material.AIR
@@ -208,13 +208,13 @@ class BlockPhysicsListener(
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onSupportBroken(event: BlockBreakEvent) {
         val above = event.block.getRelative(BlockFace.UP)
-        val placed = blocks.at(above) ?: return
+        val placed = blocks.blockAt(above) ?: return
         if (!placed.block.falling) {
             return
         }
 
         plugin.scheduler.atLocation(above.location).run {
-            if (blocks.at(above)?.block == placed.block) {
+            if (blocks.blockAt(above)?.block == placed.block) {
                 val data = above.blockData
                 above.type = Material.AIR
                 above.world.spawnFallingBlock(above.bottomCenter, data)

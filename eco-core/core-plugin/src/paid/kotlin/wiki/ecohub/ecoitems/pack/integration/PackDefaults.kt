@@ -1,6 +1,7 @@
 package wiki.ecohub.ecoitems.pack.integration
 
 import java.io.File
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import wiki.ecohub.core.plugin.EcoPlugin
 
@@ -15,6 +16,8 @@ import wiki.ecohub.core.plugin.EcoPlugin
 object PackDefaults {
     // The pre-release hybrid layout; detected to help early adopters migrate.
     private val LEGACY_DIRECTORIES = listOf("textures", "models", "glyphs", "sounds", "lang")
+
+    private val INTERNAL_DIRECTORIES = listOf("pack/defaults/", "pack/builtin/")
 
     /**
      * compatibility.default-assets: nothing is extracted, and
@@ -45,36 +48,28 @@ object PackDefaults {
         }
     }
 
-    private fun extract(plugin: EcoPlugin, jar: File, only: String? = null, overwrite: Boolean = true) {
-        val dataPath = plugin.dataFolder.toPath().normalize()
-
-        try {
+    private fun extract(plugin: EcoPlugin, jar: File, only: String = "pack/", overwrite: Boolean = true) {
+        runCatching {
             ZipFile(jar).use { zip ->
-                for (entry in zip.entries()) {
-                    if (entry.isDirectory ||
-                        !entry.name.startsWith(only ?: "pack/") ||
-                        entry.name.startsWith("pack/defaults/") ||
-                        entry.name.startsWith("pack/builtin/")
-                    ) {
-                        continue
-                    }
-
-                    val target = File(plugin.dataFolder, entry.name)
-                    if (!target.toPath().normalize().startsWith(dataPath)) {
-                        continue
-                    }
-                    if (!overwrite && target.exists()) {
-                        continue
-                    }
-
-                    target.parentFile.mkdirs()
-                    zip.getInputStream(entry).use { input ->
-                        target.outputStream().use { input.copyTo(it) }
-                    }
-                }
+                zip.entries().asSequence()
+                    .filter { !it.isDirectory && it.name.startsWith(only) }
+                    .filter { entry -> INTERNAL_DIRECTORIES.none { entry.name.startsWith(it) } }
+                    .forEach { extractEntry(plugin.dataFolder, zip, it, overwrite) }
             }
-        } catch (e: Exception) {
-            plugin.logger.warning("Failed to extract default pack assets: $e")
+        }.onFailure { error ->
+            plugin.logger.warning("Failed to extract default pack assets: $error")
+        }
+    }
+
+    private fun extractEntry(dataFolder: File, zip: ZipFile, entry: ZipEntry, overwrite: Boolean) {
+        val target = dataFolder.resolve(entry.name)
+        val isInside = target.toPath().normalize().startsWith(dataFolder.toPath().normalize())
+
+        if (isInside && (overwrite || !target.exists())) {
+            target.parentFile.mkdirs()
+            zip.getInputStream(entry).use { input ->
+                target.outputStream().use { input.copyTo(it) }
+            }
         }
     }
 }

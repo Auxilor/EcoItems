@@ -29,10 +29,11 @@ class GlyphPicker(
      * glyphs get white too - there's no surrounding text to tint them.
      */
     fun open(player: Player): Boolean {
-        val usable = text.assignments.values
+        val usable = text.assignments.values.asSequence()
             .filter { it.glyph.showInPicker }
             .filter { it.glyph.permission.isEmpty() || player.hasPermission(it.glyph.permission) }
             .sortedBy { it.glyph.id }
+            .toList()
 
         if (usable.isEmpty()) {
             return false
@@ -61,7 +62,7 @@ class GlyphPicker(
                 .clickEvent(ClickEvent.copyToClipboard(copyText))
         }
 
-        val pages = entries
+        val pages = entries.asSequence()
             .chunked(PER_LINE)
             .map { line ->
                 line.fold(Component.empty() as Component) { acc, entry ->
@@ -74,6 +75,7 @@ class GlyphPicker(
                     acc.append(line).append(Component.newline())
                 }
             }
+            .toList()
 
         val title = plugin.langYml.getString("messages.glyph-picker-title").formatEco().toComponent()
         player.asAudience().openBook(Book.book(title, Component.text("EcoItems"), pages))

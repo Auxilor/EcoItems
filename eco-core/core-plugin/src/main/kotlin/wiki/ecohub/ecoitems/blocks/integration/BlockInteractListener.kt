@@ -87,7 +87,7 @@ class BlockInteractListener(
         val holding = if (isBlockClick && rightClick) items.itemOf(event.item) else null
         val isPlacing = holding?.block != null || holding?.furniture != null
         val block = event.clickedBlock?.takeIf { isBlockClick && !isPlacing }
-        val placed = block?.let { blocks.at(it) }
+        val placed = block?.let { blocks.blockAt(it) }
 
         if (block != null && placed != null &&
             worldGuard.test(event.player, block.location, WorldGuardFlags.BLOCK_INTERACT)
@@ -107,7 +107,7 @@ class BlockInteractListener(
         val isAxeClick = event.action == Action.RIGHT_CLICK_BLOCK && event.hand == EquipmentSlot.HAND
         val tool = event.item?.takeIf { isAxeClick && it.type.name.endsWith("_AXE") }
         val clicked = tool?.let { event.clickedBlock }
-        val placed = clicked?.let { blocks.at(it) }
+        val placed = clicked?.let { blocks.blockAt(it) }
         val target = placed?.run { block.stripsTo }?.let { blocks.getBlock(it) }
 
         val isStrippable = tool != null && clicked != null && placed != null && target != null
@@ -143,7 +143,7 @@ class BlockInteractListener(
     }
 
     private fun isCustomNoteBlock(block: Block): Boolean =
-        block.type == Material.NOTE_BLOCK && blocks.at(block) != null
+        block.type == Material.NOTE_BLOCK && blocks.blockAt(block) != null
 
     private fun damageTool(player: Player, tool: ItemStack) {
         val isBreakable = (tool.itemMeta as? Damageable)?.isUnbreakable == false

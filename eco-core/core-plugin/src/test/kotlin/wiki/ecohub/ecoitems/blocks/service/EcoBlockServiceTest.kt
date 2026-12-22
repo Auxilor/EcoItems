@@ -27,13 +27,13 @@ class EcoBlockServiceTest {
 
     @Test
     fun `finds the block in the world`() {
-        every { service.at(world) } returns PlacedBlock(ore, 0)
+        every { service.blockAt(world) } returns PlacedBlock(ore, 0)
         assertSame(ore, service.getBlockAt(world))
     }
 
     @Test
     fun `vanilla block is null`() {
-        every { service.at(world) } returns null
+        every { service.blockAt(world) } returns null
         assertNull(service.getBlockAt(world))
     }
 

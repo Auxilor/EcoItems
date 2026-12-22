@@ -70,7 +70,7 @@ class BlockSoundsListener(
     }
 
     private fun footstepSound(block: Block, fall: Boolean): String? {
-        val placed = blocks.at(block)
+        val placed = blocks.blockAt(block)
         val custom = placed?.block?.sounds?.run { if (fall) this.fall else step }
         val wood = if (fall) "minecraft:block.wood.fall" else "minecraft:block.wood.step"
 
@@ -85,7 +85,7 @@ class BlockSoundsListener(
     fun onVanillaWoodPlace(event: BlockPlaceEvent) {
         if (!sounds.remapActive || placements.placing) return
         val block = event.blockPlaced
-        if (blocks.at(block) != null || !isWood(block)) return
+        if (blocks.blockAt(block) != null || !isWood(block)) return
 
         play(block = block, sound = "minecraft:block.wood.place", volume = 1.0, pitch = 0.8)
     }
@@ -94,7 +94,7 @@ class BlockSoundsListener(
     fun onVanillaWoodBreak(event: BlockBreakEvent) {
         if (!sounds.remapActive) return
         val block = event.block
-        if (blocks.at(block) != null || !isWood(block)) return
+        if (blocks.blockAt(block) != null || !isWood(block)) return
 
         play(block = block, sound = "minecraft:block.wood.break", volume = 1.0, pitch = 0.8)
     }
@@ -103,7 +103,7 @@ class BlockSoundsListener(
     @EventHandler(ignoreCancelled = true)
     fun onStartMining(event: BlockDamageEvent) {
         val block = event.block
-        val placed = blocks.at(block)
+        val placed = blocks.blockAt(block)
         val sound = when {
             !sounds.remapActive || event.instaBreak -> null
             placed != null -> placed.block.sounds?.hit

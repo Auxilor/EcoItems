@@ -36,12 +36,13 @@ class HudState(private val huds: HudService) : HudPlayerState {
         emptyList()
     )
 
+    /** The HUD [player] chose, or the default one if the chosen HUD no longer exists. */
     override fun activeActionBarHud(player: Player): Hud? {
         return when (val id = player.profile.read(actionBarKey)) {
             NONE -> null
             DEFAULT -> defaultActionBarHud()
             else -> huds.find(id)?.takeIf { it.type == HudType.ACTION_BAR }
-                ?: defaultActionBarHud() // The chosen HUD no longer exists.
+                ?: defaultActionBarHud()
         }
     }
 

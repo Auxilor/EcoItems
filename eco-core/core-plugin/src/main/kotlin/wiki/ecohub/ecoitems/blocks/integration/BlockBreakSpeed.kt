@@ -44,7 +44,7 @@ class BlockBreakSpeed(
      */
     @EventHandler(ignoreCancelled = true)
     fun onDamage(event: BlockDamageEvent) {
-        val block = blocks.at(event.block)?.block
+        val block = blocks.blockAt(event.block)?.block
         val isAdjustable = block != null && block.hardness >= 0 && block.backing != BlockBacking.STRINGBLOCK
 
         when {

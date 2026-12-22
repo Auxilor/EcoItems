@@ -5,32 +5,34 @@ package wiki.ecohub.ecoitems.items.model
  * converts into. The base values are the player's own, which every attribute
  * modifier is applied on top of: https://minecraft.wiki/w/Attribute
  */
-enum class LegacyAttribute(
+class LegacyAttribute private constructor(
     val option: String,
     val type: String,
     val modifierId: String,
     val playerBase: Double
 ) {
-    BASE_DAMAGE(
-        option = "base-damage",
-        type = "minecraft:attack_damage",
-        modifierId = "minecraft:base_attack_damage",
-        playerBase = 1.0
-    ),
-    BASE_ATTACK_SPEED(
-        option = "base-attack-speed",
-        type = "minecraft:attack_speed",
-        modifierId = "minecraft:base_attack_speed",
-        playerBase = 4.0
-    ),
-    BASE_ATTACK_RANGE(
-        option = "base-attack-range",
-        type = "minecraft:entity_interaction_range",
-        modifierId = "minecraft:base_entity_interaction_range",
-        playerBase = 3.0
-    );
-
     companion object {
+        private val ALL = listOf(
+            LegacyAttribute(
+                option = "base-damage",
+                type = "minecraft:attack_damage",
+                modifierId = "minecraft:base_attack_damage",
+                playerBase = 1.0
+            ),
+            LegacyAttribute(
+                option = "base-attack-speed",
+                type = "minecraft:attack_speed",
+                modifierId = "minecraft:base_attack_speed",
+                playerBase = 4.0
+            ),
+            LegacyAttribute(
+                option = "base-attack-range",
+                type = "minecraft:entity_interaction_range",
+                modifierId = "minecraft:base_entity_interaction_range",
+                playerBase = 3.0
+            )
+        )
+
         /**
          * The legacy options an item sets, as attribute modifier entries. Legacy values are totals,
          * so the modifier is the total minus the player's base value, and it takes over the vanilla
@@ -47,7 +49,7 @@ enum class LegacyAttribute(
                 .map { if (":" in it) it else "minecraft:$it" }
                 .toSet()
 
-            return entries
+            return ALL
                 .filter { it.type !in configuredTypes }
                 .mapNotNull { attribute ->
                     totalOf(attribute.option)?.let { total -> attribute.modifier(total) }

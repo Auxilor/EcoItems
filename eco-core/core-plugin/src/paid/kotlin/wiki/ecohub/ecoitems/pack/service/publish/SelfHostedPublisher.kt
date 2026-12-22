@@ -53,7 +53,7 @@ class SelfHostedPublisher(
         }
     }
 
-    private fun start(): Boolean = try {
+    private fun start(): Boolean = runCatching {
         val created = HttpServer.create(InetSocketAddress(bind, port), 0)
         created.executor = Executors.newFixedThreadPool(SERVER_THREADS)
         created.createContext("/packs/") { exchange ->
@@ -74,11 +74,9 @@ class SelfHostedPublisher(
         }
         created.start()
         server = created
-        true
-    } catch (e: Exception) {
-        plugin.logger.severe("Could not start the pack server on $bind:$port: $e")
-        false
-    }
+    }.onFailure { error ->
+        plugin.logger.severe("Could not start the pack server on $bind:$port: $error")
+    }.isSuccess
 
     override fun shutdown() {
         server?.stop(0)

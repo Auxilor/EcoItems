@@ -9,7 +9,6 @@ import org.bukkit.event.world.ChunkLoadEvent
 import org.bukkit.event.world.ChunkUnloadEvent
 import wiki.ecohub.core.platform.Platform
 import wiki.ecohub.core.plugin.EcoPlugin
-import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -26,68 +25,59 @@ import java.util.concurrent.ConcurrentHashMap
  * accruing meanwhile.
  */
 class ChunkSweeps(private val plugin: EcoPlugin) : Listener {
-    private data class ChunkRef(val world: UUID, val x: Int, val z: Int)
-
-    private val tracked = ConcurrentHashMap<NamespacedKey, MutableSet<ChunkRef>>()
+    private val tracked = ConcurrentHashMap<NamespacedKey, MutableSet<Chunk>>()
 
     /**
      * Ticks every loaded chunk carrying [key] each [interval] ticks. eco
      * cancels plugin tasks on reload, so this never stacks.
      */
     fun start(key: NamespacedKey, interval: Long, tick: (Chunk) -> Unit) {
-        if (!Platform.current.isFolia) {
+        if (Platform.current.isFolia) {
+            if (tracked.putIfAbsent(key, ConcurrentHashMap.newKeySet()) == null) {
+                seed(key)
+            }
+            plugin.scheduler.global().runTimer(interval, interval) { sweepTracked(key, tick) }
+        } else {
             plugin.scheduler.global().runTimer(interval, interval) {
-                for (world in Bukkit.getWorlds()) {
-                    for (chunk in world.loadedChunks) {
-                        tick(chunk)
-                    }
-                }
+                Bukkit.getWorlds().flatMap { it.loadedChunks.asIterable() }.forEach(tick)
             }
-            return
         }
+    }
 
-        val first = tracked.putIfAbsent(key, ConcurrentHashMap.newKeySet()) == null
-        if (first) {
-            seed(key)
-        }
+    private fun sweepTracked(key: NamespacedKey, tick: (Chunk) -> Unit) {
+        val chunks = setFor(key)
+        chunks.removeIf { Bukkit.getWorld(it.world.uid) == null }
 
-        plugin.scheduler.global().runTimer(interval, interval) {
-            for (ref in setFor(key).toList()) {
-                val world = Bukkit.getWorld(ref.world)
-                if (world == null) {
-                    setFor(key).remove(ref)
-                    continue
-                }
-
-                plugin.scheduler.atChunk(world, chunkX = ref.x, chunkZ = ref.z).run {
-                    if (world.isChunkLoaded(ref.x, ref.z)) {
-                        tick(world.getChunkAt(ref.x, ref.z))
-                    }
-                }
-            }
+        for (chunk in chunks) {
+            chunk.runIfLoaded { tick(chunk) }
         }
     }
 
     /** Marks a chunk as carrying [key], so Folia sweeps it. */
     fun track(key: NamespacedKey, chunk: Chunk) {
         if (Platform.current.isFolia) {
-            setFor(key) += chunk.ref()
+            setFor(key) += chunk
         }
     }
 
     private fun seed(key: NamespacedKey) {
-        for (world in Bukkit.getWorlds()) {
-            val chunks = runCatching { world.loadedChunks.map { it.x to it.z } }.getOrNull() ?: continue
+        val loaded = Bukkit.getWorlds().flatMap { world ->
+            runCatching { world.loadedChunks.toList() }.getOrDefault(emptyList())
+        }
 
-            for ((x, z) in chunks) {
-                plugin.scheduler.atChunk(world, chunkX = x, chunkZ = z).run {
-                    if (world.isChunkLoaded(x, z)) {
-                        val chunk = world.getChunkAt(x, z)
-                        if (chunk.persistentDataContainer.has(key)) {
-                            track(key, chunk)
-                        }
-                    }
+        for (chunk in loaded) {
+            chunk.runIfLoaded {
+                if (chunk.persistentDataContainer.has(key)) {
+                    track(key, chunk)
                 }
+            }
+        }
+    }
+
+    private fun Chunk.runIfLoaded(block: () -> Unit) {
+        plugin.scheduler.atChunk(world, chunkX = x, chunkZ = z).run {
+            if (isLoaded) {
+                block()
             }
         }
     }
@@ -101,7 +91,7 @@ class ChunkSweeps(private val plugin: EcoPlugin) : Listener {
         val pdc = event.chunk.persistentDataContainer
         for (key in tracked.keys) {
             if (pdc.has(key)) {
-                setFor(key) += event.chunk.ref()
+                setFor(key) += event.chunk
             }
         }
     }
@@ -112,14 +102,11 @@ class ChunkSweeps(private val plugin: EcoPlugin) : Listener {
             return
         }
 
-        val ref = event.chunk.ref()
         for (set in tracked.values) {
-            set -= ref
+            set -= event.chunk
         }
     }
 
-    private fun setFor(key: NamespacedKey): MutableSet<ChunkRef> =
+    private fun setFor(key: NamespacedKey): MutableSet<Chunk> =
         tracked.computeIfAbsent(key) { ConcurrentHashMap.newKeySet() }
-
-    private fun Chunk.ref() = ChunkRef(world.uid, x, z)
 }

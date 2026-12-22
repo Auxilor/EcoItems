@@ -27,9 +27,12 @@ import wiki.ecohub.ui.text.formatEco
  * Chest-style furniture inventories. Contents persist in the base entity's
  * PDC; while open, everyone shares one live inventory per placement (or per
  * player for personal storage), so concurrent viewers see each other's edits.
+ *
+ * In `persist`: Disposal discards, so it has no data key.
  */
 class FurnitureStorageManager(private val plugin: EcoPlugin) : Listener {
     private val open = ConcurrentHashMap<String, Inventory>()
+    private val sharedKey = ItemKeys.furnitureStorage
 
     private class StorageHolder(
         val baseId: UUID,
@@ -147,7 +150,7 @@ class FurnitureStorageManager(private val plugin: EcoPlugin) : Listener {
     }
 
     private fun persist(holder: StorageHolder, base: Entity) {
-        val dataKey = holder.dataKey ?: return // Disposal discards.
+        val dataKey = holder.dataKey ?: return
 
         base.persistentDataContainer.set(
             dataKey,
@@ -155,8 +158,6 @@ class FurnitureStorageManager(private val plugin: EcoPlugin) : Listener {
             serialize(holder.backing.contents)
         )
     }
-
-    private val sharedKey = ItemKeys.furnitureStorage
 
     private fun personalKey(player: Player) = ItemKeys.personalFurnitureStorage(player.uniqueId)
 

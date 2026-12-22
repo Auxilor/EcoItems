@@ -37,16 +37,13 @@ enum class ContentEvent(val key: String) {
 class ContentEffects(plugin: EcoPlugin, owner: String, config: Config) {
     private val chains = ContentEvent.entries.mapNotNull { event ->
         val sections = config.getSubsections("effects.${event.key}")
-        if (sections.isEmpty()) {
-            return@mapNotNull null
+        val chain = if (sections.isEmpty()) {
+            null
+        } else {
+            Effects.compileChain(sections, ViolationContext(plugin, "$owner effects ${event.key}"))
         }
 
-        val chain = Effects.compileChain(
-            sections,
-            ViolationContext(plugin, "$owner effects ${event.key}")
-        ) ?: return@mapNotNull null
-
-        event to chain
+        chain?.let { event to it }
     }.toMap()
 
     fun dispatch(event: ContentEvent, player: Player, location: Location, block: Block? = null) {

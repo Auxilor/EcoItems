@@ -33,6 +33,10 @@ import wiki.ecohub.modules.menus.slot.getSlotArea
  * the GUI opens on a category menu and each folder is a sub-menu; with none,
  * it's the flat item list.
  *
+ * In `itemFolders`: Item id to folder path relative to items/ ("" at the root).
+ *
+ * In `frame`: The shared shell: title, mask, page changers, close button, custom slots.
+ *
  * In `frame`: A locked-model swaps in when there's no page to turn to;
  * without one the button hides at the first/last page.
  */
@@ -46,7 +50,7 @@ class ItemsMenu(
     private lateinit var mainMenu: Menu
 
     @Volatile
-    private var categoryMenus = mapOf<String, Menu>()
+    private var categoryMenus = emptyMap<String, Menu>()
 
     private data class Category(val path: String, val name: String, val items: List<EcoItem>)
 
@@ -55,7 +59,7 @@ class ItemsMenu(
         val grouped = items.all()
             .filterNot { it.excludeFromGui }
             .sortedBy { it.id.key }
-            .groupBy { folders[it.id.key] ?: "" }
+            .groupBy { folders[it.id.key].orEmpty() }
 
         if (grouped.size <= 1) {
             categoryMenus = emptyMap()
@@ -93,7 +97,6 @@ class ItemsMenu(
         categoryMenus[path]?.open(player)
     }
 
-    /** Item id -> folder path relative to items/ ("" at the root). */
     private fun itemFolders(): Map<String, String> {
         val root = plugin.dataFolder.resolve("items")
         if (!root.isDirectory) {
@@ -139,7 +142,6 @@ class ItemsMenu(
             }
         }
 
-    /** The shared shell: title, mask, page changers, close button, custom slots. */
     private fun MenuBuilder.frame(plainTitle: String) {
         val background = plugin.configYml.getString("items-gui.background.glyph")
             .takeIf { plugin.configYml.getBool("items-gui.background.enabled") }
@@ -163,12 +165,12 @@ class ItemsMenu(
 
             for (location in plugin.configYml.getSlotLocations(path)) {
                 addPageChanger(
-                    direction,
-                    active,
-                    locked,
-                    pageSound,
-                    location.row,
-                    location.column
+                    direction = direction,
+                    active = active,
+                    inactive = locked,
+                    sound = pageSound,
+                    row = location.row,
+                    column = location.column
                 )
             }
         }

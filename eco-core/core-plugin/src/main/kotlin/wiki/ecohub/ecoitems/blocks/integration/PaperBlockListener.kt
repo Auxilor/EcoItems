@@ -14,7 +14,7 @@ class PaperBlockListener(private val blocks: EcoBlockService) : Listener {
     /** Walking through a custom string block shouldn't trip the wire. */
     @EventHandler(ignoreCancelled = true)
     fun onEntityInside(event: EntityInsideBlockEvent) {
-        if (blocks.at(event.block) != null) {
+        if (blocks.blockAt(event.block) != null) {
             event.isCancelled = true
         }
     }

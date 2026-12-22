@@ -100,12 +100,8 @@ class EcoDialog(
         ): ActionButton {
             val action = DialogAction.customClick(
                 { _, audience ->
-                    val player = audience as? Player ?: return@customClick
-                    for (command in button.commands) {
-                        plugin.dispatchAsPlayer(player, command.replace(oldValue = "%player%", newValue = player.name))
-                    }
-                    for (command in button.consoleCommands) {
-                        plugin.dispatchAsConsole(command.replace(oldValue = "%player%", newValue = player.name))
+                    if (audience is Player) {
+                        runCommands(plugin, button, audience)
                     }
                 },
                 ClickCallback.Options.builder().build()
@@ -117,9 +113,16 @@ class EcoDialog(
                 .build()
         }
 
-        private fun String.toComponent() = formatEco().let {
-            StringUtils.toComponent(it)
+        private fun runCommands(plugin: EcoPlugin, button: DialogButton, player: Player) {
+            for (command in button.commands) {
+                plugin.dispatchAsPlayer(player, command.replace(oldValue = "%player%", newValue = player.name))
+            }
+            for (command in button.consoleCommands) {
+                plugin.dispatchAsConsole(command.replace(oldValue = "%player%", newValue = player.name))
+            }
         }
+
+        private fun String.toComponent() = StringUtils.toComponent(formatEco())
     }
 
     override fun equals(other: Any?): Boolean {

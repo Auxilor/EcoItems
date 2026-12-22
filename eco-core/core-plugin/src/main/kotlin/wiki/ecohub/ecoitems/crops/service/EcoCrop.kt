@@ -50,15 +50,11 @@ class EcoCrop(private val plugin: EcoPlugin, val id: String, val config: Config)
         val models = stages.mapNotNull { it.getStringOrNull("model") }
         val textures = stages.mapNotNull { it.getStringOrNull("texture") }
 
-        val (refKey, refs) = when {
-            stages.isNotEmpty() && models.size == stages.size -> "models" to models
-            stages.isNotEmpty() && textures.size == stages.size -> "textures" to textures
-            else -> {
-                if (stages.isNotEmpty()) {
-                    plugin.logger.warning("Crop $id: every stage needs a texture (or every stage a model)")
-                }
-                "textures" to textures
-            }
+        val usesModels = stages.isNotEmpty() && models.size == stages.size
+        val (refKey, refs) = if (usesModels) "models" to models else "textures" to textures
+
+        if (refs.size != stages.size) {
+            plugin.logger.warning("Crop $id: every stage needs a texture (or every stage a model)")
         }
 
         EcoBlock(

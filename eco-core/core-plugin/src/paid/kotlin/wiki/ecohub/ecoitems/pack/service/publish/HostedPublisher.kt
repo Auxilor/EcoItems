@@ -33,12 +33,11 @@ class HostedPublisher(
             .POST(HttpRequest.BodyPublishers.ofFile(pack.file.toPath()))
             .build()
 
-        return try {
+        return runCatching {
             accept(pack, client.send(request, HttpResponse.BodyHandlers.ofString()))
-        } catch (e: Exception) {
-            plugin.logger.severe("Pack upload to $baseUrl failed: $e")
-            null
-        }
+        }.onFailure { error ->
+            plugin.logger.severe("Pack upload to $baseUrl failed: $error")
+        }.getOrNull()
     }
 
     private fun accept(pack: BuiltPack, response: HttpResponse<String>): PublishedPack? {

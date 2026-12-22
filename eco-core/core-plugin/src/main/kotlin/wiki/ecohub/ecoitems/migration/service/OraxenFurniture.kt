@@ -170,7 +170,9 @@ internal class OraxenFurniture(session: OraxenSession) {
         val lights = mutableListOf<String>()
         if (config.contains("light") && !config.isConfigurationSection("light")) {
             lights += "0,1,0 ${config.getInt("light")}"
-            result.warn("Item $id: furniture light moved to the cell above the origin - adjust furniture.lights if needed")
+            result.warn(
+                "Item $id: furniture light moved to the cell above the origin - adjust furniture.lights if needed"
+            )
         }
         lights += config.getStringList("lights")
         lights += config.getStringList("lights.lights")
@@ -234,7 +236,7 @@ internal class OraxenFurniture(session: OraxenSession) {
             removeSuffix(".json").replace(oldChar = '\\', newChar = '/').substringAfter(":")
         }
         val modelsDirs = listOf(source.resolve("pack/models"), source.resolve("pack/assets/minecraft/models")) +
-            source.resolve("pack/assets").listFiles().orEmpty()
+            source.resolve("pack/assets").listFiles().orEmpty().asSequence()
                 .filter { it.isDirectory }
                 .map { it.resolve("models") }
         val file = relative?.let { path -> modelsDirs.map { it.resolve("$path.json") }.firstOrNull { it.isFile } }

@@ -39,21 +39,20 @@ object GifTexture {
 
         return runCatching {
             openReader(file) { reader ->
-                val frames = reader.getNumImages(true)
-                if (frames < 2) {
-                    return@openReader null
-                }
-
-                val delay = graphicControl(reader.getImageMetadata(0))
-                    ?.getAttribute("delayTime")?.toIntOrNull() ?: 0
-                val fps = if (delay <= 0) 10 else (100.0 / delay).roundToInt()
-
-                Meta(
-                    frames = frames.coerceAtMost(GlyphAnimation.MAX_FRAMES),
-                    fps = fps.coerceIn(minimumValue = 1, maximumValue = GlyphAnimation.MAX_FPS)
-                )
+                reader.getNumImages(true).takeIf { it >= 2 }?.let { frames -> readMeta(reader, frames) }
             }
         }.getOrNull()
+    }
+
+    private fun readMeta(reader: ImageReader, frames: Int): Meta {
+        val control = graphicControl(reader.getImageMetadata(0))
+        val delay = control?.run { getAttribute("delayTime").toIntOrNull() } ?: 0
+        val fps = if (delay <= 0) 10 else (100.0 / delay).roundToInt()
+
+        return Meta(
+            frames = frames.coerceAtMost(GlyphAnimation.MAX_FRAMES),
+            fps = fps.coerceIn(minimumValue = 1, maximumValue = GlyphAnimation.MAX_FPS)
+        )
     }
 
     /**

@@ -16,6 +16,12 @@ object FurniturePlacementRules {
         BlockFace.WEST to 90f
     )
 
+    private val REPLACEABLE = setOf(
+        Material.SHORT_GRASS, Material.TALL_GRASS, Material.FERN, Material.LARGE_FERN,
+        Material.SEAGRASS, Material.TALL_SEAGRASS, Material.SNOW, Material.VINE,
+        Material.DEAD_BUSH, Material.LIGHT, Material.FIRE, Material.SOUL_FIRE
+    )
+
     fun snapYaw(yaw: Float, step: Int): Float {
         val normalized = (yaw % FULL_TURN + FULL_TURN) % FULL_TURN
         return if (step == 0) normalized else ((normalized / step).roundToInt() * step % FULL_TURN).toFloat()
@@ -25,10 +31,4 @@ object FurniturePlacementRules {
 
     fun isReplaceable(block: Block): Boolean =
         block.type.isAir || block.isLiquid || block.type in REPLACEABLE
-
-    private val REPLACEABLE = setOf(
-        Material.SHORT_GRASS, Material.TALL_GRASS, Material.FERN, Material.LARGE_FERN,
-        Material.SEAGRASS, Material.TALL_SEAGRASS, Material.SNOW, Material.VINE,
-        Material.DEAD_BUSH, Material.LIGHT, Material.FIRE, Material.SOUL_FIRE
-    )
 }

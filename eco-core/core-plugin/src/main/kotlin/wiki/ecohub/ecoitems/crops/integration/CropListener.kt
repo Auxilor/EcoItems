@@ -85,7 +85,7 @@ class CropListener(
     @EventHandler(priority = EventPriority.HIGH)
     fun onBonemeal(event: PlayerInteractEvent) {
         val use = event.boneMealUse()
-        val placed = use?.let { blocks.at(it.block) }
+        val placed = use?.let { blocks.blockAt(it.block) }
         val crop = placed?.run { block.crop }
 
         if (use != null && placed != null && crop != null) {
@@ -104,7 +104,7 @@ class CropListener(
     /** Player breaks are handled by the block path; just forget the crop. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onBreak(event: BlockBreakEvent) {
-        val placed = blocks.at(event.block) ?: return
+        val placed = blocks.blockAt(event.block) ?: return
         if (placed.block.crop != null) {
             crops.remove(event.block)
         }

@@ -93,7 +93,7 @@ class FurnitureListener(
     private fun targetFor(event: PlayerInteractEvent, furniture: Furniture, against: Block): Block? {
         val face = event.blockFace
         val opensInstead = !event.player.isSneaking && against.type.isInteractable &&
-            services.blocks.at(against) == null
+            services.blocks.blockAt(against) == null
         val isAllowedOnFace = when {
             face == BlockFace.UP -> furniture.floor
             face == BlockFace.DOWN -> furniture.ceiling

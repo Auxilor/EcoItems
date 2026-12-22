@@ -8,12 +8,13 @@ private const val WEST_FROM = 45
 private const val NORTH_FROM = 135
 private const val EAST_FROM = 225
 private const val SOUTH_FROM = 315
+
 /** Picks the orientation index for a directional block being placed. */
 fun DirectionalType.orientationFor(face: BlockFace, player: Player): Int {
     val key = when (this) {
-        DirectionalType.LOG -> when (face) {
-            BlockFace.UP, BlockFace.DOWN -> "y"
-            BlockFace.EAST, BlockFace.WEST -> "x"
+        DirectionalType.LOG -> when {
+            face == BlockFace.UP || face == BlockFace.DOWN -> "y"
+            face == BlockFace.EAST || face == BlockFace.WEST -> "x"
             else -> "z"
         }
 

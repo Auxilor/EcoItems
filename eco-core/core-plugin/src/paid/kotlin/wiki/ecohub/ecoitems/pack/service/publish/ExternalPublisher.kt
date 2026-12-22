@@ -16,14 +16,12 @@ class ExternalPublisher(
     override fun publish(pack: BuiltPack): PublishedPack? {
         val dir = File(directory).takeIf { it.isAbsolute } ?: plugin.dataFolder.resolve(directory)
 
-        val exported = try {
+        val exported = runCatching {
             dir.mkdirs()
             pack.file.copyTo(dir.resolve("pack.zip"), overwrite = true)
-            true
-        } catch (e: Exception) {
-            plugin.logger.severe("Could not export pack to $dir: $e")
-            false
-        }
+        }.onFailure { error ->
+            plugin.logger.severe("Could not export pack to $dir: $error")
+        }.isSuccess
 
         if (exported && url.isBlank()) {
             plugin.logger.info(

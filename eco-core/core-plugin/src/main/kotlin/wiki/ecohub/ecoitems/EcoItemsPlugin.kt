@@ -15,9 +15,6 @@ import wiki.ecohub.ecoitems.core.lifecycle.PlayerTickers
 import wiki.ecohub.ecoitems.core.placeholders.PlaceholderRegistrar
 import wiki.ecohub.ecoitems.core.premium.PremiumFeatures
 import wiki.ecohub.ecoitems.core.premium.PremiumNoticeListener
-import wiki.ecohub.ecoitems.core.registry.CategoryOptions
-import wiki.ecohub.ecoitems.core.registry.ConfigDrivenRegistry
-import wiki.ecohub.ecoitems.core.registry.ConfigLoader
 import wiki.ecohub.ecoitems.core.world.ChunkSweeps
 import wiki.ecohub.ecoitems.core.worldguard.WorldGuardFlags
 import wiki.ecohub.ecoitems.furniture.integration.FurnitureComponents
@@ -46,9 +43,8 @@ import wiki.ecohub.ecoitems.pack.service.PackServices
 import wiki.ecohub.ecoitems.pack.service.PackStatus
 import wiki.ecohub.ecoitems.paintings.integration.PaintingListener
 import wiki.ecohub.ecoitems.rarity.integration.ArgParserRarity
-import wiki.ecohub.ecoitems.rarity.integration.RarityLoader
+import wiki.ecohub.ecoitems.rarity.integration.RarityComponents
 import wiki.ecohub.ecoitems.rarity.service.Rarity
-import wiki.ecohub.ecoitems.rarity.service.RarityService
 import wiki.ecohub.ecoitems.rarity.ui.RarityDisplay
 import org.bukkit.event.Listener
 import org.bukkit.inventory.ItemStack
@@ -74,14 +70,9 @@ class EcoItemsPlugin : EcoPlugin() {
     private val sweeps = ChunkSweeps(this)
     private val worldGuard = WorldGuardFlags(this)
 
-    private val rarityRegistry: ConfigDrivenRegistry<Rarity> = registry(
-        id = "rarity",
-        directory = "rarities",
-        loader = RarityLoader(this, ::rarityService),
-        options = CategoryOptions(onBeforeReload = ::invalidateRarities)
-    )
-    private val rarities: RarityService = RarityService(this, settings, rarityRegistry, ::configuredRarity)
-    private val content = ContentComponents(this, premium, report, ::packFeature)
+    private val rarityComponents = RarityComponents(this, settings, report, ::configuredRarity)
+    private val rarities = rarityComponents.rarities
+    private val content = ContentComponents(this, premium, report, ::pack)
 
     private val catalog = ItemComponents(this, premium, report, rarities, content.paintings, content.sounds)
     private val items = catalog.items
@@ -94,7 +85,7 @@ class EcoItemsPlugin : EcoPlugin() {
     private val updater = ItemUpdater(this, settings, items, catalog.materialItems)
     private val loots = content.loots
     private val migrations = Migrations(this)
-    private val menu = ItemsMenu(this, items, ::packFeature)
+    private val menu = ItemsMenu(this, items, ::pack)
 
     private val api = EcoItemsServices(rarities, catalog, blocks, furniture, content)
 
@@ -128,7 +119,7 @@ class EcoItemsPlugin : EcoPlugin() {
     }
 
     override fun handleEnable() {
-        guardBlocks(stopsPistons = true, onExplosion = blocks.physics::explode) { blocks.blocks.at(it) != null }
+        guardBlocks(stopsPistons = true, onExplosion = blocks.physics::explode) { blocks.blocks.blockAt(it) != null }
 
         Items.registerArgParser(ArgParserRarity(rarities))
         Items.registerArgParser(MaterialArgParser(items, materials, catalog.materialItems))
@@ -188,7 +179,7 @@ class EcoItemsPlugin : EcoPlugin() {
     // Sounds and paintings load before items so component warnings can
     // recognise references to entries pending datapack registration.
     override fun loadConfigCategories(): List<NativeConfigCategory> = listOf(
-        rarityRegistry,
+        rarityComponents.registry,
         content.soundRegistry,
         content.paintingRegistry,
         catalog.materialRegistry,
@@ -229,7 +220,7 @@ class EcoItemsPlugin : EcoPlugin() {
                 itemsMenu = menu,
                 premium = premium,
                 migrations = migrations,
-                pack = ::packFeature
+                pack = ::pack
             )
         )
     )
@@ -255,20 +246,5 @@ class EcoItemsPlugin : EcoPlugin() {
         }
     )
 
-    private fun <T : Any> registry(
-        id: String,
-        directory: String,
-        loader: ConfigLoader<T>,
-        options: CategoryOptions = CategoryOptions()
-    ): ConfigDrivenRegistry<T> = ConfigDrivenRegistry(id, directory, directory, loader, report, options)
-
-    private fun rarityService(): RarityService = rarities
-
-    private fun invalidateRarities() {
-        rarities.invalidate()
-    }
-
     private fun configuredRarity(item: ItemStack): Rarity? = catalog.items.itemOf(item)?.rarity
-
-    private fun packFeature(): PackFeature? = pack
 }

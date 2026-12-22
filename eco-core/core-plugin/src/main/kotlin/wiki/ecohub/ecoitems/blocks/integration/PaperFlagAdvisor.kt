@@ -35,10 +35,11 @@ class PaperFlagAdvisor(
             BlockBacking.CHORUS to PaperBlockUpdates.CHORUS_FLAG
         ) + BlockBacking.mushrooms.associateWith { PaperBlockUpdates.MUSHROOM_FLAG }
 
-        val wanted = loaded.map { it.backing }.toSet()
-            .mapNotNull { flags[it] }
+        val wanted = loaded.asSequence()
+            .mapNotNull { flags[it.backing] }
             .distinct()
             .filterNot { PaperBlockUpdates.isEnabled(it) }
+            .toList()
 
         if (wanted.isEmpty()) {
             return

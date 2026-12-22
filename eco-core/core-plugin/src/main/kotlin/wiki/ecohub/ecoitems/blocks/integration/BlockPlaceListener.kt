@@ -77,7 +77,7 @@ class BlockPlaceListener(
     private fun place(event: PlayerInteractEvent, placement: Placement, against: Block) {
         val block = placement.block
         val player = placement.player
-        val againstPlaced = blocks.at(against)
+        val againstPlaced = blocks.blockAt(against)
         val grownOrientation = againstPlaced
             ?.takeIf { block.stackable != null && it.block == block }
             ?.let { placed -> (placed.orientation + 1).takeIf { it < block.orientations.size } }

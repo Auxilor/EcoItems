@@ -52,7 +52,7 @@ class CropTracker(
 
     private fun tickEntry(entry: TimedEntry): String? {
         val worldBlock = entry.block
-        val placed = blocks.at(worldBlock)
+        val placed = blocks.blockAt(worldBlock)
         val crop = placed?.run { block.crop }
         val isSupported = crop != null && isSupported(worldBlock, crop)
 

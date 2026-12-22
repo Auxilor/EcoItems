@@ -91,7 +91,7 @@ class BlockDropService(
      * requirements. Fires [EcoBlockDropEvent] with no player.
      */
     fun dropsFor(worldBlock: Block, tool: ItemStack?): List<ItemStack>? {
-        val placed = blocks().at(worldBlock)
+        val placed = blocks().blockAt(worldBlock)
 
         return when {
             placed == null -> null
@@ -122,13 +122,12 @@ class BlockDropService(
         return if (events.dispatch(event)) event.items else emptyList()
     }
 
-    /** Shared drop pipeline for blocks and furniture; [pipeline] off keeps furniture out of block drops. */
+    /** Shared drops for blocks and furniture; a [site] with no block, as furniture has, stays out of block drops. */
     fun spawnDrops(
         drops: BlockDrops?,
         self: ItemStack?,
         site: DropSite,
         rolls: Int = 1,
-        pipeline: Boolean = true,
         onInvalid: (String) -> Unit = {}
     ) {
         val dropped = mutableListOf<ItemStack>()
@@ -145,18 +144,18 @@ class BlockDropService(
             if (!events.dispatch(event)) {
                 return
             }
-            deliver(event.items, event.xp, site, pipeline)
+            deliver(event.items, event.xp, site)
             return
         }
 
-        deliver(dropped, xp, site, pipeline)
+        deliver(dropped, xp, site)
     }
 
-    private fun deliver(dropped: List<ItemStack>, xp: Int, site: DropSite, pipeline: Boolean) {
+    private fun deliver(dropped: List<ItemStack>, xp: Int, site: DropSite) {
         val player = site.player
 
         when {
-            player != null && pipeline -> LibreforgeDrops.dropAll(
+            player != null && site.block != null -> LibreforgeDrops.dropAll(
                 dropped,
                 DropCause.BLOCK,
                 DropContext(player = player, block = site.block, tool = site.tool),

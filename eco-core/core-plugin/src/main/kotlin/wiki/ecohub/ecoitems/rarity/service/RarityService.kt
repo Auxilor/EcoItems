@@ -37,8 +37,8 @@ class RarityService(
         return cache.get(HashedItem.from(item)) {
             Optional.ofNullable(
                 stored ?: configured ?: getRarities()
-                    .sortedByDescending { it.weight }
-                    .firstOrNull { it.matches(item) }
+                    .sortedByDescending { rarity -> rarity.weight }
+                    .firstOrNull { rarity -> rarity.matches(item) }
             )
         }.getOrNull()
     }

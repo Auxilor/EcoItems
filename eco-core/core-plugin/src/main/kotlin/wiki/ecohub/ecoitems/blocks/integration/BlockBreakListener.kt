@@ -24,7 +24,7 @@ class BlockBreakListener(
 ) : Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onBreak(event: BlockBreakEvent) {
-        val placed = blocks.at(event.block) ?: return
+        val placed = blocks.blockAt(event.block) ?: return
         if (!events.dispatch(EcoBlockBreakEvent(event.block, placed.block.id, event.player))) {
             event.isCancelled = true
             return

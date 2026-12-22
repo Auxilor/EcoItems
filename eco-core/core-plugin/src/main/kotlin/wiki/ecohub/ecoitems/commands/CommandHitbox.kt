@@ -34,12 +34,12 @@ internal fun CommandBuilder<CommandSender>.hitboxCommand(services: CommandServic
         }
 
         val barriers = furniture.asSequence()
-            .flatMap { it.barrierBlocks() }
+            .flatMap { it.barrierBlocks }
             .filter { it.type == Material.BARRIER }
             .map { BoundingBox.of(it) }
             .toList()
         val hitboxes = furniture.asSequence()
-            .flatMap { it.interactionEntities() }
+            .flatMap { it.interactionEntities }
             .filterIsInstance<Interaction>()
             .map { it.boundingBox }
             .toList()

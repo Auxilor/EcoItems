@@ -36,7 +36,7 @@ class PickBlockListener(
     fun onPickBlock(event: PlayerPickBlockEvent) {
         val block = event.block
 
-        val item = blocks.at(block)?.let { items.find(it.block.id)?.itemStack }
+        val item = blocks.blockAt(block)?.let { items.find(it.block.id)?.itemStack }
             ?: furniture.atBarrier(block)?.item?.itemStack
             ?: return
 

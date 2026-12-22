@@ -34,13 +34,10 @@ class ItemListener(private val items: EcoItemService) : Listener {
     // this still stops the base block from being placed vanilla-style.
     @EventHandler(priority = EventPriority.HIGHEST)
     fun onPlaceItem2(event: PlayerInteractEvent) {
-        items.itemOf(event.item) ?: return
+        val item = event.item
+        val isBlockItem = item != null && item.type.isBlock && items.itemOf(item) != null
 
-        if (event.item?.type?.isBlock != true) {
-            return
-        }
-
-        if (event.action == Action.RIGHT_CLICK_BLOCK) {
+        if (isBlockItem && event.action == Action.RIGHT_CLICK_BLOCK) {
             event.setUseItemInHand(Event.Result.DENY)
             event.player.updateInventory()
         }

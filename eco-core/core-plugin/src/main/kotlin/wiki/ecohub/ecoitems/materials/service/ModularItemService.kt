@@ -33,12 +33,12 @@ class ModularItemService(
             ?.let { materials.makeFrom(result, it) }
 
     /** [item] with the first slot of [part]'s shape replaced by its material, or null if nothing changes. */
-    fun swap(item: ItemStack?, part: ItemStack?): PartSwap? {
+    fun swap(item: ItemStack, part: ItemStack?): PartSwap? {
         val modular = items.itemOf(item)?.modular?.takeIf { it.isSwappable }
         val shape = items.itemOf(part)?.part?.shape
         val newMaterial = part?.let { materials.getPartMaterial(it) }
 
-        if (item == null || modular == null || shape == null || newMaterial == null) {
+        if (modular == null || shape == null || newMaterial == null) {
             return null
         }
 

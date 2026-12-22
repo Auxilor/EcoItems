@@ -100,7 +100,7 @@ internal class OraxenBlocks(session: OraxenSession) {
         val backing = backingFor(mechanic, config)
 
         if (backing == null) {
-            result.warn("Item $id: custom block type '${config.getString("type")}' is not supported")
+            result.warn("Item $id: custom block type '${config.getString("type").orEmpty()}' is not supported")
         } else {
             out["block.type"] = backing.id
             (config.any("custom_variation") as? Number)?.let { convertVariation(id, backing, it, out) }
@@ -177,10 +177,12 @@ internal class OraxenBlocks(session: OraxenSession) {
         val type = directional.getString("type")
         val oldForm = directional.getKeys(false).any { it == "parent_block" || it.endsWith("_block") }
         when {
-            oldForm -> result.warn(
-                "Item $id: old-style directional (parent/child items) needs manual conversion - " +
-                    "use one item with block.directional and delete the children"
-            )
+            oldForm -> {
+                result.warn(
+                    "Item $id: old-style directional (parent/child items) needs manual conversion - " +
+                        "use one item with block.directional and delete the children"
+                )
+            }
 
             type != null && type.uppercase() in DIRECTIONAL_TYPES -> {
                 out["block.directional"] = type.lowercase()
@@ -190,7 +192,9 @@ internal class OraxenBlocks(session: OraxenSession) {
                 }
             }
 
-            else -> result.warn("Item $id: directional type '$type' is not supported")
+            else -> {
+                result.warn("Item $id: directional type '${type.orEmpty()}' is not supported")
+            }
         }
     }
 

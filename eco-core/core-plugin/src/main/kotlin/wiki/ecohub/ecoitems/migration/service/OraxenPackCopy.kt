@@ -83,21 +83,13 @@ internal class OraxenPackCopy(session: OraxenSession) {
         val externalAssets = external.resolve("assets")
         val zipTarget = target.resolve("imports/${external.name}")
 
-        when {
-            externalAssets.isDirectory -> {
-                result.assets += copyTree(from = externalAssets, to = target.resolve("assets"))
-            }
-
-            external.isDirectory -> {
-                result.assets += copyTree(from = external, to = zipTarget)
-            }
-
-            external.extension == "zip" && !zipTarget.exists() && !isJunk(file = external, root = pack) -> {
-                external.copyTo(zipTarget)
-                result.assets++
-            }
-
-            else -> Unit
+        if (externalAssets.isDirectory) {
+            result.assets += copyTree(from = externalAssets, to = target.resolve("assets"))
+        } else if (external.isDirectory) {
+            result.assets += copyTree(from = external, to = zipTarget)
+        } else if (external.extension == "zip" && !zipTarget.exists() && !isJunk(file = external, root = pack)) {
+            external.copyTo(zipTarget)
+            result.assets++
         }
     }
 

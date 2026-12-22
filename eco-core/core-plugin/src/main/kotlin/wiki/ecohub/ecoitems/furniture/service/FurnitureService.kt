@@ -60,7 +60,7 @@ class FurnitureService(
         return candidates.asSequence()
             .mapNotNull { fromEntity(it) }
             .firstOrNull { placed ->
-                placed.barrierBlocks().any { it.x == block.x && it.y == block.y && it.z == block.z }
+                placed.barrierBlocks.any { it.x == block.x && it.y == block.y && it.z == block.z }
             }
     }
 
@@ -86,9 +86,8 @@ class FurnitureService(
         drops.spawnDrops(
             furniture?.drops,
             item.itemStack,
-            DropSite(location, player?.inventory?.itemInMainHand, player),
-            pipeline = false
-        ) { plugin.logger.warning("Furniture ${furniture?.id} drop '$it' is not a valid item") }
+            DropSite(location, player?.run { inventory.itemInMainHand }, player)
+        ) { plugin.logger.warning("Furniture ${furniture?.id ?: item.id} drop '$it' is not a valid item") }
     }
 
     private companion object {
