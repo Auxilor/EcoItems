@@ -50,7 +50,7 @@ internal fun CommandBuilder<CommandSender>.hitboxCommand(services: CommandServic
             if (sender.isOnline && remaining-- > 0) {
                 barriers.forEach { outline(sender, it, Color.RED) }
                 hitboxes.forEach { outline(sender, it, Color.YELLOW) }
-                plugin.scheduler.on(sender).runLater(PERIOD_TICKS, draw)
+                plugin.scheduler.onEntity(sender).runLater(PERIOD_TICKS, draw)
             }
         }
         draw()

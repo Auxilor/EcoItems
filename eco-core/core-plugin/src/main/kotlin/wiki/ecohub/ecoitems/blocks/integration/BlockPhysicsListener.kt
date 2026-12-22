@@ -120,7 +120,7 @@ class BlockPhysicsListener(
         val data = placed?.let { blocks.blockData(it.block, it.orientation) }
 
         if (placed != null && data != null) {
-            plugin.scheduler.at(block.location).run {
+            plugin.scheduler.atLocation(block.location).run {
                 if (block.type == placed.block.backing.material && blocks.at(block)?.block == placed.block) {
                     block.setBlockData(data, false)
                 }
@@ -213,7 +213,7 @@ class BlockPhysicsListener(
             return
         }
 
-        plugin.scheduler.at(above.location).run {
+        plugin.scheduler.atLocation(above.location).run {
             if (blocks.at(above)?.block == placed.block) {
                 val data = above.blockData
                 above.type = Material.AIR
@@ -244,7 +244,7 @@ class BlockPhysicsListener(
 
         if (data != null && BlockBacking.byMaterial(data.material) != null) {
             val block = event.block
-            plugin.scheduler.at(block.location).run {
+            plugin.scheduler.atLocation(block.location).run {
                 if (block.type == data.material) {
                     block.setBlockData(data, false)
                 }

@@ -48,7 +48,7 @@ class PlayerTickers(private val plugin: EcoPlugin) : Listener {
     }
 
     private fun start(ticker: Ticker, player: Player) {
-        plugin.scheduler.on(player).runTimer(ticker.period, ticker.period) {
+        plugin.scheduler.onEntity(player).runTimer(ticker.period, ticker.period) {
             ticker.action(player)
         }
     }

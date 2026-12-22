@@ -34,7 +34,7 @@ class RarityService(
         val stored = storedRarity(item.fast().persistentDataContainer)
         val configured = configuredRarity(item)
 
-        return cache.get(HashedItem.of(item)) {
+        return cache.get(HashedItem.from(item)) {
             Optional.ofNullable(
                 stored ?: configured ?: getRarities()
                     .sortedByDescending { it.weight }

@@ -43,7 +43,7 @@ class FurnitureConnections(private val furniture: FurnitureService) {
     fun updateNeighborsAfterRemoval(placed: PlacedFurniture) {
         val affected = piecesWithinTwoSteps(placed)
 
-        furniture.plugin.scheduler.at(placed.base.location).run {
+        furniture.plugin.scheduler.atLocation(placed.base.location).run {
             affected.forEach { if (it.base.isValid) remodel(it) }
         }
     }

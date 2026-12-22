@@ -62,7 +62,7 @@ class WorkstationRecipePermissions(private val plugin: EcoPlugin) : Listener {
 
         if (player != null && isResultClick && isDenied(player, top.getItem(event.rawSlot))) {
             event.isCancelled = true
-            plugin.scheduler.on(player).run { player.updateInventory() }
+            plugin.scheduler.onEntity(player).run { player.updateInventory() }
         }
     }
 

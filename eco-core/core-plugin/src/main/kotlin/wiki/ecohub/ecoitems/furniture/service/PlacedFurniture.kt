@@ -142,7 +142,7 @@ class PlacedFurniture(
 
         val token = service.nextStateTimer(base)
 
-        service.plugin.scheduler.on(base).runLater(ticks.coerceAtLeast(1).toLong()) {
+        service.plugin.scheduler.onEntity(base).runLater(ticks.coerceAtLeast(1).toLong()) {
             val isCurrent = base.isValid && service.currentStateTimer(base) == token && state() == state.name
 
             when {
@@ -213,7 +213,7 @@ class PlacedFurniture(
             .minByOrNull { it.location.distanceSquared(player.location) }
             ?: return false
 
-        service.plugin.scheduler.on(seat).run {
+        service.plugin.scheduler.onEntity(seat).run {
             if (seat.isValid && seat.passengers.isEmpty()) {
                 seat.addPassenger(player)
             }

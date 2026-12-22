@@ -84,7 +84,7 @@ class GlyphTabCompletions(
 
     fun refresh() {
         for (player in Bukkit.getOnlinePlayers()) {
-            plugin.scheduler.on(player).run { send(player) }
+            plugin.scheduler.onEntity(player).run { send(player) }
         }
     }
 

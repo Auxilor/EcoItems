@@ -65,15 +65,15 @@ class EcoCrop(private val plugin: EcoPlugin, val id: String, val config: Config)
             plugin,
             id,
             config {
-                "type" to "stringblock"
-                "stackable" to config {
-                    refKey to refs
+                "type" setTo "stringblock"
+                "stackable" setTo config {
+                    refKey setTo refs
                 }
-                "sounds" to config {
-                    "place" to "minecraft:item.crop.plant"
-                    "break" to "minecraft:block.crop.break"
-                    "volume" to 1.0
-                    "pitch" to 1.0
+                "sounds" setTo config {
+                    "place" setTo "minecraft:item.crop.plant"
+                    "break" setTo "minecraft:block.crop.break"
+                    "volume" setTo 1.0
+                    "pitch" setTo 1.0
                 }
             },
             crop = this

@@ -114,7 +114,7 @@ class BlockSoundsListener(
         if (sound != null) {
             stopHitLoop(event.player)
             hitLoops[event.player.uniqueId] =
-                plugin.scheduler.at(block.location).runTimer(HIT_INTERVAL_TICKS, HIT_INTERVAL_TICKS) {
+                plugin.scheduler.atLocation(block.location).runTimer(HIT_INTERVAL_TICKS, HIT_INTERVAL_TICKS) {
                     play(block = block, sound = sound, volume = HIT_VOLUME, pitch = HIT_PITCH)
                 }
         }

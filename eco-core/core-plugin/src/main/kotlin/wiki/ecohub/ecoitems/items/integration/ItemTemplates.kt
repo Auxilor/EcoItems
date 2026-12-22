@@ -43,7 +43,7 @@ class ItemTemplates(private val plugin: EcoPlugin) {
 
     private fun buildConfig(values: Map<String, Any?>): Config = config {
         for ((key, value) in values) {
-            key to value.asConfigValue()
+            key setTo value.asConfigValue()
         }
     }
 

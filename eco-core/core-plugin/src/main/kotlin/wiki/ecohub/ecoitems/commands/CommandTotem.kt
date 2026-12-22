@@ -50,7 +50,7 @@ fun playTotemAnimation(plugin: EcoPlugin, player: Player, item: EcoItem) {
     player.inventory.setItemInOffHand(item.itemStack)
     player.playEffect(EntityEffect.TOTEM_RESURRECT)
 
-    plugin.scheduler.on(player).run {
+    plugin.scheduler.onEntity(player).run {
         if (player.isOnline) {
             player.inventory.setItemInOffHand(previous)
         }
