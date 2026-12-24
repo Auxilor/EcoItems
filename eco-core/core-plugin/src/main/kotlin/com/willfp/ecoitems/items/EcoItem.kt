@@ -1,5 +1,7 @@
 package com.willfp.ecoitems.items
 
+import com.willfp.eco.core.blocks.Blocks
+import com.willfp.eco.core.blocks.impl.EmptyTestableBlock
 import com.willfp.eco.core.config.interfaces.Config
 import com.willfp.eco.core.config.toPlainValues
 import com.willfp.eco.core.display.Display
@@ -68,6 +70,19 @@ class EcoItem(
         }
     } else {
         null
+    }
+
+    /** If the base item is another plugin's custom block, which that plugin would place from this item. */
+    val hasCustomBlockBase: Boolean by lazy {
+        val baseKey = config.getString("item.item")
+            .split(" || ", " ? ")
+            .firstOrNull { Items.lookup(it) !is EmptyTestableItem }
+            .orEmpty()
+            .trim()
+            .substringBefore(" ")
+
+        block == null && furniture == null && crop == null &&
+            baseKey.contains(":") && Blocks.lookup(baseKey) !is EmptyTestableBlock
     }
 
     val lore: List<String> = config.getStrings("item.lore")
