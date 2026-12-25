@@ -27,10 +27,14 @@ fun PlayerInteractEvent.boneMealUse(): BoneMealUse? {
     return if (isMainHandClick && boneMeal != null && block != null) BoneMealUse(boneMeal, block) else null
 }
 
-/** Takes one of [item] unless in creative, then swings the main hand. */
+/**
+ * Takes one of [item] unless in creative, then swings the main hand. Spigot does not send the new amount
+ * to the player when the click was cancelled, so the inventory is sent.
+ */
 fun Player.useOne(item: ItemStack) {
     if (gameMode != GameMode.CREATIVE) {
         item.amount -= 1
+        updateInventory()
     }
     swingMainHand()
 }
