@@ -8,8 +8,8 @@ private val GLYPH_SYSTEM_FILES = setOf("required.yml", "interface.yml", "shifts.
 
 private fun convertJukebox(jukebox: ConfigurationSection, out: YamlConfiguration) {
     jukebox.getString("description")?.let { out["jukebox.description"] = it }
-    val duration = jukebox["duration"] ?: jukebox["length_in_seconds"]
-    (duration as? Number)?.let { out["jukebox.length-seconds"] = it.toDouble() }
+    (jukebox.getSeconds("duration") ?: jukebox.getSeconds("length_in_seconds"))
+        ?.let { out["jukebox.length-seconds"] = it }
     if (jukebox.contains("comparator_output")) {
         out["jukebox.comparator-output"] = jukebox.getInt("comparator_output")
     }
@@ -180,10 +180,12 @@ internal class OraxenGlyphsAndSounds(session: OraxenSession) {
 
         sound.getString("category")?.let { out["category"] = it.lowercase() }
         sound.getString("subtitle")?.let { out["subtitle"] = it }
-        out["sounds"] = files.map { raw ->
+        val names = files.map { raw ->
             val name = raw.removeSuffix(".ogg").replace(oldChar = '\\', newChar = '/')
             if (":" in name) name else "minecraft:$name"
         }
+        val options = readSoundOptions(sound)
+        out["sounds"] = if (options.isEmpty()) names else names.map { mapOf("sound" to it) + options }
 
         (sound.getConfigurationSection("jukebox") ?: sound.getConfigurationSection("jukebox_playable"))
             ?.let { convertJukebox(it, out) }
