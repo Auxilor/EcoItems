@@ -11,6 +11,7 @@ import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.entity.EntityShootBowEvent
 import org.bukkit.event.player.PlayerItemDamageEvent
+import org.bukkit.inventory.ItemStack
 import wiki.ecohub.core.plugin.startup.Prerequisite
 
 /** Stops keep-when-broken items at their last point of durability, and weakens them while broken. */
@@ -39,7 +40,7 @@ class KeepWhenBrokenListener(private val broken: BrokenItems) : Listener {
         val weapon = when (damager) {
             is Player -> damager.inventory.itemInMainHand
             is Trident -> damager.item.takeUnless { Prerequisite.HAS_PAPER.isMet }
-            is AbstractArrow -> damager.weapon
+            is AbstractArrow -> weaponOf(damager)
             else -> null
         }
 
@@ -53,6 +54,13 @@ class KeepWhenBrokenListener(private val broken: BrokenItems) : Listener {
         if (broken.isBroken(event.bow)) {
             broken.markFiredFromBroken(event.projectile)
         }
+    }
+
+    // Spigot throws for an arrow that was not shot from a weapon, such as a dispenser's.
+    private fun weaponOf(arrow: AbstractArrow): ItemStack? = try {
+        arrow.weapon
+    } catch (_: NullPointerException) {
+        null
     }
 
     private companion object {
