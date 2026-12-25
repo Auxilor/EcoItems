@@ -1,6 +1,7 @@
 package wiki.ecohub.ecoitems.commands
 
 import org.bukkit.command.CommandSender
+import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.Damageable
 import wiki.ecohub.core.command.CommandBuilder
 import wiki.ecohub.ui.text.formatEco
@@ -44,7 +45,7 @@ internal fun CommandBuilder<CommandSender>.repairCommand() = playerSubcommand(
         val stack = sender.inventory.itemInMainHand
         val meta = stack.itemMeta as? Damageable
 
-        if (stack.type.isAir || meta == null) {
+        if (meta == null || maxDurability(stack, meta) <= 0) {
             fail("not-damageable")
         }
 
@@ -62,13 +63,14 @@ internal fun CommandBuilder<CommandSender>.durabilityCommand() = playerSubcomman
         val stack = sender.inventory.itemInMainHand
         val meta = stack.itemMeta as? Damageable
 
-        if (stack.type.isAir || meta == null) {
+        val max = meta?.let { maxDurability(stack, it) } ?: 0
+
+        if (meta == null || max <= 0) {
             fail("not-damageable")
         }
 
         val value = args.getOrNull(0)?.toIntOrNull() ?: fail("durability-usage")
 
-        val max = if (meta.hasMaxDamage()) meta.maxDamage else stack.type.maxDurability.toInt()
         meta.damage = (max - value).coerceIn(minimumValue = 0, maximumValue = max)
         stack.itemMeta = meta
 
@@ -79,3 +81,6 @@ internal fun CommandBuilder<CommandSender>.durabilityCommand() = playerSubcomman
         )
     }
 }
+
+private fun maxDurability(stack: ItemStack, meta: Damageable): Int =
+    if (meta.hasMaxDamage()) meta.maxDamage else stack.type.maxDurability.toInt()
