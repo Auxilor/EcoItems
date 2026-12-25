@@ -1,6 +1,9 @@
 package wiki.ecohub.ecoitems.items.integration
 
-import wiki.ecohub.ecoitems.items.service.EcoItemService
+import org.bukkit.GameMode
+import org.bukkit.Material
+import org.bukkit.enchantments.Enchantment
+import org.bukkit.entity.Player
 import org.bukkit.event.Event
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -10,6 +13,9 @@ import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.entity.EntityShootBowEvent
 import org.bukkit.event.inventory.FurnaceBurnEvent
 import org.bukkit.event.player.PlayerInteractEvent
+import org.bukkit.inventory.ItemStack
+import wiki.ecohub.ecoitems.items.service.EcoItemService
+import wiki.ecohub.game.entity.player.giveOrDrop
 
 class ItemListener(private val items: EcoItemService) : Listener {
     /**
@@ -43,10 +49,16 @@ class ItemListener(private val items: EcoItemService) : Listener {
         }
     }
 
-    @EventHandler
+    /** The arrow has already left the inventory when the shot is cancelled, so it is given back. */
+    @EventHandler(ignoreCancelled = true)
     fun preventShootingItemsAsArrows(event: EntityShootBowEvent) {
-        if (items.itemOf(event.consumable) != null) {
-            event.isCancelled = true
+        val arrow = event.consumable?.takeIf { items.itemOf(it) != null } ?: return
+        val shooter = event.entity
+
+        event.isCancelled = true
+
+        if (shooter is Player && shooter.gameMode != GameMode.CREATIVE && !isKeptByInfinity(event.bow, arrow)) {
+            shooter.giveOrDrop(arrow.clone())
         }
     }
 
@@ -62,3 +74,6 @@ class ItemListener(private val items: EcoItemService) : Listener {
         }
     }
 }
+
+private fun isKeptByInfinity(bow: ItemStack?, arrow: ItemStack): Boolean =
+    arrow.type == Material.ARROW && bow != null && bow.containsEnchantment(Enchantment.INFINITY)
