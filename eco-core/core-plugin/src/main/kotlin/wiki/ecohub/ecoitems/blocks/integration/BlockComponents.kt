@@ -20,7 +20,7 @@ import wiki.ecohub.core.plugin.EcoPlugin
 
 /** Wires the custom block, sapling and crop services, so the composition root stays small. */
 class BlockComponents(
-    plugin: EcoPlugin,
+    private val plugin: EcoPlugin,
     settings: EcoItemsSettings,
     private val items: EcoItemService,
     sweeps: ChunkSweeps,
@@ -46,7 +46,10 @@ class BlockComponents(
         breakSpeed,
         saplings,
         CropListener(blocks, items, placements, crops)
-    ) + listOfNotNull(PaperBlockListener.createIfSupported(blocks))
+    ) + listOfNotNull(
+        PaperBlockListener.createIfSupported(blocks),
+        SpigotBlockListener.createIfNeeded(plugin, blocks)
+    )
 
     private fun blockService(): EcoBlockService = blocks
 

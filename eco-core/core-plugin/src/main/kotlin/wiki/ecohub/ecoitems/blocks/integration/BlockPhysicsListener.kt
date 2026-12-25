@@ -204,18 +204,22 @@ class BlockPhysicsListener(
         }
     }
 
-    /** Falling custom blocks: break of support spawns a falling entity. */
+    /**
+     * Falling custom blocks: break of support spawns a falling entity.
+     *
+     * Spigot has already changed the state of the block above by then, so only its type is checked.
+     */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onSupportBroken(event: BlockBreakEvent) {
         val above = event.block.getRelative(BlockFace.UP)
         val placed = blocks.blockAt(above) ?: return
-        if (!placed.block.falling) {
+        val data = blocks.blockData(placed.block, placed.orientation)
+        if (!placed.block.falling || data == null) {
             return
         }
 
         plugin.scheduler.atLocation(above.location).run {
-            if (blocks.blockAt(above)?.block == placed.block) {
-                val data = above.blockData
+            if (above.type == data.material) {
                 above.type = Material.AIR
                 above.world.spawnFallingBlock(above.bottomCenter, data)
             }
