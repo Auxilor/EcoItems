@@ -21,17 +21,39 @@ class ItemListener(private val items: EcoItemService) : Listener {
     /**
      * Placer items (custom blocks/furniture) dispatch their own synthetic
      * place events for protection plugins - don't cancel our own placement.
+     *
+     * ItemsAdder's place event has a dummy item, so the item the player holds is checked too.
      */
     @EventHandler(priority = EventPriority.LOW)
     fun onPlaceItem(event: BlockPlaceEvent) {
-        val ecoItem = items.itemOf(event.itemInHand) ?: return
+        val ecoItem = items.itemOf(event.itemInHand)
+            ?: items.itemOf(event.player.inventory.getItem(event.hand))?.takeIf { it.hasCustomBlockBase }
+            ?: return
 
         if (ecoItem.block != null || ecoItem.furniture != null) {
             return
         }
 
-        if (event.itemInHand.type.isBlock) {
+        if (event.itemInHand.type.isBlock || ecoItem.hasCustomBlockBase) {
             event.isCancelled = true
+        }
+    }
+
+    /**
+     * ItemsAdder ignores a cancelled place event when the clicked block is a note block, so the click is
+     * cancelled.
+     *
+     * Runs at HIGH: after effect triggers that skip cancelled clicks, before ItemsAdder places.
+     */
+    @EventHandler(priority = EventPriority.HIGH)
+    fun preventPlaceOnNoteBlock(event: PlayerInteractEvent) {
+        if (event.action != Action.RIGHT_CLICK_BLOCK || event.clickedBlock?.type != Material.NOTE_BLOCK) {
+            return
+        }
+
+        if (event.item?.let { items.itemOf(it) }?.hasCustomBlockBase == true) {
+            event.isCancelled = true
+            event.player.updateInventory()
         }
     }
 

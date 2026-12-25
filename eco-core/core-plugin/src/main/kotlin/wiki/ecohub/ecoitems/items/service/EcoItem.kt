@@ -11,6 +11,8 @@ import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
 import wiki.ecohub.config.Config
 import wiki.ecohub.core.registry.Registrable
+import wiki.ecohub.game.block.Blocks
+import wiki.ecohub.game.block.lookup.EmptyTestableBlock
 import wiki.ecohub.game.item.Items
 import wiki.ecohub.game.item.lookup.EmptyTestableItem
 import wiki.ecohub.game.item.lookup.TestableItem
@@ -72,6 +74,24 @@ class EcoItem(
         config.getStrings("repair-items")
             .map { Items.lookup(it) }
             .filterNot { it is EmptyTestableItem }
+    }
+
+    private val isPlacer: Boolean
+        get() = block != null || furniture != null || crop != null
+
+    /**
+     * Whether the base item is another plugin's custom block, which that plugin would place from this item.
+     * Resolved on first use, once the other plugins have registered their blocks.
+     */
+    val hasCustomBlockBase: Boolean by lazy {
+        val base = config.getString("item.item")
+            .split(" || ", " ? ")
+            .firstOrNull { Items.lookup(it) !is EmptyTestableItem }
+            .orEmpty()
+            .trim()
+            .substringBefore(" ")
+
+        !isPlacer && base.contains(":") && Blocks.lookup(base) !is EmptyTestableBlock
     }
 
     /** A fresh copy of the item this config builds. */
