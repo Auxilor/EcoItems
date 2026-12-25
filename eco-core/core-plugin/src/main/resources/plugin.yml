@@ -58,6 +58,7 @@ permissions:
       ecoitems.command.durability: true
       ecoitems.command.hitbox: true
       ecoitems.command.dialog: true
+      ecoitems.command.migrate: true
 
   ecoitems.premiumnotice:
     description: Shows which configured premium features are turned off on the free version
@@ -106,6 +107,9 @@ permissions:
     default: op
   ecoitems.command.dialog:
     description: Allows opening dialogs for players
+    default: op
+  ecoitems.command.migrate:
+    description: Allows the use of /ecoitems migrate
     default: op
   ecoitems.command.ecoitems:
     description: Allows the user of /ecoitems.
