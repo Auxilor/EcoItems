@@ -56,9 +56,21 @@ class ModularItemService(
         }
     }
 
-    /** [result] built from the parts in [matrix], each slot taking the first part with its shape. */
+    /**
+     * [result] built from the parts in [matrix], each slot taking the first part with its shape.
+     *
+     * A result that already has every material, as set in its recipe, stays as it is.
+     */
     fun assembledFrom(result: ItemStack, matrix: Array<ItemStack?>): ItemStack? {
-        val modular = items.itemOf(result)?.modular ?: return null
+        val modular = items.itemOf(result)?.modular
+        return when {
+            modular == null -> null
+            materials.getModularMaterials(result).keys.containsAll(modular.slots.keys) -> result
+            else -> builtFromParts(result, modular, matrix)
+        }
+    }
+
+    private fun builtFromParts(result: ItemStack, modular: ModularConfig, matrix: Array<ItemStack?>): ItemStack? {
         val parts = matrix.filterNotNull().filter { items.itemOf(it)?.part != null }.toMutableList()
 
         val slotMaterials = modular.slots.mapNotNull { (slotId, shape) ->
