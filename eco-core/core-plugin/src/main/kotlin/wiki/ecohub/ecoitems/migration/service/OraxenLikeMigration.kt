@@ -5,6 +5,23 @@ import org.bukkit.configuration.file.YamlConfiguration
 import java.util.concurrent.ConcurrentHashMap
 import wiki.ecohub.core.plugin.EcoPlugin
 
+/** The vanilla name of a Bukkit attribute operation; vanilla names stay as they are. */
+private fun vanillaOperation(operation: String): String =
+    when (val name = operation.lowercase()) {
+        "add_number" -> "add_value"
+        "add_scalar" -> "add_multiplied_base"
+        "multiply_scalar_1" -> "add_multiplied_total"
+        else -> name
+    }
+
+/** The vanilla name of a Bukkit equipment slot; vanilla names stay as they are. */
+private fun vanillaSlot(slot: String): String =
+    when (val name = slot.lowercase()) {
+        "hand" -> "mainhand"
+        "off_hand" -> "offhand"
+        else -> name
+    }
+
 private fun attributeModifiersOf(attributes: ConfigurationSection): List<Map<String, Any>> =
     attributes.getKeys(false).mapNotNull { name ->
         val attr = attributes.getConfigurationSection(name)
@@ -14,8 +31,8 @@ private fun attributeModifiersOf(attributes: ConfigurationSection): List<Map<Str
                 "id" to "ecoitems:$name",
                 "type" to "minecraft:" + type.lowercase().removePrefix("generic_"),
                 "amount" to attr.getDouble("amount"),
-                "operation" to (attr.getString("operation") ?: "ADD_NUMBER").lowercase(),
-                "slot" to (attr.getString("slot") ?: "any").lowercase()
+                "operation" to vanillaOperation(attr.getString("operation") ?: "ADD_NUMBER"),
+                "slot" to vanillaSlot(attr.getString("slot") ?: "any")
             )
         } else {
             null
