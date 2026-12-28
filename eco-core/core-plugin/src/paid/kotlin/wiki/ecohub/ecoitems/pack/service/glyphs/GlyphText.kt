@@ -12,7 +12,14 @@ import net.kyori.adventure.text.format.ShadowColor
 import net.kyori.adventure.text.format.TextColor
 import org.bukkit.ChatColor
 import org.bukkit.entity.Player
+import wiki.ecohub.core.plugin.startup.Prerequisite
 import wiki.ecohub.provider.PlaceholderProvider
+
+// Text shadows can be coloured from 1.21.4. Before that there is no such method to call.
+private val hasShadowColors = Prerequisite.hasVersion(major = 1, minor = 21, patch = 4).isMet
+
+private fun Component.withoutShadow(): Component =
+    if (hasShadowColors) shadowColor(ShadowColor.none()) else this
 
 private const val HEX = 16
 private const val RGB_DIGITS = 6
@@ -255,7 +262,7 @@ class GlyphText {
         for ((index, frame) in assigned.frames.withIndex()) {
             val framePart = Component.text(String(Character.toChars(frame)))
                 .color(TextColor.color(GlyphColors.rgb(animation, index)))
-                .shadowColor(ShadowColor.none())
+                .withoutShadow()
             component = component.append(framePart)
             if (index < assigned.frames.lastIndex) {
                 assigned.reset?.let { component = component.append(Component.text(String(Character.toChars(it)))) }

@@ -16,6 +16,8 @@ import wiki.ecohub.config.Config
 import wiki.ecohub.config.toPlainValues
 import wiki.ecohub.core.plugin.EcoPlugin
 import wiki.ecohub.core.plugin.startup.Prerequisite
+import wiki.ecohub.core.registry.keyOf
+import wiki.ecohub.game.entity.attributeOf
 import wiki.ecohub.game.item.Items
 import wiki.ecohub.game.item.builder.ItemStackBuilder
 import wiki.ecohub.game.item.component.legacyToComponentValue
@@ -23,6 +25,14 @@ import wiki.ecohub.game.item.fast
 import wiki.ecohub.game.item.lookup.EmptyTestableItem
 import wiki.ecohub.game.item.withComponents
 import wiki.ecohub.ui.display.Display
+
+private val harnesses = Prerequisite.hasVersion(major = 1, minor = 21, patch = 6)
+
+/** Components in the example items that older Minecraft versions do not have, with the version that added them. */
+private val newerComponents = mapOf(
+    "minecraft:equippable" to Prerequisite.hasVersion(major = 1, minor = 21, patch = 2),
+    "minecraft:painting/variant" to Prerequisite.hasVersion(major = 1, minor = 21, patch = 5)
+)
 
 /** What the stack factory needs to know about an item beyond its config. */
 data class ItemStackSpec(
@@ -59,7 +69,7 @@ class EcoItemStackFactory(
     fun build(spec: ItemStackSpec): ItemStack {
         val itemConfig = spec.config.getSubsection("item")
         val base = Items.lookup(itemConfig.getString("item"))
-        if (base is EmptyTestableItem) {
+        if (base is EmptyTestableItem && !isNewerItem(itemConfig.getString("item"))) {
             plugin.logger.warning("Item ${spec.id} has an invalid base item '${itemConfig.getString("item")}'")
         }
         val displayName = if (itemConfig.has("display-name")) {
@@ -123,6 +133,10 @@ class EcoItemStackFactory(
             components["minecraft:attribute_modifiers"] = legacy.map { it.modifier } + configured
         }
 
+        (components["minecraft:attribute_modifiers"] as? List<*>)?.let { modifiers ->
+            components["minecraft:attribute_modifiers"] = modifiers.map(::withServerAttribute)
+        }
+
         if (hasTextureConfig(spec, itemConfig)) {
             premium.report(PremiumFeature.TEXTURES, spec.id)
         }
@@ -138,7 +152,7 @@ class EcoItemStackFactory(
 
         val result = withComponents(components)
 
-        for (error in result.errors) {
+        for (error in result.errors.filterNot(::isNewerComponent)) {
             val waiting = pending.describe(error)
             if (waiting != null) {
                 plugin.logger.warning(
@@ -151,6 +165,19 @@ class EcoItemStackFactory(
 
         return result.item
     }
+
+    /** Before 1.21.2 attributes have other keys, such as generic.attack_damage. */
+    private fun withServerAttribute(modifier: Any?): Any? {
+        val type = (modifier as? Map<*, *>)?.get("type")?.toString() ?: return modifier
+        val attribute = attributeOf(type) ?: return modifier
+        return modifier + ("type" to keyOf(attribute).toString())
+    }
+
+    private fun isNewerItem(item: String): Boolean =
+        item.endsWith("_harness") && !harnesses.isMet
+
+    private fun isNewerComponent(error: String): Boolean =
+        newerComponents[error.substringBefore(": ")]?.isMet == false
 
     private fun hasTextureConfig(spec: ItemStackSpec, itemConfig: Config): Boolean =
         listOf("texture", "model", "definition", "hand-texture").any { itemConfig.has(it) } ||

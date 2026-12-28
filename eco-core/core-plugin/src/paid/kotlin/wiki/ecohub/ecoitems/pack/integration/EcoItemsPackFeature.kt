@@ -20,6 +20,7 @@ import wiki.ecohub.ecoitems.pack.service.huds.HudTicker
 import wiki.ecohub.ecoitems.pack.ui.GlyphPicker
 import org.bukkit.event.Listener
 import org.bukkit.inventory.ItemStack
+import wiki.ecohub.core.plugin.startup.Prerequisite
 import wiki.ecohub.game.item.withComponents
 import wiki.ecohub.modules.datapack.registry.Datapacks
 import wiki.ecohub.provider.ExternalPlaceholderService
@@ -153,7 +154,8 @@ class EcoItemsPackFeature(private val services: PackServices) : PackFeature {
     }
 
     override fun decorateGuiItem(item: ItemStack, model: String?): ItemStack {
-        if (model == null) return item
+        val hasItemModel = Prerequisite.hasVersion(major = 1, minor = 21, patch = 2).isMet
+        if (model == null || !hasItemModel) return item
 
         val result = item.withComponents(mapOf("minecraft:item_model" to model))
 

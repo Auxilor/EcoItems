@@ -28,7 +28,7 @@ class PaintingListener(
     @EventHandler(ignoreCancelled = true)
     fun onBreak(event: HangingBreakEvent) {
         val painting = event.entity as? Painting ?: return
-        val key = keyOf(painting.art)
+        val key = variantOf(painting) ?: return
 
         if (key.namespace == "ecoitems" && paintings.find(key.key) != null) {
             event.isCancelled = true
@@ -40,6 +40,16 @@ class PaintingListener(
                 painting.world.dropItemNaturally(painting.location, itemFor(key))
             }
         }
+    }
+
+    /**
+     * Null for a custom variant on old Spigot versions, which throw an exception for it. Items cannot
+     * hold a variant there either, so the plain painting drops.
+     */
+    private fun variantOf(painting: Painting): NamespacedKey? = try {
+        keyOf(painting.art)
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     private fun itemFor(variant: NamespacedKey): ItemStack {
