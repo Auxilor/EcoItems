@@ -34,6 +34,12 @@ private val newerComponents = mapOf(
     "minecraft:painting/variant" to Prerequisite.hasVersion(major = 1, minor = 21, patch = 5)
 )
 
+/** Values that components only accept from a later version on, as errors name them. */
+private val newerValues = mapOf(
+    "name:saddle" to Prerequisite.hasVersion(major = 1, minor = 21, patch = 5),
+    "minecraft:happy_ghast" to harnesses
+)
+
 /** What the stack factory needs to know about an item beyond its config. */
 data class ItemStackSpec(
     val id: String,
@@ -177,7 +183,8 @@ class EcoItemStackFactory(
         item.endsWith("_harness") && !harnesses.isMet
 
     private fun isNewerComponent(error: String): Boolean =
-        newerComponents[error.substringBefore(": ")]?.isMet == false
+        newerComponents[error.substringBefore(": ")]?.isMet == false ||
+            newerValues.any { (value, version) -> value in error && !version.isMet }
 
     private fun hasTextureConfig(spec: ItemStackSpec, itemConfig: Config): Boolean =
         listOf("texture", "model", "definition", "hand-texture").any { itemConfig.has(it) } ||
