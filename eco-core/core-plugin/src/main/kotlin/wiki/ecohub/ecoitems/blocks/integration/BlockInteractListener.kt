@@ -28,6 +28,7 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.Damageable
 import wiki.ecohub.game.entity.player.useItemOn
 import wiki.ecohub.game.item.isEmptyStack
+import wiki.ecohub.game.item.maxDamage
 import wiki.ecohub.provider.protection.ExternalAntigriefService
 
 /**
@@ -162,12 +163,12 @@ class BlockInteractListener(
         val meta = if (damageEvent.isCancelled) null else tool.itemMeta as? Damageable
 
         if (meta != null) {
-            meta.damage += damageEvent.damage
-            val max = if (meta.hasMaxDamage()) meta.maxDamage else tool.type.maxDurability.toInt()
-            if (meta.damage >= max) {
+            val damage = meta.damage + damageEvent.damage
+            if (damage >= tool.maxDamage) {
                 tool.amount = 0
                 player.world.playSound(player.location, Sound.ENTITY_ITEM_BREAK, SoundCategory.PLAYERS, 1.0f, 1.0f)
             } else {
+                meta.damage = damage
                 tool.itemMeta = meta
             }
         }
