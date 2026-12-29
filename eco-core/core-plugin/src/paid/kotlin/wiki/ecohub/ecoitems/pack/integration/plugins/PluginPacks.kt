@@ -39,18 +39,30 @@ class PluginPacks(
 
     private val fingerprints = ConcurrentHashMap<String, String>()
 
+    // Installed in a version with another API than the one EcoItems is built against
+    private val unsupported = ConcurrentHashMap.newKeySet<String>()
+
     @Volatile
     private var pendingRebuild: EcoTask? = null
 
     fun register() {
         for (source in sources.filter { isInstalled(it) }) {
-            source.register(plugin) { requestRebuild(source) }
-            plugin.logger.info("Hooked into ${source.pluginName} to import its resource pack")
+            try {
+                source.register(plugin) { requestRebuild(source) }
+                plugin.logger.info("Hooked into ${source.pluginName} to import its resource pack")
+            } catch (e: LinkageError) {
+                markUnsupported(source, e)
+            }
         }
     }
 
     fun read(settings: PackSettings): List<PluginPack> =
         sources.filter { isInstalled(it) && it.isEnabled(settings) }.mapNotNull { read(it) }
+
+    private fun markUnsupported(source: PluginPackSource, error: LinkageError) {
+        unsupported += source.pluginName
+        plugin.logger.warning("This version of ${source.pluginName} is not supported, its resource pack is not imported: $error")
+    }
 
     /** Records [packs] as built, so the same files do not trigger another rebuild. */
     fun markBuilt(packs: List<PluginPack>) {
@@ -89,10 +101,14 @@ class PluginPacks(
     } catch (e: IOException) {
         plugin.logger.warning("Failed to read the ${source.pluginName} resource pack: $e")
         null
+    } catch (e: LinkageError) {
+        markUnsupported(source, e)
+        null
     }
 
     private fun isInstalled(source: PluginPackSource): Boolean =
-        Bukkit.getPluginManager().getPlugin(source.pluginName)?.isEnabled == true
+        source.pluginName !in unsupported &&
+            Bukkit.getPluginManager().getPlugin(source.pluginName)?.isEnabled == true
 
     private fun fingerprint(files: Map<String, ByteArray>): String {
         val digest = MessageDigest.getInstance("SHA-256")
