@@ -28,14 +28,12 @@ import wiki.ecohub.ui.display.Display
 
 private val harnesses = Prerequisite.hasVersion(major = 1, minor = 21, patch = 6)
 
-/** Components in the example items that older Minecraft versions do not have, with the version that added them. */
-private val newerComponents = mapOf(
+private val minimumVersionByComponent = mapOf(
     "minecraft:equippable" to Prerequisite.hasVersion(major = 1, minor = 21, patch = 2),
     "minecraft:painting/variant" to Prerequisite.hasVersion(major = 1, minor = 21, patch = 5)
 )
 
-/** Values that components only accept from a later version on, as errors name them. */
-private val newerValues = mapOf(
+private val minimumVersionByErrorText = mapOf(
     "name:saddle" to Prerequisite.hasVersion(major = 1, minor = 21, patch = 5),
     "minecraft:happy_ghast" to harnesses
 )
@@ -66,6 +64,8 @@ data class ItemStackSpec(
  * In `withComponents`: The item_model component was added in 1.21.2.
  *
  * In `withComponents`: The pack system generates the matching assets on reload.
+ *
+ * In `withServerAttributeKey`: Before 1.21.2 attributes have other keys, such as generic.attack_damage.
  */
 class EcoItemStackFactory(
     private val plugin: EcoPlugin,
@@ -140,7 +140,7 @@ class EcoItemStackFactory(
         }
 
         (components["minecraft:attribute_modifiers"] as? List<*>)?.let { modifiers ->
-            components["minecraft:attribute_modifiers"] = modifiers.map(::withServerAttribute)
+            components["minecraft:attribute_modifiers"] = modifiers.map(::withServerAttributeKey)
         }
 
         if (hasTextureConfig(spec, itemConfig)) {
@@ -172,19 +172,21 @@ class EcoItemStackFactory(
         return result.item
     }
 
-    /** Before 1.21.2 attributes have other keys, such as generic.attack_damage. */
-    private fun withServerAttribute(modifier: Any?): Any? {
-        val type = (modifier as? Map<*, *>)?.get("type")?.toString() ?: return modifier
-        val attribute = attributeOf(type) ?: return modifier
-        return modifier + ("type" to keyOf(attribute).toString())
+    private fun withServerAttributeKey(modifier: Any?): Any? {
+        val attribute = (modifier as? Map<*, *>)?.get("type")?.let { attributeOf(it.toString()) }
+        return if (modifier is Map<*, *> && attribute != null) {
+            modifier + ("type" to keyOf(attribute).toString())
+        } else {
+            modifier
+        }
     }
 
     private fun isNewerItem(item: String): Boolean =
         item.endsWith("_harness") && !harnesses.isMet
 
     private fun isNewerComponent(error: String): Boolean =
-        newerComponents[error.substringBefore(": ")]?.isMet == false ||
-            newerValues.any { (value, version) -> value in error && !version.isMet }
+        minimumVersionByComponent[error.substringBefore(": ")]?.isMet == false ||
+            minimumVersionByErrorText.any { (value, version) -> value in error && !version.isMet }
 
     private fun hasTextureConfig(spec: ItemStackSpec, itemConfig: Config): Boolean =
         listOf("texture", "model", "definition", "hand-texture").any { itemConfig.has(it) } ||

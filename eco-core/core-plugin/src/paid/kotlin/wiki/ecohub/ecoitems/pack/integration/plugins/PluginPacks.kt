@@ -61,7 +61,9 @@ class PluginPacks(
 
     private fun markUnsupported(source: PluginPackSource, error: LinkageError) {
         unsupported += source.pluginName
-        plugin.logger.warning("This version of ${source.pluginName} is not supported, its resource pack is not imported: $error")
+        plugin.logger.warning(
+            "This version of ${source.pluginName} is not supported, its resource pack is not imported: $error"
+        )
     }
 
     /** Records [packs] as built, so the same files do not trigger another rebuild. */

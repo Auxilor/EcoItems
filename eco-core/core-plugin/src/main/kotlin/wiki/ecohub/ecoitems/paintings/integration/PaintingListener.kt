@@ -20,6 +20,9 @@ import wiki.ecohub.game.item.withComponents
  * Vanilla drops a plain painting item when a painting breaks, losing the
  * variant - for our registered variants, drop the matching custom item (or a
  * painting that keeps the variant) instead.
+ *
+ * Old Spigot versions throw an exception for a custom variant. Items cannot hold a variant
+ * there either, so the plain painting drops.
  */
 class PaintingListener(
     private val paintings: PaintingService,
@@ -28,7 +31,7 @@ class PaintingListener(
     @EventHandler(ignoreCancelled = true)
     fun onBreak(event: HangingBreakEvent) {
         val painting = event.entity as? Painting ?: return
-        val key = variantOf(painting) ?: return
+        val key = variantOrNullIfUnsupported(painting) ?: return
 
         if (key.namespace == "ecoitems" && paintings.find(key.key) != null) {
             event.isCancelled = true
@@ -42,11 +45,7 @@ class PaintingListener(
         }
     }
 
-    /**
-     * Null for a custom variant on old Spigot versions, which throw an exception for it. Items cannot
-     * hold a variant there either, so the plain painting drops.
-     */
-    private fun variantOf(painting: Painting): NamespacedKey? = try {
+    private fun variantOrNullIfUnsupported(painting: Painting): NamespacedKey? = try {
         keyOf(painting.art)
     } catch (_: IllegalArgumentException) {
         null
