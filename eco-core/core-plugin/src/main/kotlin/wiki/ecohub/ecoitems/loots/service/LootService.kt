@@ -40,7 +40,7 @@ class LootService(private val registry: ConfigDrivenRegistry<Loot>) : LootManage
         .filter { Random.nextDouble() <= it.chance }
         .mapNotNull { drop ->
             drop.toItemStack()?.apply {
-                var rolled = if (drop.amount.isEmpty()) 1 else drop.amount.random()
+                var rolled = (if (drop.amount.isEmpty()) 1 else drop.amount.random()).coerceAtMost(maxStackSize)
                 if (fortune > 0) {
                     rolled *= Random.nextInt(from = 1, until = fortune + 2)
                 }

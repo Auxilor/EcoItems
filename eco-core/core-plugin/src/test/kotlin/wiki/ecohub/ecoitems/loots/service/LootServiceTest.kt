@@ -34,7 +34,14 @@ class LootServiceTest {
     @Test
     fun `no looting keeps the amount`() = assertEquals(setOf(2), amounts(looting = 0))
 
-    private fun amounts(looting: Int): Set<Int> {
+    @Test
+    fun `huge amounts stay one stack`() {
+        val huge = Int.MAX_VALUE..Int.MAX_VALUE
+        assertEquals(setOf(64), amounts(base = huge, looting = 3))
+        assertEquals(setOf(64), amounts(base = huge, fortune = 3))
+    }
+
+    private fun amounts(base: IntRange = 2..2, fortune: Int = 0, looting: Int = 0): Set<Int> {
         val rolled = slot<Int>()
         val stack = mockk<ItemStack> {
             every { maxStackSize } returns 64
@@ -43,13 +50,13 @@ class LootServiceTest {
         every { loot.items } returns listOf(
             mockk {
                 every { chance } returns 1.0
-                every { amount } returns 2..2
+                every { amount } returns base
                 every { toItemStack() } returns stack
             }
         )
 
         return List(ROLLS) {
-            service.rollItems(loot, looting = looting)
+            service.rollItems(loot, fortune, looting)
             rolled.captured
         }.toSet()
     }
