@@ -30,7 +30,7 @@ palette:
   - "#B4DCFF"
 
 # The items that count as this material when making a part.
-# Read here: https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system
+# Read here: https://ecohub.wiki/wiki/eco/the-item-lookup-system-the-item-lookup-system
 items:
   - ecoitems:cobalt_ingot
 
@@ -57,7 +57,7 @@ slots:
           slot: "mainhand"
 
     # Effects that only work while the material is in this slot.
-    # Read here: https://hub.auxilor.io/wiki/libreforge/configuring-an-effect
+    # Read here: https://ecohub.wiki/wiki/eco/configuring-an-effect
     effects: [ ]
 
   handle:
@@ -68,12 +68,12 @@ slots:
       max_damage: 100
 
 # Effects that work while the material is in any slot of a modular item.
-# Read here: https://hub.auxilor.io/wiki/libreforge/configuring-an-effect
+# Read here: https://ecohub.wiki/wiki/eco/configuring-an-effect
 traits:
   - id: movement_speed_multiplier
     args:
       multiplier: 1.1
 
 # The conditions for the traits and slot effects to work.
-# Read here: https://hub.auxilor.io/wiki/libreforge/configuring-a-condition
+# Read here: https://ecohub.wiki/wiki/eco/configuring-a-condition
 conditions: [ ]

@@ -35,7 +35,7 @@ enabled-by-default: true
 permission: ""
 
 # (Optional) libreforge conditions required for the HUD to show,
-# checked on every update. https://hub.auxilor.io/wiki/libreforge/configuring-a-condition
+# checked on every update. https://ecohub.wiki/wiki/eco/configuring-a-condition
 # For example, to hide it underwater (so the oxygen bar is readable):
 # conditions:
 #   - id: in_water

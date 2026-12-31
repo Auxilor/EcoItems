@@ -24,7 +24,7 @@ Files starting with `_` are **never loaded**, so the example stays a reference. 
 
 ## Naming and IDs
 
-A crop shares its seed item's ID: the file name without `.yml`. Drops reference items with the [Item Lookup System](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system), so `ecoitems:<id>` gives back seeds or other EcoItems.
+A crop shares its seed item's ID: the file name without `.yml`. Drops reference items with the [Item Lookup System](https://ecohub.wiki/wiki/eco/the-item-lookup-system-the-item-lookup-system), so `ecoitems:<id>` gives back seeds or other EcoItems.
 
 :::warning ID rules
 IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). No spaces, capitals, or hyphens, or the crop will not load.

@@ -131,7 +131,7 @@ After `/ecoitems reload`, play the sound with its namespaced ID:
 /playsound ecoitems:battle_horn player @a
 ```
 
-Or from any libreforge effect config, with the [play_sound effect](https://hub.auxilor.io/wiki/libreforge/all-effects):
+Or from any libreforge effect config, with the [play_sound effect](https://ecohub.wiki/wiki/eco/play_sound?category=effects):
 
 ```yaml
 effects:
@@ -172,7 +172,7 @@ Values support `:glyph:` placeholders (see [How to Make a Glyph](how-to-make-a-g
 
 ## Where to go next
 
-- **Effects:** the [play_sound effect](https://hub.auxilor.io/wiki/libreforge/all-effects) to play sounds from items and triggers.
+- **Effects:** the [play_sound effect](https://ecohub.wiki/wiki/eco/play_sound?category=effects) to play sounds from items and triggers.
 - **Blocks:** [How to Make a Block](how-to-make-a-block) to use custom sounds for placing and breaking blocks.
 - **The pack:** [Resource Packs](resource-packs) for how sounds reach players.
 - **Defaults:** the shipped sounds live [here](https://github.com/Auxilor/EcoItems/tree/master/eco-core/core-plugin/src/paid/resources/sounds).

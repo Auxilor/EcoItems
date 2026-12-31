@@ -162,7 +162,7 @@ block:
 
 ### Effects
 
-Blocks can run [libreforge effects](https://hub.auxilor.io/wiki/libreforge/configuring-an-effect) when players interact with them, configured per event inside `block.effects`. The events are `punch`, `shift-punch`, `right-click`, `shift-right-click`, `place`, and `break`; sneaking fires only the `shift-` variant. The full libreforge toolbox works, including chances, cooldowns, conditions, filters, and command execution. With WorldGuard installed, the `ecoitems-block-interact` region flag can deny these per region.
+Blocks can run [libreforge effects](https://ecohub.wiki/wiki/eco/configuring-an-effect) when players interact with them, configured per event inside `block.effects`. The events are `punch`, `shift-punch`, `right-click`, `shift-right-click`, `place`, and `break`; sneaking fires only the `shift-` variant. The full libreforge toolbox works, including chances, cooldowns, conditions, filters, and command execution. With WorldGuard installed, the `ecoitems-block-interact` region flag can deny these per region.
 
 ## Paper flags
 

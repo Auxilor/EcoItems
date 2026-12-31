@@ -20,7 +20,7 @@ An EcoItem is a custom item defined in its own config file: you set its **displa
 
 ## Naming and IDs
 
-The file name without `.yml` is the item's ID. That ID is what you use in commands and in the [Item Lookup System](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system), so `mithril_sword.yml` has the ID `mithril_sword`.
+The file name without `.yml` is the item's ID. That ID is what you use in commands and in the [Item Lookup System](https://ecohub.wiki/wiki/eco/the-item-lookup-system-the-item-lookup-system), so `mithril_sword.yml` has the ID `mithril_sword`.
 
 :::warning ID rules
 IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). No spaces, capitals, or hyphens, or the item will not load.
@@ -37,7 +37,7 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 ```yaml
 # === Item: what the player gets ===
 item:
-  item: iron_sword hide_attributes # The base item: https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system
+  item: iron_sword hide_attributes # The base item: https://ecohub.wiki/wiki/eco/the-item-lookup-system-the-item-lookup-system
   name: "<g:#f953c6>Mithril Sword</g:#b91d73>" # The item name (the item_name component).
   lore: # The item lore, one entry per line.
     - "&7Damage: &c12❤"
@@ -57,7 +57,7 @@ item:
     permission: ecoitems.craft.custom_item # Optional. Permission required to craft the item.
     shapeless: false # Optional. Whether the recipe is shapeless, defaults to false.
     give-amount: 1 # Optional. How many items the recipe gives, defaults to 1.
-    recipe: # The recipe: https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system/recipes
+    recipe: # The recipe: https://ecohub.wiki/wiki/eco/the-item-lookup-system-the-item-lookup-system/recipes
       - ""
       - ecoitems:mithril 2
       - ""
@@ -90,10 +90,10 @@ conditions:
 
 ### Item
 
-The `item:` section defines the base item players receive and how it's crafted. The base item is an [Item Lookup](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system) string, so modifiers like `hide_attributes`, `glint`, `unbreakable`, and `max_damage:4096` all work inline.
+The `item:` section defines the base item players receive and how it's crafted. The base item is an [Item Lookup](https://ecohub.wiki/wiki/eco/the-item-lookup-system-the-item-lookup-system) string, so modifiers like `hide_attributes`, `glint`, `unbreakable`, and `max_damage:4096` all work inline.
 
 :::tip
-EcoItems supports both shaped and shapeless recipes. See [Recipes](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system/recipes) for the full format.
+EcoItems supports both shaped and shapeless recipes. See [Recipes](https://ecohub.wiki/wiki/eco/the-item-lookup-system-the-item-lookup-system/recipes) for the full format.
 :::
 
 :::tip Other workstations
@@ -101,7 +101,7 @@ A `recipe` is crafted at a crafting table by default. Add `type:` to make the it
 :::
 
 :::tip
-Lore supports MiniMessage, including sprites such as `<sprite:items:item/diamond>` on 1.21.9 and newer. See [Text Formatting](https://hub.auxilor.io/wiki/eco/text-formatting).
+Lore supports MiniMessage, including sprites such as `<sprite:items:item/diamond>` on 1.21.9 and newer. See [Text Formatting](https://ecohub.wiki/wiki/eco/text-formatting).
 :::
 
 ### Components
@@ -173,7 +173,7 @@ The item's own keys always win over the template's; nested sections merge key-by
 
 ### Repairing
 
-`repair-items` lists the items that repair the item at an anvil. Any [item lookup](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system) works, including other EcoItems, which a vanilla `repairable` component can't tell apart from their base item. Each repair item restores a quarter of the durability and costs one level.
+`repair-items` lists the items that repair the item at an anvil. Any [item lookup](https://ecohub.wiki/wiki/eco/the-item-lookup-system-the-item-lookup-system) works, including other EcoItems, which a vanilla `repairable` component can't tell apart from their base item. Each repair item restores a quarter of the durability and costs one level.
 
 ### Breaking (paid version)
 
@@ -214,8 +214,8 @@ conditions:
 :::danger Effects are their own system
 Effects and conditions are a shared eco system with their own documentation. To configure them:
 
-- [Configuring an Effect](https://hub.auxilor.io/wiki/libreforge/configuring-an-effect)
-- [Configuring an Effect Chain](https://hub.auxilor.io/wiki/libreforge/configuring-a-chain)
+- [Configuring an Effect](https://ecohub.wiki/wiki/eco/configuring-an-effect)
+- [Configuring an Effect Chain](https://ecohub.wiki/wiki/eco/configuring-a-chain)
 :::
 
 :::tip Troubleshooting
