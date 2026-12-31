@@ -108,6 +108,9 @@ class Loot(
     /** Fortune on the tool multiplies amounts (block loot only). */
     val fortune = config.getBool("fortune")
 
+    /** Looting on the killer's weapon adds to amounts, as for vanilla mob drops (mob loot only). */
+    val looting = config.getBool("looting")
+
     val xp = parseIntRange(config.getString("xp"))
 
     /** Optional biome/world filters (empty = everywhere). */
