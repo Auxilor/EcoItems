@@ -1,0 +1,74 @@
+# Simplified Chinese text for this plugin.
+#
+# Besides messages, a language file can replace text in this plugin's own configs, such as
+# GUI titles, names and lore in config.yml. Add a "configs" section, then the config file name
+# without .yml, then the same path as in that file, for example:
+#
+# configs:
+#   config:
+#     gui:
+#       title: "My title"
+#
+# A path set here always overrides the config file: change that text here, not in the config.
+# A key missing from this file falls back to english. See "How to Configure Plugin Language".
+
+messages:
+  prefix: "&#ff0000&lEcoItems&r &8» &r"
+  no-permission: "&c你没有权限执行此操作！"
+  not-player: "&c此命令只能由玩家执行"
+  item-broken: "&c此物品已损坏！修复后才能再次使用。"
+  invalid-command: "&c未知的子命令！"
+  reloaded: "重载完成，用时 %time%ms！已加载 %count% 个物品。"
+  migrate-usage: "&c用法：/ecoitems migrate <oraxen|nexo|itemsadder>（请先将旧插件文件夹的内容放入 migrations/<Source>/）"
+  migrated: "迁移完成：%summary%"
+
+  invalid-player: "&c无效的玩家！"
+  invalid-item: "&c无效的物品！"
+  pack-declined: "&c你必须接受资源包才能在此服务器游玩！"
+  give-success: "已将 &a%item%&r 给予 &a%recipient%&f！"
+
+  invalid-hud: "&c未知的 HUD！"
+  hud-toggled-on: "已启用 &a%hud%&r HUD！"
+  hud-toggled-off: "已禁用 &a%hud%&r HUD！"
+  huds-require-paid: "&cHUD 需要 EcoItems 付费版！"
+
+  invalid-glyph: "&c未知的字形！"
+  glyph-message: "&a%glyph%&r: %char%"
+  glyphs-require-paid: "&c字形需要 EcoItems 付费版！"
+  premium-features-disabled: "&e以下已配置的功能需要 EcoItems 付费版，现已关闭：&f%features%&e。请查看控制台了解哪些配置使用了它们。"
+  no-glyphs: "&c没有你可以使用的字形！"
+  vehicle-no-fuel: "&c燃料耗尽！"
+  totem-played: "已为 &a%recipient%&r 播放 &a%item%&r 图腾动画！"
+  invalid-location: "&c无效的位置！请使用玩家名或 x y z 世界。"
+  dropped-item: "已丢出 &a%item%&f！"
+  took-items: "已从 &a%recipient%&f 处拿走 &a%amount%x %item%&f！"
+  must-hold-item: "&c请手持你要编辑的物品！"
+  rename-usage: "&c用法：/ecoitems rename <name>"
+  renamed: "已将手持物品重命名为 &r%name%&f！"
+  not-damageable: "&c手持物品没有耐久度！"
+  repaired: "已修复手持物品！"
+  durability-usage: "&c用法：/ecoitems durability <remaining>"
+  durability-set: "耐久度已设置为 &a%durability%&f/&a%max%&f！"
+  no-furniture-nearby: "&c附近没有家具！"
+  invalid-dialog: "&c未知的对话框！"
+  dialogs-unsupported: "&c对话框需要 Paper 1.21.7+ 服务器！"
+  hitbox-shown: "正在显示家具屏障（&c红色&f）和碰撞箱（&e黄色&f），持续几秒。"
+  glyph-picker-title: "字形"
+  glyph-picker-hover: "&f%glyph%\n&7%placeholder%\n&e点击复制"
+
+configs:
+  config:
+    items-gui:
+      category-item:
+        lore:
+          - "&7%count% 个物品"
+      root-category-name: "其他"
+      back-button:
+        name: "&f返回"
+      page-change:
+        backwards:
+          name: "&f上一页"
+        forwards:
+          name: "&f下一页"
+      close-button:
+        name: "&c关闭"

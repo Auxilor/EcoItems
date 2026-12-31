@@ -1,0 +1,74 @@
+# Polish text for this plugin.
+#
+# Besides messages, a language file can replace text in this plugin's own configs, such as
+# GUI titles, names and lore in config.yml. Add a "configs" section, then the config file name
+# without .yml, then the same path as in that file, for example:
+#
+# configs:
+#   config:
+#     gui:
+#       title: "My title"
+#
+# A path set here always overrides the config file: change that text here, not in the config.
+# A key missing from this file falls back to english. See "How to Configure Plugin Language".
+
+messages:
+  prefix: "&#ff0000&lEcoItems&r &8» &r"
+  no-permission: "&cNie masz uprawnień, aby to zrobić!"
+  not-player: "&cTę komendę może wykonać tylko gracz"
+  item-broken: "&cTen przedmiot jest zepsuty! Napraw go, aby znów go używać."
+  invalid-command: "&cNieznana podkomenda!"
+  reloaded: "Przeładowano w %time%ms! Załadowano przedmioty: %count%."
+  migrate-usage: "&cUżycie: /ecoitems migrate <oraxen|nexo|itemsadder> (najpierw umieść zawartość folderu starego pluginu w migrations/<Source>/)"
+  migrated: "Migracja zakończona: %summary%"
+
+  invalid-player: "&cNieprawidłowy gracz!"
+  invalid-item: "&cNieprawidłowy przedmiot!"
+  pack-declined: "&cMusisz zaakceptować paczkę zasobów, aby grać na tym serwerze!"
+  give-success: "Dano &a%item%&r graczowi &a%recipient%&f!"
+
+  invalid-hud: "&cNieznany HUD!"
+  hud-toggled-on: "Włączono HUD &a%hud%&r!"
+  hud-toggled-off: "Wyłączono HUD &a%hud%&r!"
+  huds-require-paid: "&cHUD-y wymagają płatnej wersji EcoItems!"
+
+  invalid-glyph: "&cNieznany glif!"
+  glyph-message: "&a%glyph%&r: %char%"
+  glyphs-require-paid: "&cGlify wymagają płatnej wersji EcoItems!"
+  premium-features-disabled: "&eTe skonfigurowane funkcje wymagają płatnej wersji EcoItems i są wyłączone: &f%features%&e. W konsoli sprawdzisz, które configi ich używają."
+  no-glyphs: "&cNie ma glifów, których możesz użyć!"
+  vehicle-no-fuel: "&cBrak paliwa!"
+  totem-played: "Odtworzono animację totemu &a%item%&r dla &a%recipient%&r!"
+  invalid-location: "&cNieprawidłowa lokalizacja! Użyj nazwy gracza albo x y z świat."
+  dropped-item: "Upuszczono &a%item%&f!"
+  took-items: "Zabrano &a%amount%x %item%&f graczowi &a%recipient%&f!"
+  must-hold-item: "&cTrzymaj przedmiot, który chcesz edytować!"
+  rename-usage: "&cUżycie: /ecoitems rename <name>"
+  renamed: "Zmieniono nazwę trzymanego przedmiotu na &r%name%&f!"
+  not-damageable: "&cTrzymany przedmiot nie ma wytrzymałości!"
+  repaired: "Naprawiono trzymany przedmiot!"
+  durability-usage: "&cUżycie: /ecoitems durability <remaining>"
+  durability-set: "Ustawiono wytrzymałość na &a%durability%&f/&a%max%&f!"
+  no-furniture-nearby: "&cBrak mebli w pobliżu!"
+  invalid-dialog: "&cNieznany dialog!"
+  dialogs-unsupported: "&cDialogi wymagają serwera Paper 1.21.7+!"
+  hitbox-shown: "Pokazuję bariery mebli (&cczerwone&f) i hitboxy (&eżółte&f) przez kilka sekund."
+  glyph-picker-title: "Glify"
+  glyph-picker-hover: "&f%glyph%\n&7%placeholder%\n&eKliknij, aby skopiować"
+
+configs:
+  config:
+    items-gui:
+      category-item:
+        lore:
+          - "&7Przedmioty: %count%"
+      root-category-name: "Inne"
+      back-button:
+        name: "&fWstecz"
+      page-change:
+        backwards:
+          name: "&fPoprzednia strona"
+        forwards:
+          name: "&fNastępna strona"
+      close-button:
+        name: "&cZamknij"
