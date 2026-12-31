@@ -131,7 +131,7 @@ After `/ecoitems reload`, play the sound with its namespaced ID:
 /playsound ecoitems:battle_horn player @a
 ```
 
-Or from any libreforge effect config, with the [play_sound effect](https://ecohub.wiki/wiki/eco/play_sound?category=effects):
+Or from any effect config, with the [play_sound effect](https://ecohub.wiki/wiki/eco/play_sound?category=effects):
 
 ```yaml
 effects:

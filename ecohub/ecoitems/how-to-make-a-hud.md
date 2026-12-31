@@ -61,7 +61,7 @@ priority: 100 # Optional. Defaults to 100.
 # === Visibility: who sees it ===
 enabled-by-default: true # If it shows for players who haven't toggled it.
 permission: "" # Optional. Required to see the HUD.
-conditions: [] # Optional. Libreforge conditions checked every update.
+conditions: [] # Optional. Conditions checked every update.
 
 # === Boss bar: only used when type is boss-bar ===
 boss-bar:
@@ -99,7 +99,7 @@ An action bar HUD shares the action bar with other persistent bars, such as the 
 
 Players toggle HUDs with `/ecoitems hud toggle <id>` (permission `ecoitems.command.hud.toggle`). For an action bar HUD this selects it or turns it off; for a boss bar HUD it flips that bar on or off. Choices persist across relogs. A `permission` additionally gates who can see the HUD at all.
 
-`conditions` accepts [libreforge conditions](https://ecohub.wiki/wiki/eco/configuring-a-condition), checked on every update:
+`conditions` accepts any [conditions](https://ecohub.wiki/wiki/eco/configuring-a-condition), checked on every update:
 
 ```yaml
 # Hide underwater so the oxygen bar is readable:
@@ -139,7 +139,7 @@ type: action-bar
 enabled-by-default: true
 update-ticks: 5
 frames:
-  value: "%libreforge_points_mana%" # Any placeholder or math expression.
+  value: "%eco_points_mana%" # Any placeholder or math expression.
   min: 0
   max: 100
   frames: # Lowest value first.
@@ -152,12 +152,12 @@ frames:
 
 With ten frames, a value 40% of the way from `min` to `max` shows frame 4, so make as many frames as you want granularity. `text` is optional for frame HUDs; give it a `%frame%` placeholder to mix the bar with other text (`text: "&bMana %frame%"`).
 
-Any placeholder works as the `value`, such as a Vault balance, PlaceholderAPI, or EcoSkills stats. For custom per-player values like mana, thirst, or quest progress, use **libreforge points**, which every eco plugin shares:
+Any placeholder works as the `value`, such as a Vault balance, PlaceholderAPI, or EcoSkills stats. For custom per-player values like mana, thirst, or quest progress, use **points**, which every eco plugin shares:
 
 - Effects like `give_points` and `set_points` change them, e.g. on a trigger or from an [item's effects](how-to-make-an-item).
-- `/libreforge points give <player> <type> <amount>` changes them from the console.
+- `/ecocore points give <player> <type> <amount>` changes them from the console.
 - Conditions like `points_above` gate on them.
-- `%libreforge_points_<type>%` reads them, which is exactly what `value:` wants.
+- `%eco_points_<type>%` reads them, which is exactly what `value:` wants.
 
 Points are saved with the player automatically.
 

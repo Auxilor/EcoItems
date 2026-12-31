@@ -56,7 +56,7 @@ xp: 1-3 # Bonus XP.
 # === Filters: where and for whom ===
 biomes: [] # Optional. Empty = everywhere.
 worlds: [] # Optional. Empty = everywhere.
-conditions: [] # Optional. Libreforge conditions checked on the player.
+conditions: [] # Optional. Conditions checked on the player.
 ```
 
 ### Type
@@ -87,7 +87,7 @@ biomes:
 
 ### Filters
 
-`biomes:` and `worlds:` limit where the loot applies, using biome keys like `deep_dark` and lowercase world names. A `conditions:` block accepts [libreforge conditions](https://ecohub.wiki/wiki/eco/configuring-a-condition) checked on the player, such as permissions or skill levels.
+`biomes:` and `worlds:` limit where the loot applies, using biome keys like `deep_dark` and lowercase world names. A `conditions:` block accepts any [conditions](https://ecohub.wiki/wiki/eco/configuring-a-condition) checked on the player, such as permissions or skill levels.
 
 :::tip Player-placed blocks count
 Block loot doesn't distinguish naturally generated blocks from player-placed ones. Keep chances low for renewable blocks, or gate them with conditions.
@@ -98,5 +98,5 @@ Block loot doesn't distinguish naturally generated blocks from player-placed one
 ## Where to go next
 
 - **Make an item:** [How to Make an Item](how-to-make-an-item) to create the items your loot drops.
-- **Conditions:** [libreforge conditions](https://ecohub.wiki/wiki/eco/configuring-a-condition) to gate loot on the player.
+- **Conditions:** [conditions](https://ecohub.wiki/wiki/eco/configuring-a-condition) to gate loot on the player.
 - **Defaults:** the shipped loot configs live [here](https://github.com/Auxilor/EcoItems/tree/master/eco-core/core-plugin/src/main/resources/loots).

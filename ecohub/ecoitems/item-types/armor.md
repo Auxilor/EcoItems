@@ -53,12 +53,12 @@ item:
         operation: "add_value"
         slot: "head"
 
-slot: helmet # The libreforge slot, for effects.
+slot: helmet # The slot its effects run in.
 ```
 
 ### Item
 
-The `item:` section is the same as any other EcoItem; see [How to Make an Item](how-to-make-an-item). Give pieces durability with `minecraft:max_damage`, plus `minecraft:max_stack_size: 1`. The top-level `slot` is the libreforge slot the item's effects run in.
+The `item:` section is the same as any other EcoItem; see [How to Make an Item](how-to-make-an-item). Give pieces durability with `minecraft:max_damage`, plus `minecraft:max_stack_size: 1`. The top-level `slot` is the slot the item's effects run in.
 
 ### The components
 
