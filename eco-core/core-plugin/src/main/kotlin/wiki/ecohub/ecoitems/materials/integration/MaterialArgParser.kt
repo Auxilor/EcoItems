@@ -5,6 +5,7 @@ import wiki.ecohub.ecoitems.items.service.EcoItem
 import wiki.ecohub.ecoitems.items.service.EcoItemService
 import wiki.ecohub.ecoitems.materials.service.MaterialItems
 import wiki.ecohub.ecoitems.materials.service.MaterialService
+import wiki.ecohub.game.lookup.LookupArg
 import java.util.function.Predicate
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.Damageable
@@ -21,6 +22,18 @@ import wiki.ecohub.game.item.lookup.LookupArgParser
  * `ecoitems:<modular item> <slot>:<id> ...`. Lookups hand over the item to modify, so the item is
  * rebuilt with its materials and the rebuilt item's material data is copied across.
  */
+@LookupArg(
+    usage = "material:<id>",
+    description = "Sets the material of the part.",
+    example = "ecoitems:pickaxe_head material:iron",
+    appliesTo = "Item parts"
+)
+@LookupArg(
+    usage = "<slot>:<id>",
+    description = "Sets the material of a slot. Use it once for each slot.",
+    example = "ecoitems:modular_pickaxe head:iron handle:wood",
+    appliesTo = "Modular items"
+)
 class MaterialArgParser(
     private val items: EcoItemService,
     private val materials: MaterialService,

@@ -14,6 +14,7 @@ import wiki.ecohub.ecoitems.items.service.ItemPlacement
 import wiki.ecohub.ecoitems.materials.service.ModularConfig
 import wiki.ecohub.ecoitems.materials.service.PartConfig
 import wiki.ecohub.ecoitems.rarity.service.RarityService
+import wiki.ecohub.game.lookup.LookupKey
 import java.util.concurrent.atomic.AtomicInteger
 import wiki.ecohub.config.Config
 import wiki.ecohub.config.ViolationContext
@@ -66,6 +67,7 @@ class EcoItemLoader(
             template = stacks.build(ItemStackSpec(id, resolved, placement, part, modular))
         )
 
+        @LookupKey("ecoitems:<id>")
         CustomItem(
             plugin.namespacedKeyFactory.create(id),
             { test -> items().itemOf(test) == item },

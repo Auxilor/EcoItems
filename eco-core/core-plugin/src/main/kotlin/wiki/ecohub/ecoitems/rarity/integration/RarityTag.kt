@@ -5,7 +5,9 @@ import wiki.ecohub.ecoitems.rarity.service.RarityService
 import org.bukkit.inventory.ItemStack
 import wiki.ecohub.core.plugin.EcoPlugin
 import wiki.ecohub.game.item.lookup.CustomItemTag
+import wiki.ecohub.game.lookup.LookupKey
 
+@LookupKey("#ecoitems:<rarity>")
 class RarityTag(
     plugin: EcoPlugin,
     private val rarity: Rarity,

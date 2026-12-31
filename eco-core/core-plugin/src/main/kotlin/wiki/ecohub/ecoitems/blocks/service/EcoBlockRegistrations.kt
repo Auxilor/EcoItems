@@ -1,5 +1,6 @@
 package wiki.ecohub.ecoitems.blocks.service
 
+import wiki.ecohub.game.lookup.LookupKey
 import java.util.concurrent.ConcurrentHashMap
 import org.bukkit.NamespacedKey
 import org.bukkit.block.Block
@@ -36,6 +37,7 @@ class EcoBlockRegistrations(
 
     /** The eco view of [block], so any plugin can test, place and roll drops for it. */
     fun customBlock(block: EcoBlock): CustomBlock =
+        @LookupKey("ecoitems:<id>")
         CustomBlock(
             plugin.namespacedKeyFactory.create(block.id),
             { test -> blocks.blockAt(test)?.let { it.block.id == block.id } == true },
