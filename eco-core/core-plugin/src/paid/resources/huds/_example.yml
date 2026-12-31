@@ -34,7 +34,7 @@ enabled-by-default: true
 # (Optional) A permission required to see the HUD.
 permission: ""
 
-# (Optional) libreforge conditions required for the HUD to show,
+# (Optional) Conditions required for the HUD to show,
 # checked on every update. https://ecohub.wiki/wiki/eco/configuring-a-condition
 # For example, to hide it underwater (so the oxygen bar is readable):
 # conditions:

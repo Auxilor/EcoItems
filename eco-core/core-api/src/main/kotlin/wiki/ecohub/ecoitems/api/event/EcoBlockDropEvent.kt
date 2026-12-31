@@ -13,7 +13,7 @@ import org.bukkit.inventory.ItemStack
  *
  * [player] is null for a break with no player: an explosion, water, or a plugin
  * such as a minion rolling the drops through eco's `TestableBlock.getDrops`.
- * Player breaks then continue through libreforge's drop pipeline and eco's
+ * Player breaks then continue through eco's drop pipeline and eco's
  * `DropQueuePushEvent`.
  *
  * Change [items] or [xp] to change the drops. Cancelling drops nothing.

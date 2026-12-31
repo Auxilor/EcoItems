@@ -1,10 +1,5 @@
 package wiki.ecohub.ecoitems.blocks.service
 
-import wiki.ecohub.ecoitems.core.world.center
-import wiki.ecohub.ecoitems.api.event.EcoBlockDropEvent
-import wiki.ecohub.ecoitems.core.event.EventDispatcher
-import wiki.ecohub.ecoitems.items.service.EcoItemService
-import kotlin.random.Random
 import org.bukkit.Location
 import org.bukkit.block.Block
 import org.bukkit.enchantments.Enchantment
@@ -12,10 +7,15 @@ import org.bukkit.entity.ExperienceOrb
 import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import wiki.ecohub.core.plugin.EcoPlugin
+import wiki.ecohub.ecoitems.api.event.EcoBlockDropEvent
+import wiki.ecohub.ecoitems.core.event.EventDispatcher
+import wiki.ecohub.ecoitems.core.world.center
+import wiki.ecohub.ecoitems.items.service.EcoItemService
+import wiki.ecohub.game.drop.DropPipeline
 import wiki.ecohub.game.drop.DropQueue
-import wiki.ecohub.game.drop.LibreforgeDrops
 import wiki.ecohub.rules.trigger.DropCause
 import wiki.ecohub.rules.trigger.DropContext
+import kotlin.random.Random
 
 /** Where a drop happens and who causes it. */
 data class DropSite(
@@ -29,7 +29,7 @@ data class DropSite(
 /**
  * Rolls and delivers the drops of custom blocks, crops and furniture.
  *
- * In `deliver`: Player breaks go through libreforge's drop pipeline: the drop effects
+ * In `deliver`: Player breaks go through eco's drop pipeline: the drop effects
  * (multiply_drops, cancel_drops, autosmelt, ...) and the block_item_drop
  * trigger never see custom blocks otherwise, since suppressing the
  * vanilla drop means BlockDropItemEvent never fires. The pipeline pushes
@@ -155,7 +155,7 @@ class BlockDropService(
         val player = site.player
 
         when {
-            player != null && site.block != null -> LibreforgeDrops.dropAll(
+            player != null && site.block != null -> DropPipeline.dropAll(
                 dropped,
                 DropCause.BLOCK,
                 DropContext(player = player, block = site.block, tool = site.tool),

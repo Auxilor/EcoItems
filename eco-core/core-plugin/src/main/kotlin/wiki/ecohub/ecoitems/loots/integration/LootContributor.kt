@@ -16,7 +16,7 @@ import wiki.ecohub.rules.trigger.DropContext
  * Injects loot configs into vanilla gameplay: block breaks, mob kills, and
  * fishing. Targets are resolved through eco's block lookup.
  *
- * Loot is contributed to libreforge's drop pipeline rather than dropped
+ * Loot is contributed to eco's drop pipeline rather than dropped
  * directly, so it goes through the same effects as any other drop -
  * multiply_drops, cancel_drops, telekinesis, and the rest - and the drop
  * trigger still fires only once per break, kill, or catch.
