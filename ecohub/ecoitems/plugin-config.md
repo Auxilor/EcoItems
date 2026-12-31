@@ -115,7 +115,7 @@ items-gui:
     row: 2
     column: 2
 
-  # Custom GUI slots; see https://hub.auxilor.io/wiki/eco/pages#custom-gui-slots
+  # Custom GUI slots; see https://ecohub.wiki/wiki/eco/pages#custom-gui-slots
   custom-slots: []
 ```
 

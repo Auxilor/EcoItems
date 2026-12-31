@@ -5,7 +5,7 @@ sidebar_position: 4
 
 An item's recipe goes in an `item.recipes` section. Set `type` in there to choose **where it's made**: a crafting table by default, or a furnace, smithing table, stonecutter, anvil, or brewing stand.
 
-The recipe formats themselves are shared across eco plugins and documented in full on the [Recipes](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-recipes) page. This page covers how EcoItems uses them.
+The recipe formats themselves are shared across eco plugins and documented in full on the [Recipes](https://ecohub.wiki/wiki/eco/the-item-lookup-system-recipes) page. This page covers how EcoItems uses them.
 
 ## Quick start
 
@@ -32,7 +32,7 @@ An item still only has **one** recipe. Setting `type` changes where that recipe 
 
 ## The workstations
 
-Everything goes in the item's `item.recipes` section, and the result is always the item itself. Ingredients are [Item Lookup](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system) strings, so EcoItems, other eco plugins, and vanilla items all work.
+Everything goes in the item's `item.recipes` section, and the result is always the item itself. Ingredients are [Item Lookup](https://ecohub.wiki/wiki/eco/the-item-lookup-system-the-item-lookup-system) strings, so EcoItems, other eco plugins, and vanilla items all work.
 
 | `type` | Ingredient keys | Extra keys |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Everything goes in the item's `item.recipes` section, and the result is always t
 | `anvil` | `base`, `material` *(optional)* | `repair-cost` |
 | `brewing_stand` | `base`, `ingredient` | `brew-time`, `fuel-cost`, `required-fuel` |
 
-`give-amount` and `permission` work on every type. What each key does is covered on the [Recipes](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-recipes) page.
+`give-amount` and `permission` work on every type. What each key does is covered on the [Recipes](https://ecohub.wiki/wiki/eco/the-item-lookup-system-recipes) page.
 
 ```yaml
 # Crafting table: the default, so type can be left out.
@@ -143,12 +143,12 @@ Permissions apply to players. A hopper pulling an item out of a furnace or brewi
 :::tip Troubleshooting
 - **Recipe not working?** Check the console on reload; a bad ingredient lookup skips the whole recipe and logs a warning.
 - **Nothing happens at the workstation?** Check `type` is spelled as in the table above; an unknown value is logged and skipped.
-- **Wrong workstation?** Villager trading and grindstones are [EcoCrafting](https://hub.auxilor.io/wiki/ecocrafting/how-to-make-a-recipe) features, not EcoItems ones.
+- **Wrong workstation?** Villager trading and grindstones are [EcoCrafting](https://ecohub.wiki/wiki/ecocrafting/how-to-make-a-recipe) features, not EcoItems ones.
 :::
 
 <hr/>
 
 ## Where to go next
 
-- **Recipe formats:** [Recipes](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-recipes) for the full reference on every workstation and option.
+- **Recipe formats:** [Recipes](https://ecohub.wiki/wiki/eco/the-item-lookup-system-recipes) for the full reference on every workstation and option.
 - **Make an item:** [How to Make an Item](how-to-make-an-item) for everything else in the `item:` section.

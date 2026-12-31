@@ -2,7 +2,7 @@
 # for example battle_horn.yml has the ID of battle_horn
 # The sound plays as ecoitems:<id>, for example with
 # /playsound ecoitems:battle_horn, or with the play_sound effect:
-# https://hub.auxilor.io/wiki/libreforge/all-effects
+# https://ecohub.wiki/wiki/eco/play_sound?category=effects
 # _example.yml is not loaded.
 
 # (Optional) The sound category, used for the client's volume sliders.

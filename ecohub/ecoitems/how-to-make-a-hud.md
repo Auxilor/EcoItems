@@ -99,7 +99,7 @@ An action bar HUD shares the action bar with other persistent bars, such as the 
 
 Players toggle HUDs with `/ecoitems hud toggle <id>` (permission `ecoitems.command.hud.toggle`). For an action bar HUD this selects it or turns it off; for a boss bar HUD it flips that bar on or off. Choices persist across relogs. A `permission` additionally gates who can see the HUD at all.
 
-`conditions` accepts [libreforge conditions](https://hub.auxilor.io/wiki/libreforge/configuring-a-condition), checked on every update:
+`conditions` accepts [libreforge conditions](https://ecohub.wiki/wiki/eco/configuring-a-condition), checked on every update:
 
 ```yaml
 # Hide underwater so the oxygen bar is readable:

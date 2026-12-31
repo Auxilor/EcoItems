@@ -117,7 +117,7 @@ Breaking drops the item itself, or a custom `drops:` table in the same format as
 
 ### Effects
 
-Furniture can run [libreforge effects](https://hub.auxilor.io/wiki/libreforge/configuring-an-effect) per event under `furniture.effects`. The events are `punch`, `shift-punch`, `right-click`, `shift-right-click`, `place`, `break`, and `sit`.
+Furniture can run [libreforge effects](https://ecohub.wiki/wiki/eco/configuring-an-effect) per event under `furniture.effects`. The events are `punch`, `shift-punch`, `right-click`, `shift-right-click`, `place`, `break`, and `sit`.
 
 ## States (lamps, machines, TVs)
 

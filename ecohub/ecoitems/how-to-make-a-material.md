@@ -91,7 +91,7 @@ conditions: [ ]
 
 ### Items
 
-Any [item lookup](https://hub.auxilor.io/wiki/eco/the-item-lookup-system-the-item-lookup-system) works, including other EcoItems. When a part recipe takes `material`, the first material whose items match is used.
+Any [item lookup](https://ecohub.wiki/wiki/eco/the-item-lookup-system-the-item-lookup-system) works, including other EcoItems. When a part recipe takes `material`, the first material whose items match is used.
 
 ### Slots
 
@@ -102,7 +102,7 @@ The keys are the slot IDs your modular items use. A slot can give:
 | `components` | Vanilla components. `attribute_modifiers` and `max_damage` add up across slots; for any other component the item's own config wins, then the first slot that sets it |
 | `durability-multiplier` | Multiplies the item's durability after every slot is added |
 | `mining-speed`, `mining-tier` | The mining speed and tier, read only from the item's mining slot |
-| `effects` | [Effects](https://hub.auxilor.io/wiki/libreforge/configuring-an-effect) that only work in this slot |
+| `effects` | [Effects](https://ecohub.wiki/wiki/eco/configuring-an-effect) that only work in this slot |
 | `lore` | Lines shown through `%materials_lore%` only while the material is in this slot |
 | `overlays` | Textures drawn on the modular item when this material is in this slot, never recoloured. Parts on their own don't show them |
 
@@ -123,6 +123,6 @@ A slot that isn't listed gives nothing from this material.
 ## Where to go next
 
 - **Modular items:** [How to Make a Modular Item](how-to-make-a-modular-item) to build parts and items from materials.
-- **Effects:** the full effect, condition, and trigger reference at [Configuring an Effect](https://hub.auxilor.io/wiki/libreforge/configuring-an-effect).
+- **Effects:** the full effect, condition, and trigger reference at [Configuring an Effect](https://ecohub.wiki/wiki/eco/configuring-an-effect).
 - **Resource packs:** [Resource Packs](resource-packs) for how the pack is built and delivered.
 - **Defaults:** the shipped example lives [here](https://github.com/Auxilor/EcoItems/tree/master/eco-core/core-plugin/src/main/resources/materials).
