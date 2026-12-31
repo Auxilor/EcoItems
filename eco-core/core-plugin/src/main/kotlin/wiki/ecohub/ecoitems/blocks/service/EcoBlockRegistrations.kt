@@ -11,7 +11,7 @@ import wiki.ecohub.game.block.CustomBlock
 
 /**
  * eco registration: ecoitems:<id> resolves in every plugin's block
- * lookups (libreforge filters, EcoSkills xp, ...).
+ * lookups (filters, EcoSkills xp, ...).
  */
 class EcoBlockRegistrations(
     private val plugin: EcoPlugin,

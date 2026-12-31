@@ -11,7 +11,7 @@ import org.bukkit.event.player.PlayerFishEvent
  * Fishing loot replaces the vanilla catch, which a drop contribution can't
  * express - contributors add drops, they can't remove them.
  *
- * Runs at LOW so the replacement is in place before libreforge's catch_fish
+ * Runs at LOW so the replacement is in place before eco's catch_fish
  * trigger (NORMAL) and telekinesis (HIGH) read the caught stack, which is what
  * puts the replacement through the drop pipeline.
  */

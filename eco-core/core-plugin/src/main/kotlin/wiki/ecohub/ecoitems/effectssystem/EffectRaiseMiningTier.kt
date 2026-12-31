@@ -1,16 +1,16 @@
-package wiki.ecohub.ecoitems.libreforge
+package wiki.ecohub.ecoitems.effectssystem
 
+import wiki.ecohub.config.ArgType
+import wiki.ecohub.config.Config
+import wiki.ecohub.config.ViolationContext
+import wiki.ecohub.config.arguments
+import wiki.ecohub.core.registry.NoCompileData
 import wiki.ecohub.ecoitems.core.premium.PremiumFeature
 import wiki.ecohub.ecoitems.core.premium.PremiumFeatures
 import wiki.ecohub.ecoitems.items.service.EcoItemService
 import wiki.ecohub.ecoitems.materials.model.MiningTiers
 import wiki.ecohub.ecoitems.materials.service.MaterialItems
 import wiki.ecohub.ecoitems.materials.service.MaterialService
-import wiki.ecohub.config.ArgType
-import wiki.ecohub.config.Config
-import wiki.ecohub.config.ViolationContext
-import wiki.ecohub.config.arguments
-import wiki.ecohub.core.registry.NoCompileData
 import wiki.ecohub.rules.effect.Effect
 import wiki.ecohub.rules.trigger.TriggerData
 

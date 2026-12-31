@@ -82,7 +82,7 @@ class Hud(
  * empty text shows the frame alone.
  */
 class HudFrames(private val plugin: EcoPlugin, hudId: String, hud: Hud, config: Config) {
-    /** A placeholder/math expression evaluated per player, e.g. "%libreforge_points_mana%". */
+    /** A placeholder/math expression evaluated per player, e.g. "%eco_points_mana%". */
     val value: String = config.getString("value")
 
     val min = config.getDoubleOrNull("min") ?: 0.0

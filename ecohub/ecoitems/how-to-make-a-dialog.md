@@ -75,7 +75,7 @@ Each button has a `label`, an optional `tooltip`, and the commands it runs: `com
 
 - **Command:** `/ecoitems dialog <id> [player]` (permission `ecoitems.command.dialog`).
 - **Command blocks** and any plugin that can run commands.
-- **Effects:** a [furniture](how-to-make-furniture) or [block](how-to-make-a-block) effect running `ecoitems dialog <id> %player%` through libreforge's command effect.
+- **Effects:** a [furniture](how-to-make-furniture) or [block](how-to-make-a-block) effect running `ecoitems dialog <id> %player%` through eco's command effect.
 
 <hr/>
 

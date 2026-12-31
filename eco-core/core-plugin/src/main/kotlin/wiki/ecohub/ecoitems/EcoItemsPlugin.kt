@@ -1,5 +1,11 @@
 package wiki.ecohub.ecoitems
 
+import org.bukkit.event.Listener
+import org.bukkit.inventory.ItemStack
+import org.bukkit.plugin.ServicePriority
+import wiki.ecohub.config.category.NativeConfigCategory
+import wiki.ecohub.core.command.EcoCommand
+import wiki.ecohub.core.plugin.EcoPlugin
 import wiki.ecohub.ecoitems.api.EcoItemsApi
 import wiki.ecohub.ecoitems.blocks.integration.BlockComponents
 import wiki.ecohub.ecoitems.blocks.integration.EcoBlockProvider
@@ -17,6 +23,7 @@ import wiki.ecohub.ecoitems.core.premium.PremiumFeatures
 import wiki.ecohub.ecoitems.core.premium.PremiumNoticeListener
 import wiki.ecohub.ecoitems.core.world.ChunkSweeps
 import wiki.ecohub.ecoitems.core.worldguard.WorldGuardFlags
+import wiki.ecohub.ecoitems.effectssystem.EffectsSystemRegistrations
 import wiki.ecohub.ecoitems.furniture.integration.FurnitureComponents
 import wiki.ecohub.ecoitems.items.integration.BrokenTridentListener
 import wiki.ecohub.ecoitems.items.integration.EcoItemFinder
@@ -29,7 +36,6 @@ import wiki.ecohub.ecoitems.items.service.ItemRepairs
 import wiki.ecohub.ecoitems.items.service.ItemUpdater
 import wiki.ecohub.ecoitems.items.ui.ItemsDisplay
 import wiki.ecohub.ecoitems.items.ui.ItemsMenu
-import wiki.ecohub.ecoitems.libreforge.LibreforgeRegistrations
 import wiki.ecohub.ecoitems.loots.integration.LootContributor
 import wiki.ecohub.ecoitems.loots.integration.LootFishingListener
 import wiki.ecohub.ecoitems.materials.integration.MaterialArgParser
@@ -46,15 +52,9 @@ import wiki.ecohub.ecoitems.rarity.integration.ArgParserRarity
 import wiki.ecohub.ecoitems.rarity.integration.RarityComponents
 import wiki.ecohub.ecoitems.rarity.service.Rarity
 import wiki.ecohub.ecoitems.rarity.ui.RarityDisplay
-import org.bukkit.event.Listener
-import org.bukkit.inventory.ItemStack
-import org.bukkit.plugin.ServicePriority
-import wiki.ecohub.config.category.NativeConfigCategory
-import wiki.ecohub.core.command.EcoCommand
-import wiki.ecohub.core.plugin.EcoPlugin
 import wiki.ecohub.game.block.Blocks
 import wiki.ecohub.game.block.guard.guardBlocks
-import wiki.ecohub.game.drop.LibreforgeDrops
+import wiki.ecohub.game.drop.DropPipeline
 import wiki.ecohub.game.item.Items
 import wiki.ecohub.provider.metrics.EcoMetricsChart
 import wiki.ecohub.rules.holder.registerHolderProvider
@@ -125,14 +125,14 @@ class EcoItemsPlugin : EcoPlugin() {
         Items.registerArgParser(MaterialArgParser(items, materials, catalog.materialItems))
         Items.registerTag(EcoItemTag(this, items))
 
-        LibreforgeRegistrations(premium, items, materials, catalog.materialItems).register()
+        EffectsSystemRegistrations(premium, items, materials, catalog.materialItems).register()
         PlaceholderRegistrar(this).registerAll(listOf(MaterialPlaceholders(materials, freeVersion)))
 
         registerHolderProvider(EcoItemFinder(items).toHolderProvider())
         registerHolderProvider(MaterialFinder(items, materials, catalog.holders).toHolderProvider())
 
         Blocks.registerProvider(EcoBlockProvider(blocks.blocks, blocks.registrations))
-        LibreforgeDrops.registerContributor(LootContributor(loots))
+        DropPipeline.registerContributor(LootContributor(loots))
 
         migrations.ensureFolders()
         blocks.worldEdit.register()

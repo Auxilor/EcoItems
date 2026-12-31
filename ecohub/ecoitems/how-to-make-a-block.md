@@ -25,7 +25,7 @@ Files starting with `_` are **never loaded**, so the example stays a reference. 
 
 ## Naming and IDs
 
-A block shares its item's ID: the file name without `.yml`. Other plugins can target it as `ecoitems:<id>` anywhere eco block lookups work, such as EcoSkills mining XP, libreforge `blocks` filters, and effect whitelists. WorldEdit and FAWE accept it in block patterns too (`//set ecoitems:ruby_block`, masks, replacements), with tab suggestions. WorldEdit operations bypass drops, like vanilla.
+A block shares its item's ID: the file name without `.yml`. Other plugins can target it as `ecoitems:<id>` anywhere eco block lookups work, such as EcoSkills mining XP, `blocks` filters, and effect whitelists. WorldEdit and FAWE accept it in block patterns too (`//set ecoitems:ruby_block`, masks, replacements), with tab suggestions. WorldEdit operations bypass drops, like vanilla.
 
 :::warning ID rules
 IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). No spaces, capitals, or hyphens, or the block will not load.
@@ -41,7 +41,7 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 | **Mining** | Hardness, the tools that get drops, and blast resistance |
 | **Drops** | Items and XP from breaking it |
 | **Behaviour** | Optional extras: orientation, gravity, stripping, saplings, stacking, sounds |
-| **Effects** | libreforge effects run when players interact with the block |
+| **Effects** | Effects run when players interact with the block |
 
 ```yaml
 # === Item: the placer item ===
@@ -162,7 +162,7 @@ block:
 
 ### Effects
 
-Blocks can run [libreforge effects](https://ecohub.wiki/wiki/eco/configuring-an-effect) when players interact with them, configured per event inside `block.effects`. The events are `punch`, `shift-punch`, `right-click`, `shift-right-click`, `place`, and `break`; sneaking fires only the `shift-` variant. The full libreforge toolbox works, including chances, cooldowns, conditions, filters, and command execution. With WorldGuard installed, the `ecoitems-block-interact` region flag can deny these per region.
+Blocks can run [effects](https://ecohub.wiki/wiki/eco/configuring-an-effect) when players interact with them, configured per event inside `block.effects`. The events are `punch`, `shift-punch`, `right-click`, `shift-right-click`, `place`, and `break`; sneaking fires only the `shift-` variant. The full eco toolbox works, including chances, cooldowns, conditions, filters, and command execution. With WorldGuard installed, the `ecoitems-block-interact` region flag can deny these per region.
 
 ## Paper flags
 

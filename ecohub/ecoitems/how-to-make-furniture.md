@@ -40,7 +40,7 @@ IDs may only contain lowercase letters, numbers, and underscores (a-z, 0-9, _). 
 | **Seats and lights** | Where players sit, and light the furniture gives off |
 | **Drops and sounds** | What breaking it gives, and place and break sounds |
 | **Display** | Scale, translation, and rendering of the display entity |
-| **Effects** | libreforge effects run when players interact with it |
+| **Effects** | Effects run when players interact with it |
 
 ```yaml
 # === Item: what the furniture shows ===
@@ -117,7 +117,7 @@ Breaking drops the item itself, or a custom `drops:` table in the same format as
 
 ### Effects
 
-Furniture can run [libreforge effects](https://ecohub.wiki/wiki/eco/configuring-an-effect) per event under `furniture.effects`. The events are `punch`, `shift-punch`, `right-click`, `shift-right-click`, `place`, `break`, and `sit`.
+Furniture can run [effects](https://ecohub.wiki/wiki/eco/configuring-an-effect) per event under `furniture.effects`. The events are `punch`, `shift-punch`, `right-click`, `shift-right-click`, `place`, `break`, and `sit`.
 
 ## States (lamps, machines, TVs)
 

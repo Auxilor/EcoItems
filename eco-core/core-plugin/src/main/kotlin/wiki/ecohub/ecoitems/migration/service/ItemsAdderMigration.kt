@@ -190,7 +190,7 @@ class ItemsAdderMigration(private val plugin: EcoPlugin) {
         }
 
         if (section.contains("events")) {
-            result.warn("Item $id: IA events/actions are not converted - rebuild them as libreforge effects")
+            result.warn("Item $id: IA events/actions are not converted - rebuild them as effects")
         }
     }
 

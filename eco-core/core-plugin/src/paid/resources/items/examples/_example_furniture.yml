@@ -127,8 +127,8 @@ furniture:
   #     amount: 3
   #     offset: "0,0.5,-1"  # local position, rotates with the vehicle
 
-  # Effects that run when players interact with the furniture (libreforge
-  # effects). Events: punch, shift-punch, right-click, shift-right-click,
+  # Effects that run when players interact with the furniture.
+  # Events: punch, shift-punch, right-click, shift-right-click,
   # place, break, sit.
   # effects:
   #   sit:
