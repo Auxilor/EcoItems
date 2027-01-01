@@ -46,8 +46,13 @@ class LootContributor(private val loots: LootService) : DropContributor {
             } else {
                 0
             }
+            val looting = if (loot.looting && cause == DropCause.ENTITY) {
+                player.inventory.itemInMainHand.getEnchantmentLevel(Enchantment.LOOTING)
+            } else {
+                0
+            }
 
-            items += loots.rollItems(loot, fortune)
+            items += loots.rollItems(loot, fortune, looting)
             if (!loot.xp.isEmpty()) {
                 xp += loot.xp.random().coerceAtLeast(0)
             }

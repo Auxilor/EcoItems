@@ -18,6 +18,9 @@ chance: 0.02
 # Fortune on the tool multiplies drop amounts (block loot only).
 fortune: true
 
+# Looting on the weapon adds to drop amounts, up to 1 more per level (mob loot only).
+looting: false
+
 # The dropped items; each rolls its own chance within a successful loot roll.
 # For fishing, the first rolled item replaces the vanilla catch.
 items:

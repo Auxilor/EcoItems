@@ -47,6 +47,7 @@ targets: # Not used by fishing.
 # === Rolls: what it drops ===
 chance: 0.02 # Chance for the loot to roll at all, 0-1.
 fortune: true # Fortune on the tool multiplies amounts (block only).
+looting: false # Looting on the weapon adds to amounts (mob only).
 items:
   - item: ecoitems:ruby # Any eco item lookup.
     chance: 1.0 # Per-item chance within a successful roll.
@@ -71,7 +72,7 @@ Block loot takes any eco block lookup: materials, `#tags`, `ecoitems:my_block`, 
 
 ### Rolls
 
-`chance` is the chance for the whole entry to roll. When it does, each item in `items` rolls its own `chance`, with an `amount` that can be a number or a range. `fortune` multiplies amounts for block loot, and `xp` drops bonus experience.
+`chance` is the chance for the whole entry to roll. When it does, each item in `items` rolls its own `chance`, with an `amount` that can be a number or a range. `fortune` multiplies amounts for block loot. `looting` adds up to 1 more of each item per Looting level on the weapon in the killer's main hand, for mob loot, like vanilla mob drops. Amounts never go above one full stack. `xp` drops bonus experience.
 
 For example, a rare fishing catch limited to oceans:
 
