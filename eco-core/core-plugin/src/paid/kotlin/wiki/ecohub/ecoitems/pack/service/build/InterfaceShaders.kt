@@ -115,8 +115,11 @@ void main() {
             entries["${prefix}assets/minecraft/shaders/core/gui.vsh"] = modern
         }
 
-        entries["overlay_26_3/assets/minecraft/shaders/core/gui.vsh"] =
-            TEMPLATE_26_3.replace("%PATCHES%", patches).encodeToByteArray()
+        val explicitLocations = TEMPLATE_26_3.replace("%PATCHES%", patches).encodeToByteArray()
+
+        for (prefix in listOf("overlay_26_3/", "overlay_26_4/")) {
+            entries["${prefix}assets/minecraft/shaders/core/gui.vsh"] = explicitLocations
+        }
 
         entries["overlay_1_21_8/assets/minecraft/shaders/core/gui.vsh"] = legacy
     }
